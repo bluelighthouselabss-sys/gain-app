@@ -267,5 +267,16 @@
 
 <script src="scenes.js"></script>
 <script src="app.js"></script>
+<script>
+// Reset button: clear profile and meals in this browser, keep AI settings, then reload.
+document.getElementById('resetData').addEventListener('click', function () {
+  if (!window.confirm('Reset all data? Your profile and all meals will be deleted from this browser. This cannot be undone.')) return;
+  try {
+    localStorage.removeItem('gain.profile.v1');
+    localStorage.removeItem('gain.meals.v1');
+  } catch (e) { /* storage blocked */ }
+  location.reload();
+});
+</script>
 </body>
 </html>
