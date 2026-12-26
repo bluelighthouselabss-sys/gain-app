@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="it">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#040506">
-  <title>Nutrition control</title>
+  <meta name="theme-color" content="#05060a">
+  <title>Gain control</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -70,10 +70,42 @@
     <symbol id="i-close" viewBox="0 0 24 24">
       <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>
     </symbol>
+    <symbol id="i-check" viewBox="0 0 24 24">
+      <path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M5 12.5l4.5 4.5L19 7.5"/>
+    </symbol>
     <symbol id="i-fork" viewBox="0 0 24 24">
       <g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
         <path d="M7 3.5v5a2.2 2.2 0 0 0 4.4 0v-5M9.2 3.5V20.5"/>
         <path d="M16 3.5c1.7 1.7 1.7 5.2 0 7.2V20.5"/>
+      </g>
+    </symbol>
+    <symbol id="i-dumbbell" viewBox="0 0 24 24">
+      <g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M6.7 7.5v9M17.3 7.5v9M3.7 9.5v5M20.3 9.5v5M6.7 12h10.6"/>
+      </g>
+    </symbol>
+    <symbol id="i-lotus" viewBox="0 0 24 24">
+      <path fill="currentColor" d="M12 3.9c1.8 1.7 2.7 3.7 2.5 5.8 1.7-1 3.7-1.1 5.4-.3-.4 2.4-2 4.4-4.4 5.2 1.2 1.2 1.8 2.7 2 4.2-2.3.6-4.6 0-6.3-1.6-1.7 1.6-4 2.2-6.3 1.6.2-1.5.8-3 2-4.2-2.4-.8-4-2.8-4.4-5.2 1.7-.8 3.7-.7 5.4.3-.2-2.1.7-4.1 2.5-5.8z" opacity=".95"/>
+      <path fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" d="M12 9.7c-2.8 1.9-4.6 4.6-5.2 8.9M12 9.7c2.8 1.9 4.6 4.6 5.2 8.9M12 9.7v9"/>
+    </symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24">
+      <path fill="currentColor" d="M20.2 14.6A8.6 8.6 0 0 1 9.4 3.8 8.6 8.6 0 1 0 20.2 14.6z"/>
+      <path fill="currentColor" d="M16.4 4.5l.6 1.5 1.5.6-1.5.6-.6 1.5-.6-1.5-1.5-.6 1.5-.6.6-1.5z"/>
+    </symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24">
+      <g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="13.2" r="7.4"/>
+        <path d="M12 9.2v4.2l2.7 1.6M9.6 3.5h4.8M12 3.5v2.3"/>
+      </g>
+    </symbol>
+    <symbol id="i-download" viewBox="0 0 24 24">
+      <g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14"/>
+      </g>
+    </symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24">
+      <g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M5 19.5h14"/>
       </g>
     </symbol>
   </defs>
@@ -83,76 +115,199 @@
   <header class="topbar">
     <div class="brand-pill">
       <svg class="ic apple"><use href="#i-apple"/></svg>
-      <span class="brand-name">Nutrition control</span>
+      <span class="brand-name">Gain control</span>
       <span class="ai-badge"><svg class="ic"><use href="#i-sparkle"/></svg>AI</span>
     </div>
-    <button class="round-btn" id="profileOpen" aria-label="Set your data">
+    <button class="round-btn" id="profileOpen" aria-label="I tuoi dati">
       <svg class="ic"><use href="#i-sliders"/></svg>
     </button>
   </header>
 
-  <nav class="week" id="weekStrip" aria-label="Days"></nav>
+  <!-- SPORT TAB -->
+  <div class="tabpage" id="tabWorkout" hidden>
+    <h2 class="section-title page-title">Sport</h2>
+    <p class="log-hint tab-hint">Conferma ogni serie in un allenamento: l'AI aggiorna la mappa muscolare e la linea di progresso.</p>
 
-  <div class="setup" id="setupBanner" hidden>
-    <span>Default data in use</span>
-    <button id="setupBtn">Set your data</button>
+    <nav class="week" id="sportWeek" aria-label="Giorni"></nav>
+    <h2 class="section-title">Sessioni del giorno</h2>
+    <div id="sportDaySessions"></div>
+
+    <section class="chart-card card">
+      <div class="chart-head">
+        <div>
+          <div class="chart-title">Distribuzione muscolare</div>
+          <div class="chart-sub" id="muscleSub">Nessun allenamento confermato</div>
+        </div>
+        <span class="ai-chip"><svg class="ic"><use href="#i-sparkle"/></svg>AI</span>
+      </div>
+      <div class="radar-wrap">
+        <svg id="muscleRadar" class="radar" viewBox="0 0 320 260" role="img" aria-label="Distribuzione muscolare"></svg>
+      </div>
+      <div class="legend" id="muscleLegend"></div>
+    </section>
+
+    <section class="chart-card card">
+      <div class="chart-head">
+        <div>
+          <div class="chart-title">Reps confermate</div>
+          <div class="chart-sub" id="repsSub">0 serie confermate</div>
+        </div>
+        <div class="stock-val" id="repsTotal">0</div>
+      </div>
+      <div class="stock-wrap">
+        <svg id="repsChart" class="stock" viewBox="0 0 320 170" role="img" aria-label="Andamento reps confermate"></svg>
+      </div>
+    </section>
+
+    <h2 class="section-title" id="routinesTitle">Le tue routine</h2>
+    <div id="routineList"></div>
+
+    <button class="add-btn add-sport" id="newRoutine">
+      <svg class="ic"><use href="#i-plus"/></svg>Nuova routine
+    </button>
   </div>
 
-  <section class="summary card">
-    <div class="summary-top">
-      <div class="ring-wrap">
-        <svg class="ring" viewBox="0 0 200 200" aria-hidden="true">
-          <g id="ringTicks" stroke="#3b4248" stroke-width="1.7" stroke-linecap="round"></g>
-          <g id="ringArcs" fill="none" stroke-width="15" stroke-linecap="round"></g>
-        </svg>
-        <div class="ring-center"><div class="flame"><svg class="ic"><use href="#i-flame"/></svg></div></div>
+  <!-- ZEN TAB -->
+  <div class="tabpage" id="tabZen" hidden>
+    <h2 class="section-title page-title">Zen</h2>
+    <p class="log-hint tab-hint">Conferma ogni asana: l'AI aggiorna l'equilibrio dei chakra e il tempo di pratica.</p>
+
+    <nav class="week" id="zenWeek" aria-label="Giorni"></nav>
+    <h2 class="section-title">Sessioni del giorno</h2>
+    <div id="zenDaySessions"></div>
+
+    <section class="chart-card card zen-card">
+      <div class="chart-head">
+        <div>
+          <div class="chart-title">Equilibrio chakra</div>
+          <div class="chart-sub" id="chakraSub">Nessuna sessione yoga confermata</div>
+        </div>
+        <span class="ai-chip zen"><svg class="ic"><use href="#i-sparkle"/></svg>AI</span>
       </div>
-      <div class="kcal-block">
-        <div class="kcal-label">calories</div>
-        <div class="kcal-value" id="kcalValue">0</div>
-        <div class="kcal-sub">Your daily value: <span id="kcalTarget">0</span> calories</div>
+      <div class="radar-wrap">
+        <svg id="zenRadar" class="radar" viewBox="0 0 320 260" role="img" aria-label="Equilibrio chakra"></svg>
       </div>
+      <div class="legend" id="chakraLegend"></div>
+    </section>
+
+    <section class="chart-card card zen-card">
+      <div class="chart-head">
+        <div>
+          <div class="chart-title">Tempo di pratica</div>
+          <div class="chart-sub" id="zenTimeSub">0 sessioni confermate</div>
+        </div>
+        <div class="stock-val zen" id="zenTimeTotal">0 min</div>
+      </div>
+      <div class="stock-wrap">
+        <svg id="zenChart" class="stock" viewBox="0 0 320 170" role="img" aria-label="Andamento tempo di pratica"></svg>
+      </div>
+    </section>
+
+    <h2 class="section-title">Le tue routine yoga</h2>
+    <div id="zenList"></div>
+
+    <button class="add-btn add-zen" id="newZen">
+      <svg class="ic"><use href="#i-plus"/></svg>Nuova routine yoga
+    </button>
+  </div>
+
+  <!-- FOOD TAB -->
+  <div class="tabpage" id="tabFood">
+
+    <div class="setup" id="setupBanner" hidden>
+      <span>Dati predefiniti in uso</span>
+      <button id="setupBtn">Imposta i tuoi dati</button>
     </div>
 
-    <div class="macro-row">
-      <div class="macro">
-        <div class="m-ico m-pink"><svg class="ic"><use href="#i-meat"/></svg></div>
-        <div class="m-label m-pink-t">Proteins</div>
-        <div class="m-val" id="pVal">0 g</div>
-        <div class="m-left" id="pLeft">0 g left</div>
-      </div>
-      <div class="macro">
-        <div class="m-ico m-yellow"><svg class="ic"><use href="#i-drop"/></svg></div>
-        <div class="m-label m-yellow-t">Fats</div>
-        <div class="m-val" id="fVal">0 g</div>
-        <div class="m-left" id="fLeft">0 g left</div>
-      </div>
-      <div class="macro">
-        <div class="m-ico m-blue"><svg class="ic"><use href="#i-wheat"/></svg></div>
-        <div class="m-label m-blue-t">Carbs</div>
-        <div class="m-val" id="cVal">0 g</div>
-        <div class="m-left" id="cLeft">0 g left</div>
-      </div>
-    </div>
-  </section>
+    <nav class="week" id="weekStrip" aria-label="Giorni"></nav>
 
-  <h2 class="section-title" id="dayTitle">Today</h2>
-  <div id="meals"></div>
+    <section class="summary card">
+      <div class="summary-top">
+        <div class="ring-wrap">
+          <svg class="ring" viewBox="0 0 200 200" aria-hidden="true">
+            <g id="ringTicks" stroke="#3b4248" stroke-width="1.7" stroke-linecap="round"></g>
+            <g id="ringArcs" fill="none" stroke-width="15" stroke-linecap="round"></g>
+          </svg>
+          <div class="ring-center"><div class="flame"><svg class="ic"><use href="#i-flame"/></svg></div></div>
+        </div>
+        <div class="kcal-block">
+          <div class="kcal-label">calorie</div>
+          <div class="kcal-value" id="kcalValue">0</div>
+          <div class="kcal-sub">Il tuo valore giornaliero: <span id="kcalTarget">0</span> calorie</div>
+        </div>
+      </div>
 
-  <button class="add-btn" id="addBtn">
-    <svg class="ic"><use href="#i-plus"/></svg>Add a dish
-  </button>
+      <div class="macro-row">
+        <div class="macro">
+          <div class="m-ico m-pink"><svg class="ic"><use href="#i-meat"/></svg></div>
+          <div class="m-label m-pink-t">Proteine</div>
+          <div class="m-val" id="pVal">0 g</div>
+          <div class="m-left" id="pLeft">0 g left</div>
+        </div>
+        <div class="macro">
+          <div class="m-ico m-yellow"><svg class="ic"><use href="#i-drop"/></svg></div>
+          <div class="m-label m-yellow-t">Grassi</div>
+          <div class="m-val" id="fVal">0 g</div>
+          <div class="m-left" id="fLeft">0 g left</div>
+        </div>
+        <div class="macro">
+          <div class="m-ico m-blue"><svg class="ic"><use href="#i-wheat"/></svg></div>
+          <div class="m-label m-blue-t">Carboidrati</div>
+          <div class="m-val" id="cVal">0 g</div>
+          <div class="m-left" id="cLeft">0 g left</div>
+        </div>
+      </div>
+    </section>
+
+    <h2 class="section-title" id="dayTitle">Oggi</h2>
+    <div id="meals"></div>
+
+    <button class="add-btn" id="addBtn">
+      <svg class="ic"><use href="#i-plus"/></svg>Aggiungi piatto
+    </button>
+  </div>
+
+  <!-- SLEEP TAB -->
+  <div class="tabpage" id="tabSleep" hidden>
+    <h2 class="section-title page-title">Sonno</h2>
+    <nav class="week" id="sleepWeek" aria-label="Giorni"></nav>
+    <section class="sleep-card card" id="sleepCard">
+      <div class="sleep-ico"><svg class="ic"><use href="#i-moon"/></svg></div>
+      <div class="sleep-state" id="sleepState">Non in sonno</div>
+      <div class="sleep-time" id="sleepTime">0h 00m 00s</div>
+      <div class="sleep-sub" id="sleepSub">Avvia il timer quando vai a dormire.</div>
+      <button class="save-btn sleep-btn" id="sleepBtn">Inizia sonno</button>
+    </section>
+    <h2 class="section-title">Cronologia sonno</h2>
+    <div id="sleepList"></div>
+  </div>
 </div>
+
+<!-- Bottom navigation -->
+<nav class="tabbar" id="tabbar" aria-label="Sezioni">
+  <button class="tab-btn sport" data-tab="workout" aria-label="Sport">
+    <svg class="ic"><use href="#i-dumbbell"/></svg><span>Sport</span>
+  </button>
+  <button class="tab-btn zen" data-tab="zen" aria-label="Zen">
+    <svg class="ic"><use href="#i-lotus"/></svg><span>Zen</span>
+  </button>
+  <button class="tab-btn food on" data-tab="food" aria-label="Cibo">
+    <svg class="ic"><use href="#i-apple"/></svg><span>Cibo</span>
+  </button>
+  <button class="tab-btn sleep" data-tab="sleep" aria-label="Sonno">
+    <svg class="ic"><use href="#i-moon"/></svg><span>Sonno</span>
+  </button>
+</nav>
 
 <div class="backdrop" id="backdrop"></div>
 
-<section class="sheet" id="addSheet" aria-hidden="true" aria-label="Add a dish">
+<section class="sheet" id="addSheet" aria-hidden="true" aria-label="Aggiungi piatto">
   <div class="sheet-handle"></div>
   <button class="sheet-item" id="scanBtn">
-    <svg class="ic"><use href="#i-camera"/></svg>Scan
+    <svg class="ic"><use href="#i-camera"/></svg>Scansiona
   </button>
   <button class="sheet-item" id="logBtn">
-    <svg class="ic"><use href="#i-doc"/></svg>Log a meal
+    <svg class="ic"><use href="#i-doc"/></svg>Registra pasto
     <svg class="ic spark"><use href="#i-sparkle"/></svg>
   </button>
 </section>
@@ -161,28 +316,164 @@
   <div class="full-inner">
     <header class="fs-head">
       <span class="spacer"></span>
-      <h2>Log a meal</h2>
-      <button class="icon-close" id="logClose" aria-label="Close"><svg class="ic"><use href="#i-close"/></svg></button>
+      <h2>Registra pasto</h2>
+      <button class="icon-close" id="logClose" aria-label="Chiudi"><svg class="ic"><use href="#i-close"/></svg></button>
     </header>
 
     <div class="log-card" id="logCard">
-      <img id="scanPreview" alt="Dish photo" hidden>
-      <textarea id="mealText" placeholder="Before proceeding, log your meal" spellcheck="false" autocomplete="off"></textarea>
+      <img id="scanPreview" alt="Foto piatto" hidden>
+      <textarea id="mealText" placeholder="Descrivi il pasto" spellcheck="false" autocomplete="off"></textarea>
     </div>
-    <p class="scan-note" id="scanNote" hidden>Photo added as the dish picture. Describe the dish in text to estimate calories and macros: photo recognition is not connected yet.</p>
+    <p class="scan-note" id="scanNote" hidden>Foto aggiunta come immagine del piatto. Descrivi il piatto in testo per stimare calorie e macro: il riconoscimento foto non è ancora collegato.</p>
 
     <div class="review" id="review" hidden>
       <div class="review-total"><span class="review-kcal" id="revKcal">0</span><span class="review-unit">kcal</span></div>
       <div class="macro-pills" id="revPills"></div>
       <div class="review-items" id="revItems"></div>
       <div class="review-warn" id="revWarn" hidden></div>
-      <button class="review-edit" id="revEdit">Edit</button>
+      <button class="review-edit" id="revEdit">Modifica</button>
     </div>
 
     <p class="form-error log-err" id="logErr" hidden></p>
-    <button class="white-btn" id="analyzeBtn"><svg class="ic"><use href="#i-sparkle"/></svg>Log a meal</button>
-    <button class="white-btn" id="confirmAddBtn" hidden><svg class="ic"><use href="#i-plus"/></svg>Add to <span id="addDayLabel">Today</span></button>
-    <p class="log-hint" id="logHint">Specify your serving and meal ingredients to calculate calories and macros</p>
+    <button class="white-btn" id="analyzeBtn"><svg class="ic"><use href="#i-sparkle"/></svg>Registra pasto</button>
+    <button class="white-btn" id="confirmAddBtn" hidden><svg class="ic"><use href="#i-plus"/></svg>Aggiungi a <span id="addDayLabel">Oggi</span></button>
+    <p class="log-hint" id="logHint">Indica porzione e ingredienti per calcolare calorie e macro</p>
+  </div>
+</section>
+
+<section class="full" id="routineScreen" aria-hidden="true">
+  <div class="full-inner">
+    <header class="fs-head">
+      <span class="spacer"></span>
+      <h2>Nuova routine</h2>
+      <button class="icon-close" id="routineClose" aria-label="Chiudi"><svg class="ic"><use href="#i-close"/></svg></button>
+    </header>
+
+    <div class="form-card">
+      <div class="field">
+        <label for="rName">Nome routine</label>
+        <input id="rName" type="text" placeholder="Giorno push" autocomplete="off" spellcheck="false">
+      </div>
+    </div>
+
+    <div class="section-label">Aggiungi esercizio</div>
+    <div class="form-card">
+      <div class="field">
+        <label for="exName">Esercizio</label>
+        <input id="exName" type="text" placeholder="Panca piana" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="field">
+        <label for="exFocus">Muscoli principali</label>
+        <span class="focus-chip" id="exFocus">Auto</span>
+      </div>
+      <div class="chip-row" id="exChips"></div>
+      <div class="section-label">Catalogo rapido</div>
+      <div class="catalog-grid" id="sportCatalog"></div>
+      <div class="field">
+        <label for="exSets">Serie</label>
+        <input id="exSets" type="number" inputmode="numeric" min="1" max="20" step="1" value="3">
+      </div>
+      <div class="field">
+        <label for="exRest">Riposo (sec)</label>
+        <input id="exRest" type="number" inputmode="numeric" min="0" max="600" step="5" value="90">
+      </div>
+      <div class="field">
+        <label for="exNote">Nota (opzionale)</label>
+        <input id="exNote" type="text" placeholder="Tempo lento" autocomplete="off" spellcheck="false">
+      </div>
+    </div>
+
+    <div class="set-edit-head"><span>Set</span><span>Kg</span><span>Rip</span><span>Tempo (s)</span></div>
+    <div id="exSetsWrap"></div>
+
+    <p class="form-error" id="exErr" hidden></p>
+    <button class="ai-btn" id="exAdd">+ Aggiungi esercizio</button>
+
+    <div class="section-label">Esercizi in questa routine</div>
+    <div id="rExercises"></div>
+
+    <p class="form-error" id="routineErr" hidden></p>
+    <button class="save-btn" id="routineSave">Salva routine</button>
+  </div>
+</section>
+
+<section class="full" id="wSession" aria-hidden="true">
+  <div class="full-inner">
+    <header class="fs-head">
+      <span class="spacer"></span>
+      <h2 id="wSessName">Workout</h2>
+      <button class="icon-close" id="wSessClose" aria-label="Chiudi"><svg class="ic"><use href="#i-close"/></svg></button>
+    </header>
+    <div class="sess-bar">
+      <span class="sess-dot"></span>
+      <span class="sess-clock" id="wSessTimer">00:00</span>
+      <span class="sess-hint">Tocca ✓ sulle serie completate</span>
+    </div>
+    <div id="wSessList"></div>
+    <p class="form-error" id="wSessErr" hidden></p>
+    <button class="save-btn" id="wSessFinish">Termina allenamento</button>
+  </div>
+</section>
+
+<section class="full" id="zenScreen" aria-hidden="true">
+  <div class="full-inner">
+    <header class="fs-head">
+      <span class="spacer"></span>
+      <h2>Nuova routine yoga</h2>
+      <button class="icon-close" id="zenClose" aria-label="Chiudi"><svg class="ic"><use href="#i-close"/></svg></button>
+    </header>
+
+    <div class="form-card">
+      <div class="field">
+        <label for="zName">Nome routine</label>
+        <input id="zName" type="text" placeholder="Flusso mattutino" autocomplete="off" spellcheck="false">
+      </div>
+    </div>
+
+    <div class="section-label">Aggiungi asana</div>
+    <div class="form-card">
+      <div class="field">
+        <label for="asanaName">Asana</label>
+        <input id="asanaName" type="text" placeholder="Posizione dell'albero" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="field">
+        <label for="asanaMin">Tenuta (min)</label>
+        <input id="asanaMin" type="number" inputmode="decimal" min="0.5" max="120" step="0.5" value="2">
+      </div>
+      <div class="field">
+        <label for="asanaFocus">Chakra principale</label>
+        <span class="focus-chip zen" id="asanaFocus">Auto</span>
+      </div>
+      <div class="chip-row" id="asanaChips"></div>
+      <div class="section-label">Catalogo rapido</div>
+      <div class="catalog-grid" id="zenCatalog"></div>
+    </div>
+    <p class="form-error" id="asanaErr" hidden></p>
+    <button class="ai-btn" id="asanaAdd">+ Aggiungi asana</button>
+
+    <div class="section-label">Asana in questa routine</div>
+    <div id="zAsanas"></div>
+
+    <p class="form-error" id="zenErr" hidden></p>
+    <button class="save-btn zen" id="zenSave">Salva routine yoga</button>
+  </div>
+</section>
+
+<section class="full" id="zSession" aria-hidden="true">
+  <div class="full-inner">
+    <header class="fs-head">
+      <span class="spacer"></span>
+      <h2 id="zSessName">Yoga</h2>
+      <button class="icon-close" id="zSessClose" aria-label="Chiudi"><svg class="ic"><use href="#i-close"/></svg></button>
+    </header>
+    <div class="sess-bar zen">
+      <span class="sess-dot"></span>
+      <span class="sess-clock" id="zSessTimer">0 min</span>
+      <span class="sess-hint">Tocca ✓ sulle asana completate</span>
+    </div>
+    <div id="zSessList"></div>
+    <p class="form-error" id="zSessErr" hidden></p>
+    <button class="save-btn zen" id="zSessFinish">Termina sessione</button>
   </div>
 </section>
 
@@ -190,55 +481,55 @@
   <div class="full-inner">
     <header class="fs-head">
       <span class="spacer"></span>
-      <h2>Your data</h2>
-      <button class="icon-close" id="profileClose" aria-label="Close"><svg class="ic"><use href="#i-close"/></svg></button>
+      <h2>I tuoi dati</h2>
+      <button class="icon-close" id="profileClose" aria-label="Chiudi"><svg class="ic"><use href="#i-close"/></svg></button>
     </header>
 
     <div class="form-card">
       <div class="field">
-        <label for="fAge">Age</label>
+        <label for="fAge">Età</label>
         <input id="fAge" type="number" inputmode="numeric" min="10" max="100" step="1">
       </div>
       <div class="field">
-        <label>Sex</label>
+        <label>Sesso</label>
         <div class="seg" id="fSex" role="group" aria-label="Sex">
-          <button type="button" data-v="male">Male</button>
-          <button type="button" data-v="female">Female</button>
+          <button type="button" data-v="male">Uomo</button>
+          <button type="button" data-v="female">Donna</button>
         </div>
       </div>
       <div class="field">
-        <label for="fHeight">Height (cm)</label>
+        <label for="fHeight">Altezza (cm)</label>
         <input id="fHeight" type="number" inputmode="decimal" min="120" max="230" step="1">
       </div>
       <div class="field">
-        <label for="fWeight">Weight now (kg)</label>
+        <label for="fWeight">Peso attuale (kg)</label>
         <input id="fWeight" type="number" inputmode="decimal" min="35" max="300" step="0.1">
       </div>
       <div class="field">
-        <label for="fGoal">Goal weight (kg)</label>
+        <label for="fGoal">Peso obiettivo (kg)</label>
         <input id="fGoal" type="number" inputmode="decimal" min="35" max="300" step="0.1">
       </div>
       <div class="field">
-        <label for="fActivity">Activity</label>
+        <label for="fActivity">Attività</label>
         <select id="fActivity" class="activity"></select>
       </div>
       <div class="field rate-row">
         <div class="rate-head">
-          <label for="fRate">Gain per week</label>
+          <label for="fRate">Aumento a settimana</label>
           <span class="rate-val" id="fRateVal">0.25 kg</span>
         </div>
         <input id="fRate" type="range" min="0.1" max="1" step="0.05" value="0.25">
       </div>
     </div>
 
-    <div class="section-label">Your daily plan</div>
+    <div class="section-label">Il tuo piano giornaliero</div>
     <div class="sum-box" id="sumBox"></div>
     <p class="form-error" id="profErr"></p>
-    <button class="save-btn" id="saveProfile">Save</button>
-    <p class="log-hint">Estimates only, not medical advice.</p>
+    <button class="save-btn" id="saveProfile">Salva</button>
+    <p class="log-hint">Solo stime, non consigli medici.</p>
 
-    <div class="section-label">AI meal analysis (optional)</div>
-    <p class="log-hint ai-intro">OpenAI-compatible endpoint. The key stays only on this phone, in this browser: it is never saved on the site.</p>
+    <div class="section-label">Analisi pasti con AI (opzionale)</div>
+    <p class="log-hint ai-intro">Endpoint compatibile OpenAI. La chiave resta solo su questo telefono, in questo browser: non viene mai salvata sul sito.</p>
     <div class="form-card">
       <div class="field">
         <label for="fAiBase">Endpoint</label>
@@ -249,16 +540,20 @@
         <input id="fAiModel" type="text" placeholder="model-name" autocomplete="off" spellcheck="false">
       </div>
       <div class="field">
-        <label for="fAiKey">API key</label>
+        <label for="fAiKey">Chiave API</label>
         <input id="fAiKey" type="password" placeholder="sk-..." autocomplete="off" spellcheck="false">
       </div>
     </div>
     <p class="ai-msg" id="aiMsg"></p>
-    <button class="ai-btn" id="aiTest">Test AI</button>
-    <button class="ai-btn" id="aiSave">Save AI</button>
+    <button class="ai-btn" id="aiTest">Testa AI</button>
+    <button class="ai-btn" id="aiSave">Salva AI</button>
 
     <div class="section-label">Data</div>
-    <p class="log-hint">Your profile and meals are stored only in this browser on this phone. The AI settings stay when you reset.</p>
+    <p class="log-hint">Profilo, pasti, allenamenti, yoga e sonno sono salvati solo in questo browser su questo telefono. Le impostazioni AI restano al reset.</p>
+    <button class="ai-btn with-ic" id="exportData"><svg class="ic"><use href="#i-download"/></svg>Esporta backup</button>
+    <button class="ai-btn with-ic" id="importData"><svg class="ic"><use href="#i-upload"/></svg>Importa backup</button>
+    <input type="file" id="importInput" accept="application/json,.json" hidden>
+    <p class="ai-msg" id="dataMsg"></p>
     <button class="ai-btn danger" id="resetData">Reset all data</button>
   </div>
 </section>
@@ -268,12 +563,21 @@
 <script src="scenes.js"></script>
 <script src="app.js"></script>
 <script>
-// Reset button: clear profile and meals in this browser, keep AI settings, then reload.
+// Reset button: clear profile, meals, workouts, yoga and sleep in this browser, keep AI settings, then reload.
 document.getElementById('resetData').addEventListener('click', function () {
-  if (!window.confirm('Reset all data? Your profile and all meals will be deleted from this browser. This cannot be undone.')) return;
+  if (!window.confirm('Resetta tutti i dati? Profilo, pasti, allenamenti, yoga e sonno verranno eliminati da questo browser. Non si può annullare.')) return;
   try {
     localStorage.removeItem('gain.profile.v1');
     localStorage.removeItem('gain.meals.v1');
+    localStorage.removeItem('gain.workouts.v1');
+    localStorage.removeItem('gain.wsessions.v1');
+    localStorage.removeItem('gain.zen.v1');
+    localStorage.removeItem('gain.zsessions.v1');
+    localStorage.removeItem('gain.wskipped.v1');
+    localStorage.removeItem('gain.zskipped.v1');
+    localStorage.removeItem('gain.aimap.v1');
+    localStorage.removeItem('gain.sleep.v1');
+    localStorage.removeItem('gain.sleep.active.v1');
   } catch (e) { /* storage blocked */ }
   location.reload();
 });
