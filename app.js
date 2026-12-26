@@ -9,6 +9,7 @@
 
   var KEY_PROFILE = 'gain.profile.v1';
   var KEY_MEALS = 'gain.meals.v1';
+  var KEY_AI = 'gain.ai.v1';
   var DAY_ABBR = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
   var DAY_FULL = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -34,6 +35,7 @@
   var state = {
     profile: loadJSON(KEY_PROFILE, S.DEFAULT_PROFILE),
     meals: loadJSON(KEY_MEALS, {}),
+    ai: loadJSON(KEY_AI, { base: '', model: '', key: '' }),
     selected: TODAY_KEY,
     pendingPhoto: null,
     pendingReview: null
@@ -42,6 +44,7 @@
   Object.keys(S.DEFAULT_PROFILE).forEach(function (k) {
     if (state.profile[k] === undefined) state.profile[k] = S.DEFAULT_PROFILE[k];
   });
+  if (!state.ai || typeof state.ai !== 'object') state.ai = { base: '', model: '', key: '' };
 
   /* ---------------- Calculations ---------------- */
 
@@ -379,6 +382,9 @@
 
   function openLog(photo) {
     resetLogScreen();
+    $('#logHint').textContent = aiConfigured()
+      ? 'Describe the meal in words: AI estimates calories and macros'
+      : 'Specify your serving and meal ingredients to calculate calories and macros';
     if (photo) {
       state.pendingPhoto = photo;
       $('#scanPreview').src = photo;
@@ -403,42 +409,24 @@
     el.hidden = false;
   }
 
-  function analyze() {
-    var text = $('#mealText').value.trim();
-    if (!text) {
-      showLogError('Write what you ate first, for example: 2 eggs, 100 g oats, 1 banana.');
-      $('#mealText').focus();
-      return;
-    }
-    var res = parseMeal(text);
-    if (!res.items.length) {
-      var what = res.unknown.length ? 'Not recognized: ' + res.unknown.join(', ') + '. ' : '';
-      showLogError(what + 'Try with simple names, for example: 150 g chicken breast, 200 g pasta, 1 banana.');
-      return;
-    }
+  var analyzing = false;
+
+  function showReview(rev, extraWarn) {
     $('#logErr').hidden = true;
+    state.pendingReview = rev;
 
-    var name = shorten(text, 46);
-    state.pendingReview = {
-      id: 'm' + Date.now() + Math.floor(Math.random() * 1000),
-      name: name,
-      kcal: Math.round(res.kcal),
-      p: Math.round(res.p),
-      f: Math.round(res.f),
-      c: Math.round(res.c),
-      photo: state.pendingPhoto || null,
-      items: res.items,
-      unknown: res.unknown
-    };
-
-    $('#revKcal').textContent = Math.round(res.kcal);
-    $('#revPills').innerHTML = macroPills(res.p, res.f, res.c);
-    $('#revItems').innerHTML = res.items.map(function (it) {
-      return '<div class="review-item"><span>' + esc(shorten(it.label, 42)) + '</span><b>' + Math.round(it.kcal) + ' kcal · ' + it.grams + ' g</b></div>';
+    $('#revKcal').textContent = rev.kcal;
+    $('#revPills').innerHTML = macroPills(rev.p, rev.f, rev.c);
+    $('#revItems').innerHTML = rev.items.map(function (it) {
+      var right = Math.round(it.kcal) + ' kcal' + (it.grams > 0 ? ' · ' + it.grams + ' g' : '');
+      return '<div class="review-item"><span>' + esc(shorten(it.label, 42)) + '</span><b>' + right + '</b></div>';
     }).join('');
     var warn = $('#revWarn');
-    if (res.unknown.length) {
-      warn.textContent = 'Not counted: ' + res.unknown.join(', ') + '.';
+    var msgs = [];
+    if (extraWarn) msgs.push(extraWarn);
+    if (rev.unknown && rev.unknown.length) msgs.push('Not counted: ' + rev.unknown.join(', ') + '.');
+    if (msgs.length) {
+      warn.textContent = msgs.join(' ');
       warn.hidden = false;
     } else {
       warn.hidden = true;
@@ -451,6 +439,72 @@
     $('#addDayLabel').textContent = dayLabel(state.selected);
     $('#scanNote').hidden = true;
     logScreen.scrollTop = logScreen.scrollHeight;
+  }
+
+  function buildFromLocal(text) {
+    var res = parseMeal(text);
+    if (!res.items.length) {
+      var what = res.unknown.length ? 'Not recognized: ' + res.unknown.join(', ') + '. ' : '';
+      showLogError(what + 'Try with simple names, for example: 150 g chicken breast, 200 g pasta, 1 banana.');
+      return null;
+    }
+    return {
+      id: 'm' + Date.now() + Math.floor(Math.random() * 1000),
+      name: shorten(text, 46),
+      kcal: Math.round(res.kcal),
+      p: Math.round(res.p),
+      f: Math.round(res.f),
+      c: Math.round(res.c),
+      photo: state.pendingPhoto || null,
+      items: res.items,
+      unknown: res.unknown
+    };
+  }
+
+  function analyze() {
+    if (analyzing) return;
+    var text = $('#mealText').value.trim();
+    if (!text) {
+      showLogError('Write what you ate first, for example: 2 eggs, 100 g oats, 1 banana.');
+      $('#mealText').focus();
+      return;
+    }
+    if (!aiConfigured()) {
+      var rev = buildFromLocal(text);
+      if (rev) showReview(rev);
+      return;
+    }
+    analyzing = true;
+    var btn = $('#analyzeBtn');
+    var oldHtml = btn.innerHTML;
+    btn.disabled = true;
+    btn.textContent = 'Analysing with AI…';
+    $('#logErr').hidden = true;
+    aiAnalyze(text).then(function (ai) {
+      showReview({
+        id: 'm' + Date.now() + Math.floor(Math.random() * 1000),
+        name: shorten(ai.name || text, 46),
+        kcal: Math.round(ai.kcal),
+        p: Math.round(ai.p),
+        f: Math.round(ai.f),
+        c: Math.round(ai.c),
+        photo: state.pendingPhoto || null,
+        items: ai.items,
+        unknown: []
+      });
+    }).catch(function (err) {
+      var why = err && err.message ? err.message : 'network error';
+      var rev = buildFromLocal(text);
+      if (rev) {
+        showReview(rev, 'AI not available (' + why + '). Used the local food database.');
+      } else {
+        showLogError('AI not available (' + why + ').');
+      }
+    }).then(function () {
+      analyzing = false;
+      btn.disabled = false;
+      btn.innerHTML = oldHtml;
+    });
   }
 
   function editAgain() {
@@ -587,6 +641,8 @@
 
   function openProfile() {
     fillProfileForm();
+    fillAiForm();
+    setAiMsg(aiConfigured() ? 'AI saved: ' + state.ai.model : '', aiConfigured() ? 'ok' : '');
     $('#profErr').textContent = '';
     profileScreen.classList.add('on');
     profileScreen.setAttribute('aria-hidden', 'false');
@@ -611,6 +667,153 @@
     saveJSON(KEY_PROFILE, p);
     closeProfile();
     renderAll();
+  }
+
+  /* ---------------- AI (OpenAI-compatible endpoint) ---------------- */
+
+  function aiConfigured() {
+    return !!(state.ai && state.ai.base && state.ai.model);
+  }
+
+  function aiChatUrl(base) {
+    var b = String(base || '').trim().replace(/\/+$/, '');
+    if (/\/chat\/completions$/.test(b)) return b;
+    return b + '/chat/completions';
+  }
+
+  function extractJson(text) {
+    var s = String(text || '').trim();
+    s = s.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '').trim();
+    try { return JSON.parse(s); } catch (e) { /* try the braces below */ }
+    var a = s.indexOf('{');
+    var b = s.lastIndexOf('}');
+    if (a !== -1 && b > a) {
+      try { return JSON.parse(s.slice(a, b + 1)); } catch (e2) { /* invalid */ }
+    }
+    return null;
+  }
+
+  function numField(o, keys) {
+    for (var i = 0; i < keys.length; i++) {
+      var v = o[keys[i]];
+      if (v !== undefined && v !== null && v !== '' && isFinite(Number(v))) return Number(v);
+    }
+    return null;
+  }
+
+  function aiAnalyze(text, cfgOpt) {
+    var cfg = cfgOpt || state.ai;
+    var ctrl = new AbortController();
+    var timer = setTimeout(function () { ctrl.abort(); }, 30000);
+    var system = 'Sei un nutrizionista. Stima calorie e macronutrienti del pasto descritto dall\'utente. Se le quantita non sono indicate, usa porzioni tipiche. Rispondi SOLO con un oggetto JSON valido, senza altro testo, con questa forma: {"nome": "nome breve del pasto", "calorie": numero, "proteine_g": numero, "carboidrati_g": numero, "grassi_g": numero, "voci": [{"nome": "alimento", "grammi": numero, "calorie": numero}]}';
+    var headers = { 'Content-Type': 'application/json' };
+    if (cfg.key) headers['Authorization'] = 'Bearer ' + cfg.key;
+    return fetch(aiChatUrl(cfg.base), {
+      method: 'POST',
+      headers: headers,
+      signal: ctrl.signal,
+      body: JSON.stringify({
+        model: cfg.model,
+        temperature: 0.2,
+        messages: [
+          { role: 'system', content: system },
+          { role: 'user', content: text }
+        ]
+      })
+    }).then(function (res) {
+      clearTimeout(timer);
+      if (!res.ok) {
+        return res.text().then(function (t) {
+          var msg = t;
+          try {
+            var j = JSON.parse(t);
+            if (j && j.error && j.error.message) msg = j.error.message;
+          } catch (e) { /* plain text error */ }
+          throw new Error('HTTP ' + res.status + ' ' + String(msg).replace(/\s+/g, ' ').slice(0, 140));
+        });
+      }
+      return res.json();
+    }, function (err) {
+      clearTimeout(timer);
+      if (err && err.name === 'AbortError') throw new Error('timeout');
+      throw new Error(err && err.message ? err.message : 'network error');
+    }).then(function (data) {
+      var content = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+      if (Array.isArray(content)) {
+        content = content.map(function (c) { return c && c.text ? c.text : ''; }).join('');
+      }
+      var j = extractJson(content);
+      if (!j) throw new Error('invalid model reply');
+      var kcal = numField(j, ['calorie', 'kcal', 'calories', 'energy']);
+      var prot = numField(j, ['proteine_g', 'proteine', 'proteins', 'protein', 'protein_g']);
+      var carb = numField(j, ['carboidrati_g', 'carboidrati', 'carbs', 'carbohydrates', 'carbs_g']);
+      var fat = numField(j, ['grassi_g', 'grassi', 'fats', 'fat', 'fat_g']);
+      if (kcal === null || prot === null || carb === null || fat === null) throw new Error('missing calories or macros in reply');
+      var items = [];
+      if (Array.isArray(j.voci)) {
+        j.voci.forEach(function (v) {
+          if (!v) return;
+          items.push({
+            label: String(v.nome || v.name || 'Food'),
+            grams: Math.round(Number(v.grammi || v.grams) || 0),
+            kcal: Number(v.calorie || v.kcal) || 0
+          });
+        });
+      }
+      return {
+        name: String(j.nome || j.name || '').trim(),
+        kcal: kcal, p: prot, f: fat, c: carb, items: items
+      };
+    });
+  }
+
+  function fillAiForm() {
+    var a = state.ai || {};
+    $('#fAiBase').value = a.base || '';
+    $('#fAiModel').value = a.model || '';
+    $('#fAiKey').value = a.key || '';
+  }
+
+  function setAiMsg(text, kind) {
+    var el = $('#aiMsg');
+    el.textContent = text || '';
+    el.className = 'ai-msg' + (kind ? ' ' + kind : '');
+  }
+
+  function readAiForm() {
+    return {
+      base: $('#fAiBase').value.trim(),
+      model: $('#fAiModel').value.trim(),
+      key: $('#fAiKey').value.trim()
+    };
+  }
+
+  function saveAi() {
+    var cfg = readAiForm();
+    if (!cfg.base && !cfg.model) {
+      state.ai = { base: '', model: '', key: '' };
+      saveJSON(KEY_AI, state.ai);
+      setAiMsg('AI off: the app uses the local food database.', '');
+      return;
+    }
+    if (!/^https?:\/\//i.test(cfg.base)) { setAiMsg('Endpoint not valid: start with https://', 'err'); return; }
+    if (!cfg.model) { setAiMsg('Write the model name.', 'err'); return; }
+    state.ai = cfg;
+    saveJSON(KEY_AI, state.ai);
+    setAiMsg('AI saved: ' + cfg.model, 'ok');
+  }
+
+  function testAi() {
+    var cfg = readAiForm();
+    if (!/^https?:\/\//i.test(cfg.base) || !cfg.model) { setAiMsg('Fill in endpoint and model, then press Test AI.', 'err'); return; }
+    setAiMsg('Testing the model…', '');
+    aiAnalyze('2 eggs and one slice of bread', cfg)
+      .then(function (r) {
+        setAiMsg('OK: ' + Math.round(r.kcal) + ' kcal, proteins ' + Math.round(r.p) + ' g, fats ' + Math.round(r.f) + ' g, carbs ' + Math.round(r.c) + ' g', 'ok');
+      })
+      .catch(function (err) {
+        setAiMsg('Error: ' + (err && err.message ? err.message : 'unknown'), 'err');
+      });
   }
 
   /* ---------------- Events ---------------- */
@@ -692,6 +895,8 @@
   });
   $('#fActivity').addEventListener('change', renderPlanPreview);
   $('#saveProfile').addEventListener('click', saveProfile);
+  $('#aiSave').addEventListener('click', saveAi);
+  $('#aiTest').addEventListener('click', testAi);
 
   document.addEventListener('keydown', function (ev) {
     if (ev.key !== 'Escape') return;
@@ -709,6 +914,7 @@
   window.GainApp = {
     parseMeal: parseMeal,
     computePlan: computePlan,
+    aiAnalyze: aiAnalyze,
     state: state,
     renderAll: renderAll
   };
