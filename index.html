@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#040506">
+  <title>Nutrition control</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-apple" viewBox="0 0 24 24">
+      <g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 7.5C9 6 5.5 8 5.5 12.2c0 3.6 2.4 7.3 4.8 7.3.9 0 1.2-.5 1.7-.5s.8.5 1.7.5c2.4 0 4.8-3.7 4.8-7.3C18.5 8 15 6 12 7.5Z"/>
+        <path d="M12 7.5c.1-2 1.2-3.4 3.2-4"/>
+        <path d="M12.2 5.2c1.8-1.4 3.4-.6 3.4-.6s-.4 2-2.6 2"/>
+      </g>
+    </symbol>
+    <symbol id="i-sparkle" viewBox="0 0 24 24">
+      <path fill="currentColor" d="M11 3.5l1.7 4.8L17.5 10l-4.8 1.7L11 16.5l-1.7-4.8L4.5 10l4.8-1.7L11 3.5z"/>
+      <path fill="currentColor" d="M18 14l.9 2.1L21 17l-2.1.9L18 20l-.9-2.1L15 17l2.1-.9L18 14z"/>
+    </symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24">
+      <g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+        <path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h9M17 17h3"/>
+        <circle cx="15" cy="7" r="2" fill="#14181b"/>
+        <circle cx="9" cy="12" r="2" fill="#14181b"/>
+        <circle cx="15" cy="17" r="2" fill="#14181b"/>
+      </g>
+    </symbol>
+    <symbol id="i-flame" viewBox="0 0 24 24">
+      <path fill="currentColor" d="M12.4 2.6c.7 2.9 5.1 4.6 5.1 9.3a5.5 5.5 0 0 1-11 0c0-1.8.8-3.1 1.8-4.2.2 1.1.8 1.8 1.6 2.1-.2-2.7.9-5.4 2.5-7.2z"/>
+      <path fill="rgba(4,8,8,.45)" d="M12 11.4c.4 1.2 1.8 1.9 1.8 3.7a1.9 1.9 0 0 1-3.8 0c0-1.4.9-2.3 2-3.7z"/>
+    </symbol>
+    <symbol id="i-meat" viewBox="0 0 24 24">
+      <path fill="currentColor" d="M4.8 9.3C4.8 6.6 7.6 4.5 11 4.5s6 2.1 6 4.8c0 1.4-.6 2.4-1.6 3.4-1.6 1.6-4 3.3-6.3 3.3-3 0-4.3-3.4-4.3-6.7z"/>
+      <circle cx="10" cy="9.4" r="1.9" fill="rgba(0,0,0,.28)"/>
+      <path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="M15.8 15.2l3 3M17 19.6a1.5 1.5 0 1 0 2.1-2.1"/>
+    </symbol>
+    <symbol id="i-drop" viewBox="0 0 24 24">
+      <path fill="currentColor" d="M12 3.3c3 3.8 5.6 6.7 5.6 10.2a5.6 5.6 0 0 1-11.2 0c0-3.5 2.6-6.4 5.6-10.2z"/>
+      <path fill="rgba(0,0,0,.25)" d="M9.5 14.2c0 1.6 1 2.7 2.4 2.9-1.9.3-3.6-.9-3.6-3 0-.9.4-1.6.9-2.2.2.7.3 1.4.3 2.3z"/>
+    </symbol>
+    <symbol id="i-wheat" viewBox="0 0 24 24">
+      <g fill="currentColor">
+        <path d="M11.2 21V9h1.6v12z"/>
+        <path d="M12 9.2c0-3 1.6-5.1 3.4-6.2.3 2.5-.4 5.2-3.4 6.2z"/>
+        <path d="M12 9.2c0-3-1.6-5.1-3.4-6.2-.3 2.5.4 5.2 3.4 6.2z"/>
+        <path d="M12 14.4c0-2.4 1.4-4 2.8-4.8.2 2-.3 4-2.8 4.8z"/>
+        <path d="M12 14.4c0-2.4-1.4-4-2.8-4.8-.2 2 .3 4 2.8 4.8z"/>
+      </g>
+    </symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24">
+      <g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 9A2.5 2.5 0 0 1 6.5 6.5h1l1-1.7h5l1 1.7h3A2.5 2.5 0 0 1 20 9v7.5A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5V9z"/>
+        <circle cx="12" cy="12.5" r="3.3"/>
+      </g>
+    </symbol>
+    <symbol id="i-doc" viewBox="0 0 24 24">
+      <g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M7 3.5h7l4 4V19a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 19V5A1.5 1.5 0 0 1 7 3.5z"/>
+        <path d="M14 3.7V8h4.2M9 12h6M9 15.5h4"/>
+      </g>
+    </symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24">
+      <path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M12 5v14M5 12h14"/>
+    </symbol>
+    <symbol id="i-close" viewBox="0 0 24 24">
+      <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>
+    </symbol>
+    <symbol id="i-fork" viewBox="0 0 24 24">
+      <g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M7 3.5v5a2.2 2.2 0 0 0 4.4 0v-5M9.2 3.5V20.5"/>
+        <path d="M16 3.5c1.7 1.7 1.7 5.2 0 7.2V20.5"/>
+      </g>
+    </symbol>
+  </defs>
+</svg>
+
+<div class="app">
+  <header class="topbar">
+    <div class="brand-pill">
+      <svg class="ic apple"><use href="#i-apple"/></svg>
+      <span class="brand-name">Nutrition control</span>
+      <span class="ai-badge"><svg class="ic"><use href="#i-sparkle"/></svg>AI</span>
+    </div>
+    <button class="round-btn" id="profileOpen" aria-label="Set your data">
+      <svg class="ic"><use href="#i-sliders"/></svg>
+    </button>
+  </header>
+
+  <nav class="week" id="weekStrip" aria-label="Days"></nav>
+
+  <div class="setup" id="setupBanner" hidden>
+    <span>Default data in use</span>
+    <button id="setupBtn">Set your data</button>
+  </div>
+
+  <section class="summary card">
+    <div class="summary-top">
+      <div class="ring-wrap">
+        <svg class="ring" viewBox="0 0 200 200" aria-hidden="true">
+          <g id="ringTicks" stroke="#3b4248" stroke-width="1.7" stroke-linecap="round"></g>
+          <g id="ringArcs" fill="none" stroke-width="15" stroke-linecap="round"></g>
+        </svg>
+        <div class="ring-center"><div class="flame"><svg class="ic"><use href="#i-flame"/></svg></div></div>
+      </div>
+      <div class="kcal-block">
+        <div class="kcal-label">calories</div>
+        <div class="kcal-value" id="kcalValue">0</div>
+        <div class="kcal-sub">Your daily value: <span id="kcalTarget">0</span> calories</div>
+      </div>
+    </div>
+
+    <div class="macro-row">
+      <div class="macro">
+        <div class="m-ico m-pink"><svg class="ic"><use href="#i-meat"/></svg></div>
+        <div class="m-label m-pink-t">Proteins</div>
+        <div class="m-val" id="pVal">0 g</div>
+        <div class="m-left" id="pLeft">0 g left</div>
+      </div>
+      <div class="macro">
+        <div class="m-ico m-yellow"><svg class="ic"><use href="#i-drop"/></svg></div>
+        <div class="m-label m-yellow-t">Fats</div>
+        <div class="m-val" id="fVal">0 g</div>
+        <div class="m-left" id="fLeft">0 g left</div>
+      </div>
+      <div class="macro">
+        <div class="m-ico m-blue"><svg class="ic"><use href="#i-wheat"/></svg></div>
+        <div class="m-label m-blue-t">Carbs</div>
+        <div class="m-val" id="cVal">0 g</div>
+        <div class="m-left" id="cLeft">0 g left</div>
+      </div>
+    </div>
+  </section>
+
+  <h2 class="section-title" id="dayTitle">Today</h2>
+  <div id="meals"></div>
+
+  <button class="add-btn" id="addBtn">
+    <svg class="ic"><use href="#i-plus"/></svg>Add a dish
+  </button>
+</div>
+
+<div class="backdrop" id="backdrop"></div>
+
+<section class="sheet" id="addSheet" aria-hidden="true" aria-label="Add a dish">
+  <div class="sheet-handle"></div>
+  <button class="sheet-item" id="scanBtn">
+    <svg class="ic"><use href="#i-camera"/></svg>Scan
+  </button>
+  <button class="sheet-item" id="logBtn">
+    <svg class="ic"><use href="#i-doc"/></svg>Log a meal
+    <svg class="ic spark"><use href="#i-sparkle"/></svg>
+  </button>
+</section>
+
+<section class="full" id="logScreen" aria-hidden="true">
+  <div class="full-inner">
+    <header class="fs-head">
+      <span class="spacer"></span>
+      <h2>Log a meal</h2>
+      <button class="icon-close" id="logClose" aria-label="Close"><svg class="ic"><use href="#i-close"/></svg></button>
+    </header>
+
+    <div class="log-card" id="logCard">
+      <img id="scanPreview" alt="Dish photo" hidden>
+      <textarea id="mealText" placeholder="Before proceeding, log your meal" spellcheck="false" autocomplete="off"></textarea>
+    </div>
+    <p class="scan-note" id="scanNote" hidden>Photo added as the dish picture. Describe the dish in text to estimate calories and macros: photo recognition is not connected yet.</p>
+
+    <div class="review" id="review" hidden>
+      <div class="review-total"><span class="review-kcal" id="revKcal">0</span><span class="review-unit">kcal</span></div>
+      <div class="macro-pills" id="revPills"></div>
+      <div class="review-items" id="revItems"></div>
+      <div class="review-warn" id="revWarn" hidden></div>
+      <button class="review-edit" id="revEdit">Edit</button>
+    </div>
+
+    <p class="form-error log-err" id="logErr" hidden></p>
+    <button class="white-btn" id="analyzeBtn"><svg class="ic"><use href="#i-sparkle"/></svg>Log a meal</button>
+    <button class="white-btn" id="confirmAddBtn" hidden><svg class="ic"><use href="#i-plus"/></svg>Add to <span id="addDayLabel">Today</span></button>
+    <p class="log-hint" id="logHint">Specify your serving and meal ingredients to calculate calories and macros</p>
+  </div>
+</section>
+
+<section class="full" id="profileScreen" aria-hidden="true">
+  <div class="full-inner">
+    <header class="fs-head">
+      <span class="spacer"></span>
+      <h2>Your data</h2>
+      <button class="icon-close" id="profileClose" aria-label="Close"><svg class="ic"><use href="#i-close"/></svg></button>
+    </header>
+
+    <div class="form-card">
+      <div class="field">
+        <label for="fAge">Age</label>
+        <input id="fAge" type="number" inputmode="numeric" min="10" max="100" step="1">
+      </div>
+      <div class="field">
+        <label>Sex</label>
+        <div class="seg" id="fSex" role="group" aria-label="Sex">
+          <button type="button" data-v="male">Male</button>
+          <button type="button" data-v="female">Female</button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="fHeight">Height (cm)</label>
+        <input id="fHeight" type="number" inputmode="decimal" min="120" max="230" step="1">
+      </div>
+      <div class="field">
+        <label for="fWeight">Weight now (kg)</label>
+        <input id="fWeight" type="number" inputmode="decimal" min="35" max="300" step="0.1">
+      </div>
+      <div class="field">
+        <label for="fGoal">Goal weight (kg)</label>
+        <input id="fGoal" type="number" inputmode="decimal" min="35" max="300" step="0.1">
+      </div>
+      <div class="field">
+        <label for="fActivity">Activity</label>
+        <select id="fActivity" class="activity"></select>
+      </div>
+      <div class="field rate-row">
+        <div class="rate-head">
+          <label for="fRate">Gain per week</label>
+          <span class="rate-val" id="fRateVal">0.25 kg</span>
+        </div>
+        <input id="fRate" type="range" min="0.1" max="1" step="0.05" value="0.25">
+      </div>
+    </div>
+
+    <div class="section-label">Your daily plan</div>
+    <div class="sum-box" id="sumBox"></div>
+    <p class="form-error" id="profErr"></p>
+    <button class="save-btn" id="saveProfile">Save</button>
+    <p class="log-hint">Estimates only, not medical advice.</p>
+  </div>
+</section>
+
+<input type="file" id="scanInput" accept="image/*" capture="environment" hidden>
+
+<script src="scenes.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
