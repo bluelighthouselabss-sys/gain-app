@@ -236,6 +236,26 @@
     <p class="form-error" id="profErr"></p>
     <button class="save-btn" id="saveProfile">Save</button>
     <p class="log-hint">Estimates only, not medical advice.</p>
+
+    <div class="section-label">AI meal analysis (optional)</div>
+    <p class="log-hint ai-intro">OpenAI-compatible endpoint. The key stays only on this phone, in this browser: it is never saved on the site.</p>
+    <div class="form-card">
+      <div class="field">
+        <label for="fAiBase">Endpoint</label>
+        <input id="fAiBase" type="url" inputmode="url" placeholder="https://api.example.com/v1" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="field">
+        <label for="fAiModel">Model</label>
+        <input id="fAiModel" type="text" placeholder="model-name" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="field">
+        <label for="fAiKey">API key</label>
+        <input id="fAiKey" type="password" placeholder="sk-..." autocomplete="off" spellcheck="false">
+      </div>
+    </div>
+    <p class="ai-msg" id="aiMsg"></p>
+    <button class="ai-btn" id="aiTest">Test AI</button>
+    <button class="ai-btn" id="aiSave">Save AI</button>
   </div>
 </section>
 
