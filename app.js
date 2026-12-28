@@ -296,7 +296,11 @@
   function isSportFull(s) {
     if (s && s.full === true) return true;
     if (s && s.full === false) return false;
-    return (Number(s && s.reps) || 0) >= 20;
+    var reps = Number(s && s.reps) || 0;
+    if (reps >= 20) return true;
+    var secs = Number(s && s.seconds) || (Number(s && s.minutes) || 0) * 60;
+    if (secs >= 60) return true;
+    return false;
   }
   function sportDayStatus(k) {
     var sess = state.sessions.filter(function (s) { return keyOf(new Date(s.ts)) === k; });
@@ -383,9 +387,10 @@
     var html = '';
     sess.forEach(function (s) {
       var rows = (s.exercises || []).map(function (ex, i) {
-        return '<div class="sess-item" data-id="' + esc(s.id) + '" data-idx="' + i + '" title="Tocca per eliminare">' +
+        return '<div class="sess-item" data-id="' + esc(s.id) + '" data-idx="' + i + '">' +
           '<span class="sess-item-name">' + esc(ex.name || 'Esercizio') + '</span>' +
           '<b>' + esc(exMeta(ex) || ((Number(ex.reps) || 0) + ' reps')) + '</b>' +
+          '<button class="sess-item-edit" aria-label="Modifica esercizio" title="Modifica"><svg class="ic"><use href="#i-edit"/></svg></button>' +
           '<button class="sess-item-del" aria-label="Elimina esercizio" title="Elimina"><svg class="ic"><use href="#i-close"/></svg></button></div>';
       }).join('');
       html += '<div class="day-sess">' +
@@ -404,9 +409,10 @@
     var html = '';
     sess.forEach(function (s) {
       var rows = (s.asanas || []).map(function (a, i) {
-        return '<div class="sess-item" data-id="' + esc(s.id) + '" data-idx="' + i + '" title="Tocca per eliminare">' +
+        return '<div class="sess-item" data-id="' + esc(s.id) + '" data-idx="' + i + '">' +
           '<span class="sess-item-name">' + esc(a.name || 'Asana') + '</span>' +
           '<b>' + esc(asanaSec(a)) + ' s</b>' +
+          '<button class="sess-item-edit" aria-label="Modifica asana" title="Modifica"><svg class="ic"><use href="#i-edit"/></svg></button>' +
           '<button class="sess-item-del" aria-label="Elimina asana" title="Elimina"><svg class="ic"><use href="#i-close"/></svg></button></div>';
       }).join('');
       html += '<div class="day-sess zen">' +
@@ -415,6 +421,67 @@
         '<div class="sess-items">' + (rows || '<div class="empty">Nessuna asana</div>') + '</div></div>';
     });
     box.innerHTML = html;
+  }
+
+  function editSportSessionEx(sid, idx) {
+    var s = state.sessions.find(function (x) { return x.id === sid; });
+    if (!s || !Array.isArray(s.exercises) || !s.exercises[idx]) return;
+    var ex = s.exercises[idx];
+    var sets = ex.sets || [];
+    var isTime = sets.length && sets.every(function (st) { return !(Number(st.reps) > 0); }) && sets.some(function (st) { return Number(st.sec) > 0; });
+    if (isTime) {
+      var nv = window.prompt('Durata (secondi) per ogni serie di ' + ex.name, sets.length ? (sets[0].sec || 0) : 0);
+      if (nv === null) return;
+      var v = Math.max(0, Math.round(Number(String(nv).replace(',', '.')) || 0));
+      sets.forEach(function (st) { st.sec = v; });
+    } else {
+      var nv2 = window.prompt('Ripetizioni per ogni serie di ' + ex.name, sets.length ? (sets[0].reps || 0) : 0);
+      if (nv2 === null) return;
+      var v2 = Math.max(0, Math.round(Number(String(nv2).replace(',', '.')) || 0));
+      sets.forEach(function (st) { st.reps = v2; });
+      var nvk = window.prompt('Kg per ogni serie di ' + ex.name + ' (lascia vuoto per 0)', sets.length ? (sets[0].kg || '') : '');
+      if (nvk !== null) {
+        var vk = Math.max(0, Number(String(nvk).replace(',', '.')) || 0);
+        sets.forEach(function (st) { st.kg = vk; });
+      }
+    }
+    var setsN = 0, repsN = 0, volN = 0;
+    s.exercises.forEach(function (e) {
+      (e.sets || []).forEach(function (st) { setsN++; repsN += Number(st.reps) || 0; volN += (Number(st.kg) || 0) * (Number(st.reps) || 0); });
+    });
+    s.sets = setsN; s.reps = repsN; s.volume = Math.round(volN);
+    var r = state.workouts.find(function (x) { return x.id === s.routineId; });
+    if (r) {
+      var have = {};
+      s.exercises.forEach(function (ex2) { have[mapKey(ex2.name)] = true; });
+      s.full = (r.exercises || []).length > 0 && (r.exercises || []).every(function (ex3) { return have[mapKey(ex3.name)]; });
+    }
+    saveJSON(KEY_SESSIONS, state.sessions);
+    renderAll();
+    renderWorkouts();
+  }
+
+  function editZenSessionAsana(sid, idx) {
+    var s = state.zenSessions.find(function (x) { return x.id === sid; });
+    if (!s || !Array.isArray(s.asanas) || !s.asanas[idx]) return;
+    var a = s.asanas[idx];
+    var nv = window.prompt('Durata (secondi) per ' + a.name, a.sec || 0);
+    if (nv === null) return;
+    var v = Math.max(5, Math.min(7200, Math.round(Number(String(nv).replace(',', '.')) || 0)));
+    if (!v) return;
+    a.sec = v;
+    var sec = 0;
+    s.asanas.forEach(function (x) { sec += Number(x.sec) || 0; });
+    s.seconds = sec; s.minutes = sec / 60; s.count = s.asanas.length;
+    var zr = state.zen.find(function (x) { return x.id === s.routineId; });
+    if (zr) {
+      var have2 = {};
+      s.asanas.forEach(function (x) { have2[mapKey(x.name)] = true; });
+      s.full = (zr.asanas || []).length > 0 && (zr.asanas || []).every(function (x) { return have2[mapKey(x.name)]; });
+    }
+    saveJSON(KEY_ZEN_SESSIONS, state.zenSessions);
+    renderAll();
+    renderZen();
   }
 
   /* ---------------- Meal text parser ---------------- */
@@ -521,6 +588,13 @@
     return { items: items, unknown: unknown, kcal: tot.kcal, p: tot.p, f: tot.f, c: tot.c };
   }
 
+  function qtyLabel(label) {
+    var s = String(label || '').trim();
+    var m = s.match(/^(\d+(?:[.,]\d+)?)\s+(.+)$/);
+    if (m) return '×' + m[1] + ' ' + m[2];
+    return s;
+  }
+
   function shorten(str, max) {
     var s = String(str).replace(/\s+/g, ' ').trim();
     if (s.length > max) s = s.slice(0, max - 1).trimEnd() + '…';
@@ -598,7 +672,7 @@
     $('#revPills').innerHTML = macroPills(rev.p, rev.f, rev.c);
     $('#revItems').innerHTML = rev.items.map(function (it) {
       var right = Math.round(it.kcal) + ' kcal' + (it.grams > 0 ? ' · ' + it.grams + ' g' : '');
-      return '<div class="review-item"><span>' + esc(shorten(it.label, 42)) + '</span><b>' + right + '</b></div>';
+      return '<div class="review-item"><span>' + esc(shorten(qtyLabel(it.label), 42)) + '</span><b>' + right + '</b></div>';
     }).join('');
     var warn = $('#revWarn');
     var msgs = [];
@@ -659,7 +733,7 @@
     btn.disabled = true;
     btn.textContent = 'Analisi con AI…';
     $('#logErr').hidden = true;
-    aiAnalyze(text).then(function (ai) {
+    aiAnalyze(text, null, state.pendingPhoto).then(function (ai) {
       showReview({
         id: 'm' + Date.now() + Math.floor(Math.random() * 1000),
         name: shorten(ai.name || text, 46),
@@ -986,12 +1060,19 @@
     });
   }
 
-  function aiAnalyze(text, cfgOpt) {
+  function aiAnalyze(text, cfgOpt, photo) {
     var cfg = cfgOpt || state.ai;
-    var system = 'Sei un nutrizionista. Stima calorie e macronutrienti del pasto descritto dall\'utente. Se le quantita non sono indicate, usa porzioni tipiche. Rispondi SOLO con un oggetto JSON valido, senza altro testo, con questa forma: {"nome": "nome breve del pasto", "calorie": numero, "proteine_g": numero, "carboidrati_g": numero, "grassi_g": numero, "voci": [{"nome": "alimento", "grammi": numero, "calorie": numero}]}';
+    var system = 'Sei un nutrizionista. Stima calorie e macronutrienti del pasto descritto dall\'utente. Se ricevi una foto, stima visivamente le quantita e i grammi degli alimenti visibili; se l\'utente scrive quantita, usale, altrimenti stima dalla foto. Combina voci uguali in una sola voce con quantita totale e prefisso "×N" nel nome (es. "×5 biscotti"). Se le quantita non sono indicate, usa porzioni tipiche. Rispondi SOLO con un oggetto JSON valido, senza altro testo, con questa forma: {"nome": "nome breve del pasto", "calorie": numero, "proteine_g": numero, "carboidrati_g": numero, "grassi_g": numero, "voci": [{"nome": "alimento", "grammi": numero, "calorie": numero}]}';
+    var userContent = text || '';
+    if (photo) {
+      userContent = [
+        { type: 'text', text: (text && text.trim()) ? text : 'Stima il pasto dalla foto allegata.' },
+        { type: 'image_url', image_url: { url: photo } }
+      ];
+    }
     return aiPostChat([
       { role: 'system', content: system },
-      { role: 'user', content: text }
+      { role: 'user', content: userContent }
     ], cfg, 60000, 0.2).then(function (content) {
       var j = extractJson(content);
       if (!j) throw new Error('risposta del modello non valida');
@@ -1801,7 +1882,9 @@
     renderDistribution($('#muscleChart'), MUSCLES, arr, { empty: 'Registra un allenamento per vedere i muscoli' });
     var totalReps = 0, totalSets = 0, totalMin = 0;
     state.sessions.forEach(function (s) {
-      totalReps += Number(s.reps) || 0;
+      var r = Number(s.reps) || 0;
+      if (!r && (Number(s.seconds) || 0) > 0) r = Math.round((Number(s.seconds) || 0) / 3);
+      totalReps += r;
       totalSets += Number(s.sets) || 0;
       totalMin += Number(s.minutes) || 0;
     });
@@ -1811,7 +1894,11 @@
     $('#repsSub').textContent = totalSets + ' serie · ' + totalMin + ' min totali';
     var sorted = state.sessions.slice().sort(function (a, b) { return a.ts - b.ts; });
     var cum = 0;
-    var series = sorted.map(function (s) { cum += Number(s.reps) || 0; return { label: shortDate(s.ts), v: cum }; });
+    var series = sorted.map(function (s) {
+      var r = Number(s.reps) || 0;
+      if (!r && (Number(s.seconds) || 0) > 0) r = Math.round((Number(s.seconds) || 0) / 3);
+      cum += r; return { label: shortDate(s.ts), v: cum };
+    });
     drawStock($('#repsChart'), series, { id: 'reps', c1: '#5aa9ff', c2: '#ffffff', empty: 'Termina un allenamento per iniziare la linea', fmt: function (v) { return Math.round(v) + ' reps'; } });
   }
 
@@ -2104,8 +2191,10 @@
       if (!done.length) return;
       done.forEach(function (s) {
         totalSets++;
-        totalReps += s.reps || 0;
-        totalVol += (s.kg || 0) * (s.reps || 0);
+        var rr = Number(s.reps) || 0;
+        if (!rr && (Number(s.sec) || 0) > 0) rr = Math.round((Number(s.sec) || 0) / 3);
+        totalReps += rr;
+        totalVol += (s.kg || 0) * (Number(s.reps) || 0);
       });
       exercises.push({ name: ex.name, sets: done.map(function (s) { return { kg: s.kg || 0, reps: s.reps || 0, sec: s.sec || 0 }; }) });
     });
@@ -3229,12 +3318,16 @@
   /* ---------------- Events ---------------- */
 
   $('#sportDaySessions').addEventListener('click', function (ev) {
-    var row = ev.target.closest('.sess-item');
+    var editBtn = ev.target.closest('.sess-item-edit');
+    var delBtn = ev.target.closest('.sess-item-del');
+    if (!editBtn && !delBtn) return;
+    var row = (editBtn || delBtn).closest('.sess-item');
     if (!row) return;
     var sid = row.getAttribute('data-id');
     var idx = Number(row.getAttribute('data-idx'));
     var s = state.sessions.find(function (x) { return x.id === sid; });
     if (!s || !Array.isArray(s.exercises) || !s.exercises[idx]) return;
+    if (editBtn) { editSportSessionEx(sid, idx); return; }
     var name = s.exercises[idx].name || 'Esercizio';
     var last = s.exercises.length === 1;
     if (!window.confirm('Eliminare «' + name + '» dalla sessione?' + (last ? ' La sessione è vuota e verrà eliminata.' : ''))) return;
@@ -3260,12 +3353,16 @@
   });
 
   $('#zenDaySessions').addEventListener('click', function (ev) {
-    var row = ev.target.closest('.sess-item');
+    var editBtn = ev.target.closest('.sess-item-edit');
+    var delBtn = ev.target.closest('.sess-item-del');
+    if (!editBtn && !delBtn) return;
+    var row = (editBtn || delBtn).closest('.sess-item');
     if (!row) return;
     var sid = row.getAttribute('data-id');
     var idx = Number(row.getAttribute('data-idx'));
     var s = state.zenSessions.find(function (x) { return x.id === sid; });
     if (!s || !Array.isArray(s.asanas) || !s.asanas[idx]) return;
+    if (editBtn) { editZenSessionAsana(sid, idx); return; }
     var name = s.asanas[idx].name || 'Asana';
     var last = s.asanas.length === 1;
     if (!window.confirm('Eliminare «' + name + '» dalla sessione?' + (last ? ' La sessione è vuota e verrà eliminata.' : ''))) return;
@@ -3370,6 +3467,37 @@
 
   $('#aiFab').addEventListener('click', openAiChat);
   $('#aiChatClose').addEventListener('click', closeAiChat);
+
+  function openYt() {
+    var el = $('#ytPanel');
+    el.classList.add('on');
+    el.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+    var inp = $('#ytQuery');
+    if (inp) setTimeout(function () { inp.focus(); }, 200);
+  }
+  function closeYt() {
+    var el = $('#ytPanel');
+    el.classList.remove('on');
+    el.setAttribute('aria-hidden', 'true');
+    if (!document.querySelector('.full.on')) document.body.style.overflow = '';
+    var fr = $('#ytFrame');
+    if (fr) fr.src = 'about:blank';
+  }
+  function searchYt(q) {
+    var fr = $('#ytFrame');
+    if (!fr) return;
+    var query = String(q || '').trim();
+    if (!query) return;
+    fr.src = 'https://www.youtube.com/embed?listType=search&list=' + encodeURIComponent(query);
+  }
+  $('#ytFab').addEventListener('click', openYt);
+  $('#ytClose').addEventListener('click', closeYt);
+  var ytForm = $('#ytForm');
+  if (ytForm) ytForm.addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    searchYt($('#ytQuery').value);
+  });
   $('#aiChatSetup').addEventListener('click', function () {
     closeAiChat();
     openProfile();

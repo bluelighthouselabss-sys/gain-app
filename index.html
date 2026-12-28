@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#05060a">
   <title>Gain control</title>
-  <link rel="stylesheet" href="style.css?v=20261228-6">
+  <link rel="stylesheet" href="style.css?v=20261228-7">
 </head>
 <body>
 
@@ -108,6 +108,10 @@
       <g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
         <path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14"/>
       </g>
+    </symbol>
+    <symbol id="i-yt" viewBox="0 0 24 24">
+      <rect x="2" y="5" width="20" height="14" rx="4" fill="currentColor"/>
+      <path d="M10 9l5 3-5 3z" fill="#05060a"/>
     </symbol>
     <symbol id="i-upload" viewBox="0 0 24 24">
       <g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
@@ -324,7 +328,7 @@
       <img id="scanPreview" alt="Foto piatto" hidden>
       <textarea id="mealText" placeholder="Descrivi il pasto" spellcheck="false" autocomplete="off"></textarea>
     </div>
-    <p class="scan-note" id="scanNote" hidden>Foto aggiunta come immagine del piatto. Descrivi il piatto in testo per stimare calorie e macro: il riconoscimento foto non è ancora collegato.</p>
+    <p class="scan-note" id="scanNote" hidden>Foto aggiunta come immagine del piatto. L'AI stima anche le quantità dalla foto; puoi aggiungere testo.</p>
 
     <div class="review" id="review" hidden>
       <div class="review-total"><span class="review-kcal" id="revKcal">0</span><span class="review-unit">kcal</span></div>
@@ -477,6 +481,10 @@
   </div>
 </section>
 
+<button class="ai-fab yt-fab" id="ytFab" type="button" aria-label="YouTube" title="YouTube">
+  <svg class="ic"><use href="#i-yt"/></svg>
+</button>
+
 <button class="ai-fab" id="aiFab" type="button" aria-label="Chat AI" title="Chat AI">
   <svg class="ic"><use href="#i-sparkle"/></svg>
 </button>
@@ -498,6 +506,23 @@
       <input id="aiChatInput" type="text" placeholder="Chiedi qualcosa all'AI…" autocomplete="off" spellcheck="false">
       <button type="submit" class="chat-send" id="aiChatSend">Invia</button>
     </form>
+  </div>
+</section>
+
+<section class="full" id="ytPanel" aria-hidden="true" aria-label="YouTube">
+  <div class="full-inner chat-inner">
+    <header class="fs-head">
+      <span class="spacer"></span>
+      <h2>YouTube</h2>
+      <button class="icon-close" id="ytClose" aria-label="Chiudi"><svg class="ic"><use href="#i-close"/></svg></button>
+    </header>
+    <form class="chat-form" id="ytForm" autocomplete="off">
+      <input id="ytQuery" type="text" placeholder="Cerca video (esercizi, asana, musica)…" autocomplete="off" spellcheck="false">
+      <button type="submit" class="chat-send" id="ytSearchBtn">Cerca</button>
+    </form>
+    <div class="yt-frame-wrap">
+      <iframe id="ytFrame" src="about:blank" title="YouTube" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+    </div>
   </div>
 </section>
 
@@ -585,7 +610,7 @@
 <input type="file" id="scanInput" accept="image/*" capture="environment" hidden>
 
 <script src="scenes.js"></script>
-<script src="app.js?v=20261228-6"></script>
+<script src="app.js?v=20261228-7"></script>
 <script src="notes.js"></script>
 <script>
 // Reset button: clear profile, meals, workouts, yoga and sleep in this browser, keep AI settings, then reload.
