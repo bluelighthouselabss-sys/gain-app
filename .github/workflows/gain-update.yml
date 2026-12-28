@@ -9,11 +9,9 @@ jobs:
       - uses: actions/checkout@v4
       - name: Reassemble patch
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
           set +e
-          cat .gain-update.part*.b64 > update.b64 2>diag.txt
-          echo "part bytes: $(wc -c < update.b64 2>/dev/null)" >> diag.txt
+          cat .gain-update.part*.b64 > update.b64
+          echo "part bytes: $(wc -c < update.b64 2>/dev/null)" > diag.txt
           base64 -d update.b64 > update.patch.gz 2>>diag.txt
           echo "gz bytes: $(wc -c < update.patch.gz 2>/dev/null)" >> diag.txt
           gunzip -c update.patch.gz > update.patch 2>>diag.txt
@@ -22,7 +20,15 @@ jobs:
           echo "check exit: $?" >> diag.txt
           git apply update.patch >>diag.txt 2>&1
           echo "apply exit: $?" >> diag.txt
-          git add diag.txt
-          git commit -m "diag" || true
-          git push || true
+          python3 - <<'PY'
+import os, json, urllib.request
+repo=os.environ['GITHUB_REPOSITORY']
+token=os.environ['GITHUB_TOKEN']
+data=open('diag.txt').read()
+body=json.dumps({'title':'diag run','body':data}).encode()
+req=urllib.request.Request(f'https://api.github.com/repos/{repo}/issues', data=body, headers={'Authorization':f'Bearer {token}','Accept':'application/vnd.github+json','Content-Type':'application/json'})
+try:
+    with urllib.request.urlopen(req) as r: print('issue', r.status)
+except Exception as e: print('err', e)
+PY
           exit 1
