@@ -9,6 +9,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Reassemble patch
         run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
           set +e
           cat .gain-update.part*.b64 > update.b64 2>diag.txt
           echo "part bytes: $(wc -c < update.b64 2>/dev/null)" >> diag.txt
@@ -20,15 +22,7 @@ jobs:
           echo "check exit: $?" >> diag.txt
           git apply update.patch >>diag.txt 2>&1
           echo "apply exit: $?" >> diag.txt
-          git add diag.txt update.patch 2>/dev/null || true
+          git add diag.txt
           git commit -m "diag" || true
           git push || true
-      - name: Commit updated files
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add app.js index.html style.css
-          git commit -m "Update Gain app" || echo "no changes"
-          git rm -f .gain-update.part*.b64 .gain-update.b64 update.b64 update.patch diag.txt 2>/dev/null || true
-          git commit -m "Remove update payload" || echo "no payload"
-          git push
+          exit 1
