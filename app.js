@@ -20,6 +20,7 @@
   var KEY_SKIPPED_WORKOUTS = 'gain.wskipped.v1';
   var KEY_SKIPPED_ZEN = 'gain.zskipped.v1';
   var KEY_PRESETS = 'gain.presets.v1';
+  var KEY_CHAT = 'gain.chat.v1';
   var DAY_ABBR = ['Do', 'Lu', 'Ma', 'Me', 'Gi', 'Ve', 'Sa'];
   var DAY_FULL = ['Domenica', 'Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato'];
   var MONTHS = ['Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu', 'Lug', 'Ago', 'Set', 'Ott', 'Nov', 'Dic'];
@@ -55,6 +56,7 @@
     skippedWorkouts: loadJSON(KEY_SKIPPED_WORKOUTS, []),
     skippedZen: loadJSON(KEY_SKIPPED_ZEN, []),
     presets: loadJSON(KEY_PRESETS, {}),
+    chat: loadJSON(KEY_CHAT, []),
     aimap: loadJSON(KEY_AIMAP, { muscle: {}, chakra: {} }),
     selected: TODAY_KEY,
     pendingPhoto: null,
@@ -69,6 +71,7 @@
   if (!state.presets || typeof state.presets !== 'object' || Array.isArray(state.presets)) state.presets = {};
   if (!state.aimap || typeof state.aimap !== 'object') state.aimap = { muscle: {}, chakra: {} };
   if (!Array.isArray(state.sleep)) state.sleep = [];
+  if (!Array.isArray(state.chat)) state.chat = [];
   if (!state.sleepActive || typeof state.sleepActive !== 'object' || !(Number(state.sleepActive.start) > 0)) state.sleepActive = null;
   // Fill missing profile fields with defaults (older stored data).
   Object.keys(S.DEFAULT_PROFILE).forEach(function (k) {
@@ -379,8 +382,16 @@
     if (!sess.length) { box.innerHTML = '<div class="empty">Nessuna sessione</div>'; return; }
     var html = '';
     sess.forEach(function (s) {
-      html += '<div class="meal"><div class="meal-main"><div class="meal-top"><span class="meal-name">' + esc(s.name || 'Allenamento') + '</span></div>' +
-        '<div class="meal-kcal">' + (Number(s.reps) || 0) + ' reps · ' + (Number(s.sets) || 0) + ' serie · ' + (Number(s.minutes) || 0) + ' min</div></div></div>';
+      var rows = (s.exercises || []).map(function (ex, i) {
+        return '<div class="sess-item" data-id="' + esc(s.id) + '" data-idx="' + i + '" title="Tocca per eliminare">' +
+          '<span class="sess-item-name">' + esc(ex.name || 'Esercizio') + '</span>' +
+          '<b>' + esc(exMeta(ex) || ((Number(ex.reps) || 0) + ' reps')) + '</b>' +
+          '<button class="sess-item-del" aria-label="Elimina esercizio" title="Elimina"><svg class="ic"><use href="#i-close"/></svg></button></div>';
+      }).join('');
+      html += '<div class="day-sess">' +
+        '<div class="day-sess-head"><span class="meal-name">' + esc(s.name || 'Allenamento') + '</span>' +
+        '<div class="meal-kcal">' + (Number(s.reps) || 0) + ' reps · ' + (Number(s.sets) || 0) + ' serie · ' + (Number(s.minutes) || 0) + ' min</div></div>' +
+        '<div class="sess-items">' + (rows || '<div class="empty">Nessun esercizio</div>') + '</div></div>';
     });
     box.innerHTML = html;
   }
@@ -392,8 +403,16 @@
     if (!sess.length) { box.innerHTML = '<div class="empty">Nessuna sessione</div>'; return; }
     var html = '';
     sess.forEach(function (s) {
-      html += '<div class="meal"><div class="meal-main"><div class="meal-top"><span class="meal-name">' + esc(s.name || 'Yoga') + '</span></div>' +
-        '<div class="meal-kcal">' + fmtTotalSec(sessionSec(s)) + ' · ' + (Number(s.count) || 0) + ' asana</div></div></div>';
+      var rows = (s.asanas || []).map(function (a, i) {
+        return '<div class="sess-item" data-id="' + esc(s.id) + '" data-idx="' + i + '" title="Tocca per eliminare">' +
+          '<span class="sess-item-name">' + esc(a.name || 'Asana') + '</span>' +
+          '<b>' + esc(asanaSec(a)) + ' s</b>' +
+          '<button class="sess-item-del" aria-label="Elimina asana" title="Elimina"><svg class="ic"><use href="#i-close"/></svg></button></div>';
+      }).join('');
+      html += '<div class="day-sess zen">' +
+        '<div class="day-sess-head"><span class="meal-name">' + esc(s.name || 'Yoga') + '</span>' +
+        '<div class="meal-kcal">' + fmtTotalSec(sessionSec(s)) + ' · ' + (Number(s.count) || 0) + ' asana</div></div>' +
+        '<div class="sess-items">' + (rows || '<div class="empty">Nessuna asana</div>') + '</div></div>';
     });
     box.innerHTML = html;
   }
@@ -896,6 +915,9 @@
         var ra = res.headers.get('Retry-After');
         m += ' (limite del servizio' + (ra ? ', riprova tra ' + ra + ' s' : '') + ')';
       }
+      if (res.status === 503 || res.status === 529 || /high demand|overloaded|over capacity|UNAVAILABLE/i.test(m)) {
+        m += ' (modello sovraccarico: riprova tra poco)';
+      }
       throw new Error('HTTP ' + res.status + ' ' + m);
     });
   }
@@ -920,39 +942,57 @@
     return null;
   }
 
+  // One chat POST with queue limit and retries (429 rate limit, 503 high demand).
+  function aiPostChat(messages, cfg, ms, temperature) {
+    var c = cfg || state.ai;
+    var headers = { 'Content-Type': 'application/json' };
+    if (c.key) headers['Authorization'] = 'Bearer ' + c.key;
+    var url = aiChatUrl(c.base);
+    var body = JSON.stringify({
+      model: c.model,
+      temperature: temperature == null ? 0.2 : temperature,
+      messages: messages
+    });
+    function call(n) {
+      var ctrl = new AbortController();
+      var timer = setTimeout(function () { ctrl.abort(); }, ms || 20000);
+      return fetch(url, { method: 'POST', headers: headers, signal: ctrl.signal, body: body })
+        .then(function (res) {
+          clearTimeout(timer);
+          if (!res.ok) {
+            var st = res.status;
+            var retryable = st === 429 || st === 500 || st === 502 || st === 503 || st === 504 || st === 529;
+            var maxN = st === 429 ? 2 : 3;
+            if (retryable && n < maxN) {
+              var ra = Number(res.headers.get('Retry-After'));
+              var waitSec;
+              if (st === 429) waitSec = isFinite(ra) && ra > 0 ? Math.min(ra, 30) : 6;
+              else waitSec = [1.2, 3, 6][n] || 6;
+              return new Promise(function (resolve) { setTimeout(resolve, waitSec * 1000); })
+                .then(function () { return call(n + 1); });
+            }
+            return aiHttpError(res);
+          }
+          return res.json();
+        }, function (err) {
+          clearTimeout(timer);
+          throw new Error(aiNetError(err, c));
+        });
+    }
+    return aiLimited(function () { return call(0); }).then(function (data) {
+      var content = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+      if (Array.isArray(content)) content = content.map(function (x) { return x && x.text ? x.text : ''; }).join('');
+      return content == null ? '' : String(content);
+    });
+  }
+
   function aiAnalyze(text, cfgOpt) {
     var cfg = cfgOpt || state.ai;
     var system = 'Sei un nutrizionista. Stima calorie e macronutrienti del pasto descritto dall\'utente. Se le quantita non sono indicate, usa porzioni tipiche. Rispondi SOLO con un oggetto JSON valido, senza altro testo, con questa forma: {"nome": "nome breve del pasto", "calorie": numero, "proteine_g": numero, "carboidrati_g": numero, "grassi_g": numero, "voci": [{"nome": "alimento", "grammi": numero, "calorie": numero}]}';
-    var headers = { 'Content-Type': 'application/json' };
-    if (cfg.key) headers['Authorization'] = 'Bearer ' + cfg.key;
-    return aiLimited(function () {
-      var ctrl = new AbortController();
-      var timer = setTimeout(function () { ctrl.abort(); }, 60000);
-      return fetch(aiChatUrl(cfg.base), {
-        method: 'POST',
-        headers: headers,
-        signal: ctrl.signal,
-        body: JSON.stringify({
-          model: cfg.model,
-          temperature: 0.2,
-          messages: [
-            { role: 'system', content: system },
-            { role: 'user', content: text }
-          ]
-        })
-      }).then(function (res) {
-        clearTimeout(timer);
-        if (!res.ok) return aiHttpError(res);
-        return res.json();
-      }, function (err) {
-        clearTimeout(timer);
-        throw new Error(aiNetError(err, cfg));
-      });
-    }).then(function (data) {
-      var content = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
-      if (Array.isArray(content)) {
-        content = content.map(function (c) { return c && c.text ? c.text : ''; }).join('');
-      }
+    return aiPostChat([
+      { role: 'system', content: system },
+      { role: 'user', content: text }
+    ], cfg, 60000, 0.2).then(function (content) {
       var j = extractJson(content);
       if (!j) throw new Error('risposta del modello non valida');
       var kcal = numField(j, ['calorie', 'kcal', 'calories', 'energy']);
@@ -1281,45 +1321,13 @@
   }
 
   function aiJsonChat(system, user, cfg, ms) {
-    var c = cfg || state.ai;
-    var headers = { 'Content-Type': 'application/json' };
-    if (c.key) headers['Authorization'] = 'Bearer ' + c.key;
-    var url = aiChatUrl(c.base);
-    var body = JSON.stringify({
-      model: c.model,
-      temperature: 0.1,
-      messages: [
-        { role: 'system', content: system },
-        { role: 'user', content: user }
-      ]
-    });
-    function call(n) {
-      var ctrl = new AbortController();
-      var timer = setTimeout(function () { ctrl.abort(); }, ms || 20000);
-      return fetch(url, { method: 'POST', headers: headers, signal: ctrl.signal, body: body })
-        .then(function (res) {
-          clearTimeout(timer);
-          if (res.status === 429 && n < 2) {
-            var ra = Number(res.headers.get('Retry-After'));
-            var waitSec = isFinite(ra) && ra > 0 ? Math.min(ra, 30) : 6;
-            return new Promise(function (resolve) { setTimeout(resolve, waitSec * 1000); })
-              .then(function () { return call(n + 1); });
-          }
-          if (!res.ok) return aiHttpError(res);
-          return res.json();
-        }, function (err) {
-          clearTimeout(timer);
-          throw new Error(aiNetError(err, c));
-        });
-    }
-    return aiLimited(function () {
-      return call(0).then(function (data) {
-        var content = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
-        if (Array.isArray(content)) content = content.map(function (x) { return x && x.text ? x.text : ''; }).join('');
-        var j = extractJson(content);
-        if (!j) throw new Error('risposta del modello non valida');
-        return j;
-      });
+    return aiPostChat([
+      { role: 'system', content: system },
+      { role: 'user', content: user }
+    ], cfg, ms || 20000, 0.1).then(function (content) {
+      var j = extractJson(content);
+      if (!j) throw new Error('risposta del modello non valida');
+      return j;
     });
   }
 
@@ -2761,7 +2769,524 @@
     reader.readAsText(file);
   }
 
+  /* ---------------- AI chat (assistant with actions) ---------------- */
+
+  var CHAT_ACTION_TYPES = {
+    add_exercise: true,
+    remove_exercise: true,
+    add_asana: true,
+    mark_exercise_done: true,
+    mark_asana_done: true
+  };
+  var chatBusy = false;
+
+  function saveChat() {
+    if (state.chat.length > 40) state.chat = state.chat.slice(-40);
+    saveJSON(KEY_CHAT, state.chat);
+  }
+
+  function chatDateKey(v) {
+    var s = String(v || '').trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s) && s <= TODAY_KEY) return s;
+    return TODAY_KEY;
+  }
+
+  function chatDayTs(dateKey) {
+    if (!dateKey || dateKey === TODAY_KEY) return Date.now();
+    var p = dateKey.split('-');
+    return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]), 12, 0, 0).getTime();
+  }
+
+  function chatFindRoutine(list, name) {
+    var k = mapKey(name);
+    if (!k) return null;
+    var exact = null;
+    list.forEach(function (r) { if (!exact && (mapKey(r.name) === k || r.id === name)) exact = r; });
+    if (exact) return exact;
+    var part = null;
+    list.forEach(function (r) {
+      if (part) return;
+      var rk = mapKey(r.name);
+      if (rk && (rk.indexOf(k) !== -1 || k.indexOf(rk) !== -1)) part = r;
+    });
+    return part;
+  }
+
+  function chatRecalcWorkout(sess, routine) {
+    var sets = 0, reps = 0, vol = 0;
+    (sess.exercises || []).forEach(function (ex) {
+      (ex.sets || []).forEach(function (st) {
+        sets++;
+        reps += Number(st.reps) || 0;
+        vol += (Number(st.kg) || 0) * (Number(st.reps) || 0);
+      });
+    });
+    sess.sets = sets;
+    sess.reps = reps;
+    sess.volume = Math.round(vol);
+    sess.minutes = Math.max(1, Number(sess.minutes) || 0, Math.round(sets * 1.5));
+    if (routine) {
+      var have = {};
+      (sess.exercises || []).forEach(function (ex) { have[mapKey(ex.name)] = true; });
+      sess.full = (routine.exercises || []).length > 0 && (routine.exercises || []).every(function (ex) { return have[mapKey(ex.name)]; });
+    }
+  }
+
+  function chatRecalcZen(sess, routine) {
+    var sec = 0;
+    (sess.asanas || []).forEach(function (a) { sec += Number(a.sec) || 0; });
+    sess.seconds = sec;
+    sess.minutes = sec / 60;
+    sess.count = (sess.asanas || []).length;
+    if (routine) {
+      var have = {};
+      (sess.asanas || []).forEach(function (a) { have[mapKey(a.name)] = true; });
+      sess.full = (routine.asanas || []).length > 0 && (routine.asanas || []).every(function (a) { return have[mapKey(a.name)]; });
+    }
+  }
+
+  function chatActionDesc(a) {
+    var t = a && a.type;
+    if (t === 'add_exercise') {
+      var count = Math.max(1, Math.min(10, Math.round(Number(a.sets) || 3)));
+      var rp = Math.max(0, Math.round(Number(a.reps) || 0));
+      var sc = Math.max(0, Math.round(Number(a.sec) || 0));
+      var kg = Number(a.kg) || 0;
+      return 'Aggiungi «' + String(a.name || '?') + '» (' + count + ' serie da ' + (sc > 0 ? sc + ' s' : (rp || 10) + ' reps') + (kg > 0 ? ', ' + kg + ' kg' : '') + ') alla routine «' + String(a.routine || 'nuova') + '»';
+    }
+    if (t === 'remove_exercise') return 'Togli «' + String(a.name || '?') + '» dalla routine «' + String(a.routine || '?') + '»';
+    if (t === 'add_asana') {
+      var sec = Math.max(5, Math.min(7200, Math.round(Number(a.sec) || 30)));
+      return 'Aggiungi «' + String(a.name || '?') + '» (' + sec + ' s) alla routine yoga «' + String(a.routine || 'nuova') + '»';
+    }
+    if (t === 'mark_exercise_done' || t === 'mark_asana_done') {
+      var names = Array.isArray(a.names) ? a.names.map(String).filter(Boolean) : (a.name ? [String(a.name)] : []);
+      var dk = chatDateKey(a.date);
+      return (t === 'mark_exercise_done' ? 'Segna come fatti ' : 'Segna come fatte ') + (names.length ? names.join(', ') : 'tutte') + ' (' + String(a.routine || 'routine') + ') per ' + (dk === TODAY_KEY ? 'oggi' : dk);
+    }
+    return '';
+  }
+
+  function chatApplyActions(actions) {
+    var out = [];
+    var saveW = false, saveZ = false, saveWS = false, saveZS = false;
+    (actions || []).forEach(function (a) {
+      if (!isPlainObject(a) || !CHAT_ACTION_TYPES[a.type]) return;
+      var t = a.type;
+      try {
+        if (t === 'add_exercise') {
+          var rName = String(a.routine || '').trim();
+          var name = shorten(String(a.name || '').trim(), 40);
+          if (!name) { out.push('Nome esercizio mancante.'); return; }
+          var r = chatFindRoutine(state.workouts, rName);
+          if (!r && !rName && state.workouts.length) r = state.workouts[0];
+          if (!r) {
+            r = { id: 'r' + Date.now() + Math.floor(Math.random() * 1000), name: shorten(rName || 'Routine AI', 40), exercises: [] };
+            state.workouts.push(r);
+          }
+          var count = Math.max(1, Math.min(10, Math.round(Number(a.sets) || 3)));
+          var reps = Math.max(0, Math.round(Number(a.reps) || 0));
+          var sec = Math.max(0, Math.round(Number(a.sec) || 0));
+          if (reps === 0 && sec === 0) reps = 10;
+          var kg = Math.max(0, Number(a.kg) || 0);
+          var rest = Math.max(0, Math.min(600, Math.round(Number(a.rest) || 0)));
+          var sets = presetSets(count, reps, sec).map(function (s) { return { kg: kg, reps: s.reps, sec: s.sec }; });
+          var ex = normEx({ id: 'e' + Date.now() + Math.floor(Math.random() * 1000), name: name, rest: rest, note: '', sets: sets });
+          r.exercises = (r.exercises || []).concat([ex]);
+          queueAiMap('muscle', ex.name);
+          saveW = true;
+          out.push('Aggiunto «' + ex.name + '» alla routine «' + r.name + '».');
+        } else if (t === 'remove_exercise') {
+          var r2 = chatFindRoutine(state.workouts, String(a.routine || ''));
+          if (!r2) { out.push('Routine «' + String(a.routine || '?') + '» non trovata.'); return; }
+          var nm = String(a.name || '').trim();
+          var k = mapKey(nm);
+          var list = r2.exercises || [];
+          var idx = -1;
+          list.forEach(function (ex, i) { if (idx === -1 && mapKey(ex.name) === k) idx = i; });
+          if (idx === -1) list.forEach(function (ex, i) { if (idx === -1 && k && (mapKey(ex.name).indexOf(k) !== -1 || k.indexOf(mapKey(ex.name)) !== -1)) idx = i; });
+          if (idx === -1) { out.push('Esercizio «' + nm + '» non trovato in «' + r2.name + '».'); return; }
+          var removed = list.splice(idx, 1)[0];
+          saveW = true;
+          out.push('Tolto «' + removed.name + '» dalla routine «' + r2.name + '».');
+        } else if (t === 'add_asana') {
+          var zName = String(a.routine || '').trim();
+          var aname = shorten(String(a.name || '').trim(), 60);
+          if (!aname) { out.push('Nome asana mancante.'); return; }
+          var zr = chatFindRoutine(state.zen, zName);
+          if (!zr && !zName && state.zen.length) zr = state.zen[0];
+          if (!zr) {
+            zr = { id: 'z' + Date.now() + Math.floor(Math.random() * 1000), name: shorten(zName || 'Routine yoga AI', 40), asanas: [] };
+            state.zen.push(zr);
+          }
+          var asec = Math.max(5, Math.min(7200, Math.round(Number(a.sec) || 30)));
+          var asana = normAsana({ id: 'a' + Date.now() + Math.floor(Math.random() * 1000), name: aname, sec: asec });
+          zr.asanas = (zr.asanas || []).concat([asana]);
+          queueAiMap('chakra', asana.name);
+          saveZ = true;
+          out.push('Aggiunta «' + asana.name + '» alla routine yoga «' + zr.name + '».');
+        } else if (t === 'mark_exercise_done') {
+          var mrName = String(a.routine || '').trim();
+          var r3 = mrName ? chatFindRoutine(state.workouts, mrName) : null;
+          if (mrName && !r3) { out.push('Routine «' + mrName + '» non trovata.'); return; }
+          var names = Array.isArray(a.names) ? a.names.map(String).filter(Boolean) : (a.name ? [String(a.name)] : []);
+          var sources = r3 ? [r3] : state.workouts;
+          var picked = [];
+          sources.forEach(function (rt) {
+            var exs = rt.exercises || [];
+            if (!names.length) {
+              if (r3) exs.forEach(function (ex) { picked.push({ r: rt, ex: ex }); });
+              return;
+            }
+            names.forEach(function (nm) {
+              var nk = mapKey(nm);
+              if (!nk) return;
+              var hit = null;
+              exs.forEach(function (ex) { if (!hit && mapKey(ex.name) === nk) hit = ex; });
+              if (!hit) exs.forEach(function (ex) { if (!hit && (mapKey(ex.name).indexOf(nk) !== -1 || nk.indexOf(mapKey(ex.name)) !== -1)) hit = ex; });
+              if (hit && !picked.some(function (p) { return p.r.id === rt.id && p.ex.id === hit.id; })) picked.push({ r: rt, ex: hit });
+            });
+          });
+          if (!picked.length) { out.push('Nessun esercizio da segnare come fatto' + (mrName ? ' in «' + r3.name + '»' : '') + '.'); return; }
+          var dk = chatDateKey(a.date);
+          var ts = chatDayTs(dk);
+          var byRoutine = {};
+          picked.forEach(function (p) {
+            if (!byRoutine[p.r.id]) byRoutine[p.r.id] = { r: p.r, exs: [] };
+            byRoutine[p.r.id].exs.push(p.ex);
+          });
+          var doneNames = [];
+          Object.keys(byRoutine).forEach(function (rid) {
+            var grp = byRoutine[rid];
+            var si = -1;
+            state.sessions.forEach(function (s, i) { if (si === -1 && keyOf(new Date(s.ts)) === dk && s.routineId === grp.r.id) si = i; });
+            var sess;
+            if (si !== -1) {
+              sess = state.sessions[si];
+            } else {
+              sess = { id: 'w' + ts + Math.floor(Math.random() * 1000), ts: ts, routineId: grp.r.id, name: grp.r.name, exercises: [], full: false };
+              state.sessions.push(sess);
+            }
+            grp.exs.forEach(function (ex) {
+              var key = mapKey(ex.name);
+              if ((sess.exercises || []).some(function (x) { return mapKey(x.name) === key; })) return;
+              sess.exercises.push({ name: ex.name, sets: (ex.sets || []).map(function (st) { return { kg: Number(st.kg) || 0, reps: Number(st.reps) || 0, sec: Number(st.sec) || 0 }; }) });
+              queueAiMap('muscle', ex.name);
+              doneNames.push(ex.name);
+            });
+            chatRecalcWorkout(sess, grp.r);
+          });
+          saveWS = true;
+          if (doneNames.length) out.push('Segnato come fatto (' + (dk === TODAY_KEY ? 'oggi' : dk) + '): ' + doneNames.join(', ') + '.');
+          else out.push('Era già segnato come fatto.');
+        } else if (t === 'mark_asana_done') {
+          var mzName = String(a.routine || '').trim();
+          var zr2 = mzName ? chatFindRoutine(state.zen, mzName) : null;
+          if (mzName && !zr2) { out.push('Routine yoga «' + mzName + '» non trovata.'); return; }
+          var anames = Array.isArray(a.names) ? a.names.map(String).filter(Boolean) : (a.name ? [String(a.name)] : []);
+          var zsources = zr2 ? [zr2] : state.zen;
+          var zpicked = [];
+          zsources.forEach(function (rt) {
+            var list2 = rt.asanas || [];
+            if (!anames.length) {
+              if (zr2) list2.forEach(function (as) { zpicked.push({ r: rt, as: as }); });
+              return;
+            }
+            anames.forEach(function (nm) {
+              var nk = mapKey(nm);
+              if (!nk) return;
+              var hit = null;
+              list2.forEach(function (as) { if (!hit && mapKey(as.name) === nk) hit = as; });
+              if (!hit) list2.forEach(function (as) { if (!hit && (mapKey(as.name).indexOf(nk) !== -1 || nk.indexOf(mapKey(as.name)) !== -1)) hit = as; });
+              if (hit && !zpicked.some(function (p) { return p.r.id === rt.id && p.as.id === hit.id; })) zpicked.push({ r: rt, as: hit });
+            });
+          });
+          if (!zpicked.length) { out.push('Nessuna asana da segnare come fatta' + (mzName ? ' in «' + zr2.name + '»' : '') + '.'); return; }
+          var zdk = chatDateKey(a.date);
+          var zts = chatDayTs(zdk);
+          var zby = {};
+          zpicked.forEach(function (p) {
+            if (!zby[p.r.id]) zby[p.r.id] = { r: p.r, as: [] };
+            zby[p.r.id].as.push(p.as);
+          });
+          var zdone = [];
+          Object.keys(zby).forEach(function (rid) {
+            var grp = zby[rid];
+            var si = -1;
+            state.zenSessions.forEach(function (s, i) { if (si === -1 && keyOf(new Date(s.ts)) === zdk && s.routineId === grp.r.id) si = i; });
+            var zsess;
+            if (si !== -1) {
+              zsess = state.zenSessions[si];
+            } else {
+              zsess = { id: 'zs' + zts + Math.floor(Math.random() * 1000), ts: zts, routineId: grp.r.id, name: grp.r.name, asanas: [], full: false };
+              state.zenSessions.push(zsess);
+            }
+            grp.as.forEach(function (as) {
+              var key = mapKey(as.name);
+              if ((zsess.asanas || []).some(function (x) { return mapKey(x.name) === key; })) return;
+              zsess.asanas.push({ name: as.name, sec: asanaSec(as) || 30 });
+              queueAiMap('chakra', as.name);
+              zdone.push(as.name);
+            });
+            chatRecalcZen(zsess, grp.r);
+          });
+          saveZS = true;
+          if (zdone.length) out.push('Segnato come fatta (' + (zdk === TODAY_KEY ? 'oggi' : zdk) + '): ' + zdone.join(', ') + '.');
+          else out.push('Era già segnato come fatto.');
+        }
+      } catch (e) {
+        out.push('Azione non riuscita: ' + (e && e.message ? e.message : 'errore'));
+      }
+    });
+    if (saveW) saveJSON(KEY_WORKOUTS, state.workouts);
+    if (saveZ) saveJSON(KEY_ZEN, state.zen);
+    if (saveWS) saveJSON(KEY_SESSIONS, state.sessions);
+    if (saveZS) saveJSON(KEY_ZEN_SESSIONS, state.zenSessions);
+    if (saveW || saveZ || saveWS || saveZS) {
+      renderAll();
+      if (saveW || saveWS) renderWorkouts();
+      if (saveZ || saveZS) renderZen();
+    }
+    return out;
+  }
+
+  function chatSystemPrompt() {
+    var plan = computePlan(state.profile);
+    var dt = dayTotals(TODAY_KEY);
+    var mt = muscleTotals(), ct = chakraTotals();
+    function pct(axes, tot) {
+      var sum = 0;
+      axes.forEach(function (a) { sum += tot[a.key] || 0; });
+      return axes.map(function (a) { return a.label + ' ' + (sum > 0 ? Math.round((tot[a.key] || 0) / sum * 100) : 0) + '%'; }).join(', ');
+    }
+    var wRoutines = state.workouts.map(function (r) {
+      return '- ' + r.name + ': ' + (r.exercises || []).map(function (ex) { return ex.name + ' (' + (exMeta(ex) || 'serie') + ')'; }).join('; ');
+    }).join('\n') || '- nessuna';
+    var zRoutines = state.zen.map(function (r) {
+      return '- ' + r.name + ': ' + (r.asanas || []).map(function (a) { return a.name + ' ' + asanaSec(a) + 's'; }).join('; ');
+    }).join('\n') || '- nessuna';
+    var todayW = state.sessions.filter(function (s) { return keyOf(new Date(s.ts)) === TODAY_KEY; }).map(function (s) {
+      return (s.name || 'Allenamento') + ': ' + (s.exercises || []).map(function (ex) { return ex.name; }).join(', ');
+    }).join(' | ') || 'nessuno';
+    var todayZ = state.zenSessions.filter(function (s) { return keyOf(new Date(s.ts)) === TODAY_KEY; }).map(function (s) {
+      return (s.name || 'Yoga') + ': ' + (s.asanas || []).map(function (a) { return a.name; }).join(', ');
+    }).join(' | ') || 'nessuna';
+    var recentSleep = state.sleep.slice().sort(function (a, b) { return b.start - a.start; }).slice(0, 5).map(function (s) {
+      return keyOf(new Date(s.start)) + ' ' + fmtDurShort(s.minutes);
+    }).join(' | ') || 'nessun dato';
+    var sleepNow = sleepRunning() ? 'a letto dalle ' + fmtClock(sleepStart()) : 'sveglio';
+    var lines = [
+      'Data di oggi: ' + TODAY_KEY + ' (' + DAY_FULL[TODAY.getDay()] + ').',
+      'Profilo: ' + (state.profile.saved ? 'impostato' : 'predefinito') + ', peso ' + state.profile.weight + ' kg, obiettivo ' + state.profile.goal + ' kg; target ' + plan.target + ' kcal, proteine ' + plan.protein + ' g, grassi ' + plan.fats + ' g, carboidrati ' + plan.carbs + ' g.',
+      'Pasti di oggi: ' + dt.kcal + ' kcal, proteine ' + dt.protein + ' g, grassi ' + dt.fats + ' g, carboidrati ' + dt.carbs + ' g.',
+      'Distribuzione muscolare totale: ' + pct(MUSCLES, mt) + '.',
+      'Distribuzione chakra totale: ' + pct(CHAKRAS, ct) + '.',
+      'Routine sportive:\n' + wRoutines,
+      'Routine yoga:\n' + zRoutines,
+      'Allenamenti confermati oggi: ' + todayW + '.',
+      'Sessioni yoga confermate oggi: ' + todayZ + '.',
+      'Sonno: ' + sleepNow + '; ultime notti: ' + recentSleep + '.',
+      'Catalogo esercizi: ' + SPORT_CATALOG.map(function (c) { return c.name; }).join(', ') + '.',
+      'Catalogo asana: ' + ZEN_CATALOG.map(function (c) { return c.name; }).join(', ') + '.'
+    ];
+    return 'Sei l\'assistente dentro l\'app Gain control (alimentazione, sport, yoga/zen, sonno). Rispondi in italiano, breve e pratico. Non dare diagnosi o consigli medici: per disturbi o sintomi invita a sentire un medico.\n' +
+      'Rispondi SOLO con un oggetto JSON valido, senza testo fuori dal JSON: {"reply": "testo per l\'utente", "actions": []}.\n' +
+      'Usa "actions" solo quando l\'utente chiede esplicitamente di cambiare una routine o segnare esercizi/asana come fatti; altrimenti lascia [].\n' +
+      'Azioni ammesse (una per oggetto):\n' +
+      '{"type":"add_exercise","routine":"nome routine","name":"nome esercizio","sets":3,"reps":10,"sec":0,"kg":0,"rest":0}\n' +
+      '{"type":"remove_exercise","routine":"nome routine","name":"nome esercizio"}\n' +
+      '{"type":"add_asana","routine":"nome routine yoga","name":"nome asana","sec":30}\n' +
+      '{"type":"mark_exercise_done","routine":"nome routine","names":["nome esercizio"],"date":"YYYY-MM-DD"} (names vuoto = tutta la routine; date assente = oggi)\n' +
+      '{"type":"mark_asana_done","routine":"nome routine yoga","names":["nome asana"],"date":"YYYY-MM-DD"}\n' +
+      'Per aggiungere o suggerire esercizi/asana preferisci i nomi del catalogo. L\'equilibrio voluto nei grafici è una distribuzione uniforme (stessa percentuale per ogni gruppo muscolare o chakra): guarda le percentuali attuali, indica i gruppi o chakra più bassi e proponi esercizi o asana che li allenano. Rispondi anche a domande su sonno, alimentazione e allenamento in modo concreto e breve.\n' +
+      'Dati attuali:\n' + lines.join('\n');
+  }
+
+  function parseChatReply(raw) {
+    var txt = String(raw || '').trim();
+    var j = extractJson(txt);
+    var reply = '', actions = [];
+    if (isPlainObject(j)) {
+      reply = String(j.reply || j.risposta || j.message || j.testo || '').trim();
+      var acts = Array.isArray(j.actions) ? j.actions : (Array.isArray(j.azioni) ? j.azioni : []);
+      acts.forEach(function (a) { if (isPlainObject(a) && CHAT_ACTION_TYPES[a.type]) actions.push(a); });
+      if (!reply && !actions.length) reply = txt;
+    } else {
+      reply = txt;
+    }
+    if (!reply && actions.length) reply = 'Ecco le modifiche da applicare:';
+    if (!reply) reply = 'Nessuna risposta dal modello.';
+    if (actions.length > 20) actions = actions.slice(0, 20);
+    return { reply: reply, actions: actions };
+  }
+
+  function chatMsgHtml(m, idx) {
+    var cls = 'chat-msg ' + (m.role === 'user' ? 'user' : 'assistant') + (m.error ? ' error' : '');
+    var html = '<div class="' + cls + '"><div class="chat-bubble">' + esc(m.text || '').replace(/\n/g, '<br>') + '</div>';
+    if (m.role === 'assistant' && !m.error && Array.isArray(m.actions) && m.actions.length) {
+      if (m.applied) {
+        if (Array.isArray(m.results) && m.results.length) {
+          html += '<div class="chat-actions done"><div class="chat-actions-title">Modifiche applicate</div>' +
+            m.results.map(function (t) { return '<div class="chat-act">' + esc(t) + '</div>'; }).join('') + '</div>';
+        }
+      } else {
+        var descs = m.actions.map(chatActionDesc).filter(Boolean);
+        if (descs.length) {
+          html += '<div class="chat-actions"><div class="chat-actions-title">Modifiche proposte</div>' +
+            descs.map(function (t) { return '<div class="chat-act">' + esc(t) + '</div>'; }).join('') +
+            '<div class="chat-act-btns"><button type="button" class="chat-apply" data-idx="' + idx + '">Applica</button>' +
+            '<button type="button" class="chat-cancel" data-idx="' + idx + '">Annulla</button></div></div>';
+        }
+      }
+    }
+    html += '</div>';
+    return html;
+  }
+
+  var CHAT_QUICK = [
+    'Suggerisci esercizi per equilibrare i muscoli',
+    'Suggerisci asana per equilibrare i chakra',
+    'Aggiungi un esercizio alla routine',
+    'Consigli per dormire meglio'
+  ];
+
+  function renderAiChat() {
+    var log = $('#aiChatLog');
+    if (!log) return;
+    var ok = aiConfigured();
+    var notice = $('#aiChatNotice');
+    var form = $('#aiChatForm');
+    var chips = $('#aiChatChips');
+    if (notice) notice.hidden = ok;
+    if (form) form.hidden = !ok;
+    if (chips) {
+      chips.hidden = !ok;
+      if (ok) {
+        chips.innerHTML = CHAT_QUICK.map(function (q) {
+          return '<button type="button" class="chat-chip" data-q="' + esc(q) + '">' + esc(q) + '</button>';
+        }).join('');
+      }
+    }
+    var html = '';
+    if (!state.chat.length) {
+      html += '<div class="chat-empty">Chiedi all\'AI di aggiungere esercizi o asana, di segnare cosa hai fatto, di suggerire esercizi per i grafici, oppure fai domande su sonno e alimentazione.</div>';
+    }
+    state.chat.forEach(function (m, i) { html += chatMsgHtml(m, i); });
+    if (chatBusy) html += '<div class="chat-msg assistant thinking"><div class="chat-bubble">Sto pensando…</div></div>';
+    log.innerHTML = html;
+    log.scrollTop = log.scrollHeight;
+    var send = $('#aiChatSend');
+    if (send) send.disabled = chatBusy || !ok;
+  }
+
+  function openAiChat() {
+    renderAiChat();
+    var el = $('#aiChat');
+    el.classList.add('on');
+    el.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeAiChat() {
+    var el = $('#aiChat');
+    el.classList.remove('on');
+    el.setAttribute('aria-hidden', 'true');
+    if (!document.querySelector('.full.on')) document.body.style.overflow = '';
+  }
+
+  function sendAiChat() {
+    if (chatBusy || !aiConfigured()) return;
+    var input = $('#aiChatInput');
+    var text = input.value.trim();
+    if (!text) return;
+    input.value = '';
+    state.chat.push({ role: 'user', text: text, at: Date.now() });
+    saveChat();
+    chatBusy = true;
+    renderAiChat();
+    var history = [];
+    state.chat.slice(0, -1).slice(-12).forEach(function (m) {
+      if (m.error) return;
+      var content = String(m.text || '');
+      if (m.role === 'assistant' && m.applied && Array.isArray(m.results) && m.results.length) {
+        content += '\n[Modifiche applicate: ' + m.results.join(' ') + ']';
+      }
+      history.push({ role: m.role === 'user' ? 'user' : 'assistant', content: content });
+    });
+    var msgs = [{ role: 'system', content: chatSystemPrompt() }].concat(history).concat([{ role: 'user', content: text }]);
+    aiPostChat(msgs, state.ai, 60000, 0.3).then(function (raw) {
+      var parsed = parseChatReply(raw);
+      state.chat.push({ role: 'assistant', text: parsed.reply, actions: parsed.actions, applied: false, at: Date.now() });
+    }).catch(function (err) {
+      state.chat.push({ role: 'assistant', text: 'Errore AI: ' + (err && err.message ? err.message : 'sconosciuto'), error: true, at: Date.now() });
+    }).then(function () {
+      chatBusy = false;
+      saveChat();
+      renderAiChat();
+    });
+  }
+
   /* ---------------- Events ---------------- */
+
+  $('#sportDaySessions').addEventListener('click', function (ev) {
+    var row = ev.target.closest('.sess-item');
+    if (!row) return;
+    var sid = row.getAttribute('data-id');
+    var idx = Number(row.getAttribute('data-idx'));
+    var s = state.sessions.find(function (x) { return x.id === sid; });
+    if (!s || !Array.isArray(s.exercises) || !s.exercises[idx]) return;
+    var name = s.exercises[idx].name || 'Esercizio';
+    var last = s.exercises.length === 1;
+    if (!window.confirm('Eliminare «' + name + '» dalla sessione?' + (last ? ' La sessione è vuota e verrà eliminata.' : ''))) return;
+    s.exercises.splice(idx, 1);
+    if (!s.exercises.length) {
+      state.sessions = state.sessions.filter(function (x) { return x.id !== sid; });
+    } else {
+      var sets = 0, reps = 0, vol = 0;
+      s.exercises.forEach(function (ex) {
+        (ex.sets || []).forEach(function (st) { sets++; reps += Number(st.reps) || 0; vol += (Number(st.kg) || 0) * (Number(st.reps) || 0); });
+      });
+      s.sets = sets; s.reps = reps; s.volume = Math.round(vol);
+      var r = state.workouts.find(function (x) { return x.id === s.routineId; });
+      if (r) {
+        var have = {};
+        s.exercises.forEach(function (ex) { have[mapKey(ex.name)] = true; });
+        s.full = (r.exercises || []).length > 0 && (r.exercises || []).every(function (ex) { return have[mapKey(ex.name)]; });
+      }
+    }
+    saveJSON(KEY_SESSIONS, state.sessions);
+    renderAll();
+    renderWorkouts();
+  });
+
+  $('#zenDaySessions').addEventListener('click', function (ev) {
+    var row = ev.target.closest('.sess-item');
+    if (!row) return;
+    var sid = row.getAttribute('data-id');
+    var idx = Number(row.getAttribute('data-idx'));
+    var s = state.zenSessions.find(function (x) { return x.id === sid; });
+    if (!s || !Array.isArray(s.asanas) || !s.asanas[idx]) return;
+    var name = s.asanas[idx].name || 'Asana';
+    var last = s.asanas.length === 1;
+    if (!window.confirm('Eliminare «' + name + '» dalla sessione?' + (last ? ' La sessione è vuota e verrà eliminata.' : ''))) return;
+    s.asanas.splice(idx, 1);
+    if (!s.asanas.length) {
+      state.zenSessions = state.zenSessions.filter(function (x) { return x.id !== sid; });
+    } else {
+      var sec = 0;
+      s.asanas.forEach(function (a) { sec += Number(a.sec) || 0; });
+      s.seconds = sec; s.minutes = sec / 60; s.count = s.asanas.length;
+      var zr = state.zen.find(function (x) { return x.id === s.routineId; });
+      if (zr) {
+        var have2 = {};
+        s.asanas.forEach(function (a) { have2[mapKey(a.name)] = true; });
+        s.full = (zr.asanas || []).length > 0 && (zr.asanas || []).every(function (a) { return have2[mapKey(a.name)]; });
+      }
+    }
+    saveJSON(KEY_ZEN_SESSIONS, state.zenSessions);
+    renderAll();
+    renderZen();
+  });
 
   $('#weekStrip').addEventListener('click', function (ev) {
     var btn = ev.target.closest('.day');
@@ -2843,6 +3368,42 @@
   $('#aiSave').addEventListener('click', saveAi);
   $('#aiTest').addEventListener('click', testAi);
 
+  $('#aiFab').addEventListener('click', openAiChat);
+  $('#aiChatClose').addEventListener('click', closeAiChat);
+  $('#aiChatSetup').addEventListener('click', function () {
+    closeAiChat();
+    openProfile();
+  });
+  $('#aiChatForm').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    sendAiChat();
+  });
+  $('#aiChatChips').addEventListener('click', function (ev) {
+    var chip = ev.target.closest('.chat-chip');
+    if (!chip || chatBusy) return;
+    var q = chip.getAttribute('data-q') || '';
+    if (!q) return;
+    var input = $('#aiChatInput');
+    if (input) input.value = q;
+    sendAiChat();
+  });
+  $('#aiChatLog').addEventListener('click', function (ev) {
+    var btn = ev.target.closest('.chat-apply, .chat-cancel');
+    if (!btn) return;
+    var m = state.chat[Number(btn.getAttribute('data-idx'))];
+    if (!m || m.role !== 'assistant' || !Array.isArray(m.actions) || m.applied) return;
+    if (btn.classList.contains('chat-cancel')) {
+      m.actions = [];
+      m.applied = true;
+      m.results = [];
+    } else {
+      m.results = chatApplyActions(m.actions);
+      m.applied = true;
+    }
+    saveChat();
+    renderAiChat();
+  });
+
   $('#tabbar').addEventListener('click', function (ev) {
     var b = ev.target.closest('.tab-btn');
     if (b) switchTab(b.getAttribute('data-tab'));
@@ -2876,7 +3437,8 @@
 
   document.addEventListener('keydown', function (ev) {
     if (ev.key !== 'Escape') return;
-    if (profileScreen.classList.contains('on')) closeProfile();
+    if ($('#aiChat').classList.contains('on')) closeAiChat();
+    else if (profileScreen.classList.contains('on')) closeProfile();
     else if (wSessionScreen.classList.contains('on')) closeWSession();
     else if (zSessionScreen.classList.contains('on')) closeZSession();
     else if (routineScreen.classList.contains('on')) closeRoutine();

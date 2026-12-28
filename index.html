@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#05060a">
   <title>Gain control</title>
-  <link rel="stylesheet" href="style.css?v=20261228-3">
+  <link rel="stylesheet" href="style.css?v=20261228-6">
 </head>
 <body>
 
@@ -477,6 +477,30 @@
   </div>
 </section>
 
+<button class="ai-fab" id="aiFab" type="button" aria-label="Chat AI" title="Chat AI">
+  <svg class="ic"><use href="#i-sparkle"/></svg>
+</button>
+
+<section class="full" id="aiChat" aria-hidden="true" aria-label="Chat AI">
+  <div class="full-inner chat-inner">
+    <header class="fs-head">
+      <span class="spacer"></span>
+      <h2>Chat AI</h2>
+      <button class="icon-close" id="aiChatClose" aria-label="Chiudi"><svg class="ic"><use href="#i-close"/></svg></button>
+    </header>
+    <div class="chat-notice" id="aiChatNotice" hidden>
+      <p>Per usare la chat configura prima l'AI in «I tuoi dati».</p>
+      <button class="ai-btn" id="aiChatSetup">Apri impostazioni AI</button>
+    </div>
+    <div class="chat-log" id="aiChatLog"></div>
+    <div class="chat-chips" id="aiChatChips" hidden></div>
+    <form class="chat-form" id="aiChatForm" autocomplete="off">
+      <input id="aiChatInput" type="text" placeholder="Chiedi qualcosa all'AI…" autocomplete="off" spellcheck="false">
+      <button type="submit" class="chat-send" id="aiChatSend">Invia</button>
+    </form>
+  </div>
+</section>
+
 <section class="full" id="profileScreen" aria-hidden="true">
   <div class="full-inner">
     <header class="fs-head">
@@ -529,7 +553,7 @@
     <p class="log-hint">Solo stime, non consigli medici.</p>
 
     <div class="section-label">Analisi pasti con AI (opzionale)</div>
-    <p class="log-hint ai-intro">Endpoint compatibile OpenAI. La chiave resta solo su questo telefono, in questo browser: non viene mai salvata sul sito. Il servizio deve accettare chiamate da una pagina web (CORS): usa Vercel AI Gateway o BazaarLink (https://api.bazaarlink.ai/v1). Reflection (api.reflection.ai) è bloccato dal browser. BazaarLink free dà 60 unità al giorno, con reset alle 00:00 UTC (01:00 in Italia).</p>
+    <p class="log-hint ai-intro">Endpoint compatibile OpenAI. La chiave resta solo su questo telefono, in questo browser: non viene mai salvata sul sito. Il servizio deve accettare chiamate da una pagina web (CORS): usa Gemini di Google AI Studio (Endpoint https://generativelanguage.googleapis.com/v1beta/openai, Model gemini-helium), Vercel AI Gateway o BazaarLink (https://api.bazaarlink.ai/v1). Reflection (api.reflection.ai) è bloccato dal browser. BazaarLink free dà 60 unità al giorno, con reset alle 00:00 UTC (01:00 in Italia).</p>
     <div class="form-card">
       <div class="field">
         <label for="fAiBase">Endpoint</label>
@@ -561,7 +585,7 @@
 <input type="file" id="scanInput" accept="image/*" capture="environment" hidden>
 
 <script src="scenes.js"></script>
-<script src="app.js?v=20261228-5"></script>
+<script src="app.js?v=20261228-6"></script>
 <script src="notes.js"></script>
 <script>
 // Reset button: clear profile, meals, workouts, yoga and sleep in this browser, keep AI settings, then reload.
@@ -579,6 +603,7 @@ document.getElementById('resetData').addEventListener('click', function () {
     localStorage.removeItem('gain.aimap.v1');
     localStorage.removeItem('gain.sleep.v1');
     localStorage.removeItem('gain.sleep.active.v1');
+    localStorage.removeItem('gain.chat.v1');
   } catch (e) { /* storage blocked */ }
   location.reload();
 });
