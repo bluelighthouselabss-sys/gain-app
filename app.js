@@ -1364,6 +1364,84 @@
     if (!aiFlushTimer) aiFlushTimer = setTimeout(flushAiQueue, 80);
   }
 
+  function setAiStatus(kind, text, cls) {
+    var el = $(kind === 'muscle' ? '#muscleAiStatus' : '#chakraAiStatus');
+    if (!el) return;
+    el.className = 'ai-status' + (kind === 'chakra' ? ' zen' : '') + (cls ? ' ' + cls : '');
+    el.textContent = text || '';
+    el.hidden = !text;
+  }
+
+  function collectAiNames(kind) {
+    var names = [], seen = {};
+    function add(n) {
+      n = String(n || '').trim();
+      if (!n) return;
+      var k = looseKey(n);
+      if (seen[k]) return;
+      seen[k] = true;
+      names.push(n);
+    }
+    if (kind === 'muscle') {
+      state.workouts.forEach(function (r) { (r.exercises || []).forEach(function (ex) { add(ex.name); }); });
+      state.sessions.forEach(function (s) { (s.exercises || []).forEach(function (ex) { add(ex.name); }); });
+      if (routineScreen && routineScreen.classList.contains('on')) routineDraft.forEach(function (ex) { add(ex.name); });
+    } else {
+      state.zen.forEach(function (r) { (r.asanas || []).forEach(function (a) { add(a.name); }); });
+      state.zenSessions.forEach(function (s) { (s.asanas || []).forEach(function (a) { add(a.name); }); });
+      if (zenScreen && zenScreen.classList.contains('on')) zenDraft.forEach(function (a) { add(a.name); });
+    }
+    return names;
+  }
+
+  function recalcAi(kind, btn) {
+    if (btn && btn.disabled) return;
+    if (!aiConfigured()) {
+      setAiStatus(kind, 'Configura endpoint e modello AI nelle impostazioni.', 'err');
+      return;
+    }
+    var names = collectAiNames(kind);
+    if (!names.length) {
+      setAiStatus(kind, kind === 'muscle' ? 'Aggiungi esercizi o allenamenti prima.' : 'Aggiungi asana o sessioni prima.', 'err');
+      return;
+    }
+    if (btn) { btn.disabled = true; btn.classList.add('busy'); }
+    setAiStatus(kind, 'Calcolo con AI (' + names.length + ')…', '');
+    var chunks = [];
+    for (var i = 0; i < names.length; i += 20) chunks.push(names.slice(i, i + 20));
+    var total = 0, failed = 0;
+    function done() {
+      if (total) {
+        saveJSON(KEY_AIMAP, state.aimap);
+        updateFocusChips();
+        if (routineScreen && routineScreen.classList.contains('on')) renderRoutineDraft();
+        if (zenScreen && zenScreen.classList.contains('on')) renderZenDraft();
+        renderWorkouts();
+        renderZen();
+      }
+      if (btn) { btn.disabled = false; btn.classList.remove('busy'); }
+      if (total && !failed) setAiStatus(kind, 'Grafici aggiornati con AI (' + total + ').', 'ok');
+      else if (total) setAiStatus(kind, 'Aggiornati ' + total + ', errore su ' + failed + '.', 'err');
+      else setAiStatus(kind, 'AI non disponibile: uso le stime locali.', 'err');
+    }
+    function runChunk(idx) {
+      if (idx >= chunks.length) { done(); return; }
+      aiAskWeightsMany(kind, chunks[idx]).then(function (out) {
+        if (!isPlainObject(state.aimap)) state.aimap = { muscle: {}, chakra: {} };
+        if (!isPlainObject(state.aimap[kind])) state.aimap[kind] = {};
+        chunks[idx].forEach(function (name) {
+          if (out[name]) { state.aimap[kind][mapKey(name)] = out[name]; total++; }
+        });
+        saveJSON(KEY_AIMAP, state.aimap);
+        runChunk(idx + 1);
+      }, function () {
+        failed += chunks[idx].length;
+        runChunk(idx + 1);
+      });
+    }
+    runChunk(0);
+  }
+
   function updateFocusChips() {
     var en = $('#exName');
     if (en) {
@@ -1776,7 +1854,7 @@
       return '<div class="routine" data-id="' + esc(r.id) + '">' +
         '<div class="routine-head"><div class="routine-info"><div class="routine-name">' + esc(r.name) + '</div>' +
         '<div class="routine-count">' + n + ' exercise' + (n === 1 ? '' : 's') + ' · ' + ns + ' sets</div></div>' +
-        '<div class="routine-actions"><button class="routine-go">Start</button><button class="routine-skip">Salta</button><button class="routine-del">Delete</button></div></div>' +
+        '<div class="routine-actions"><button class="routine-edit" aria-label="Modifica routine" title="Modifica"><svg class="ic"><use href="#i-edit"/></svg></button><button class="routine-go">Start</button><button class="routine-skip">Salta</button><button class="routine-del">Delete</button></div></div>' +
         '<div class="ex-list">' + rows + '</div></div>';
     }).join('');
   }
@@ -1785,6 +1863,8 @@
 
   var routineScreen = $('#routineScreen');
   var routineDraft = [];
+  var routineEditId = null;
+  var routineEditExId = null;
 
   function buildSetRows(count) {
     var wrap = $('#exSetsWrap');
@@ -1807,6 +1887,31 @@
     wrap.innerHTML = html;
   }
 
+  function fillSetRows(sets) {
+    sets = (sets && sets.length) ? sets : [{ kg: 0, reps: 0, sec: 0 }];
+    $('#exSets').value = String(sets.length);
+    buildSetRows(sets.length);
+    var rows = $('#exSetsWrap').querySelectorAll('.set-edit-row');
+    rows.forEach(function (r, i) {
+      var s = sets[i] || sets[sets.length - 1] || { kg: 0, reps: 0, sec: 0 };
+      r.querySelector('.s-kg').value = s.kg ? s.kg : '';
+      r.querySelector('.s-reps').value = s.reps ? s.reps : '';
+      r.querySelector('.s-sec').value = s.sec ? s.sec : '';
+    });
+  }
+
+  function resetExForm() {
+    routineEditExId = null;
+    $('#exName').value = '';
+    $('#exRest').value = '0';
+    $('#exNote').value = '';
+    $('#exFocus').textContent = 'Auto';
+    if ($('#exChips')) $('#exChips').innerHTML = '';
+    $('#exErr').hidden = true;
+    fillSetRows(null);
+    $('#exAdd').textContent = '+ Aggiungi esercizio';
+  }
+
   function renderRoutineDraft() {
     var box = $('#rExercises');
     if (!box) return;
@@ -1819,23 +1924,20 @@
         '<div class="ex-main"><div class="ex-title">' + esc(ex.name) + '</div>' +
         '<div class="chip-row inline">' + chipsHtml('muscle', ex.name) + '</div>' +
         '<div class="ex-meta">' + esc(exMeta(ex)) + (ex.note ? ' · ' + esc(ex.note) : '') + '</div></div>' +
-        '<button class="ex-remove" aria-label="Remove"><svg class="ic"><use href="#i-close"/></svg></button></div>';
+        '<div class="ex-actions"><button class="ex-edit" aria-label="Modifica esercizio" title="Modifica"><svg class="ic"><use href="#i-edit"/></svg></button>' +
+        '<button class="ex-remove" aria-label="Remove"><svg class="ic"><use href="#i-close"/></svg></button></div></div>';
     }).join('');
   }
 
-  function openRoutine() {
-    routineDraft = [];
-    $('#rName').value = '';
-    $('#exName').value = '';
+  function openRoutine(r) {
+    routineEditId = r && r.id ? r.id : null;
+    routineDraft = r ? (r.exercises || []).map(function (ex) { return JSON.parse(JSON.stringify(normEx(ex))); }) : [];
+    $('#routineTitle').textContent = r ? 'Modifica routine' : 'Nuova routine';
+    $('#routineSave').textContent = r ? 'Salva modifiche' : 'Salva routine';
+    $('#rName').value = r ? r.name : '';
     $('#exSets').value = '3';
-    $('#exRest').value = '90';
-    $('#exNote').value = '';
-    $('#exFocus').textContent = 'Auto';
-    if ($('#exChips')) $('#exChips').innerHTML = '';
-    $('#exErr').hidden = true;
     $('#routineErr').hidden = true;
-    $('#exSetsWrap').innerHTML = '';
-    buildSetRows(3);
+    resetExForm();
     renderRoutineDraft();
     routineScreen.classList.add('on');
     routineScreen.setAttribute('aria-hidden', 'false');
@@ -1844,6 +1946,8 @@
   }
 
   function closeRoutine() {
+    routineEditId = null;
+    routineEditExId = null;
     routineScreen.classList.remove('on');
     routineScreen.setAttribute('aria-hidden', 'true');
     document.body.style.overflow = '';
@@ -1868,19 +1972,20 @@
     var anyWork = sets.some(function (s) { return s.reps > 0 || s.sec > 0; });
          if (!anyWork) { errEl.textContent = 'Aggiungi reps o tempo (secondi) per almeno una serie.'; errEl.hidden = false; return; }
     queueAiMap('muscle', name);
-    routineDraft.push({
-      id: 'e' + Date.now() + Math.floor(Math.random() * 1000),
+    var exObj = {
+      id: routineEditExId || ('e' + Date.now() + Math.floor(Math.random() * 1000)),
       name: shorten(name, 40),
       rest: Math.round(num($('#exRest').value)) || 0,
       note: shorten($('#exNote').value.trim(), 60),
       sets: sets
-    });
-    $('#exName').value = '';
-    $('#exNote').value = '';
-    $('#exSets').value = '3';
-    $('#exFocus').textContent = 'Auto';
-    $('#exSetsWrap').innerHTML = '';
-    buildSetRows(3);
+    };
+    if (routineEditExId) {
+      var idx = routineDraft.findIndex(function (x) { return x.id === routineEditExId; });
+      if (idx !== -1) routineDraft[idx] = exObj; else routineDraft.push(exObj);
+    } else {
+      routineDraft.push(exObj);
+    }
+    resetExForm();
     $('#exName').focus();
     renderRoutineDraft();
   }
@@ -1891,11 +1996,17 @@
     var name = $('#rName').value.trim();
          if (!name) { errEl.textContent = 'Scrivi un nome per la routine.'; errEl.hidden = false; return; }
     if (!routineDraft.length) { errEl.textContent = 'Aggiungi almeno un esercizio.'; errEl.hidden = false; return; }
-    state.workouts.push({
-      id: 'r' + Date.now() + Math.floor(Math.random() * 1000),
-      name: shorten(name, 40),
-      exercises: routineDraft.slice()
-    });
+    if (routineEditId) {
+      var idx = state.workouts.findIndex(function (x) { return x.id === routineEditId; });
+      var updated = { id: routineEditId, name: shorten(name, 40), exercises: routineDraft.slice() };
+      if (idx !== -1) state.workouts[idx] = updated; else state.workouts.push(updated);
+    } else {
+      state.workouts.push({
+        id: 'r' + Date.now() + Math.floor(Math.random() * 1000),
+        name: shorten(name, 40),
+        exercises: routineDraft.slice()
+      });
+    }
     saveJSON(KEY_WORKOUTS, state.workouts);
     closeRoutine();
     renderWorkouts();
@@ -2075,7 +2186,7 @@
       return '<div class="routine zen" data-id="' + esc(r.id) + '">' +
         '<div class="routine-head"><div class="routine-info"><div class="routine-name">' + esc(r.name) + '</div>' +
         '<div class="routine-count">' + n + ' asana' + (n === 1 ? '' : 's') + ' · ' + fmtTotalSec(secs) + '</div></div>' +
-        '<div class="routine-actions"><button class="routine-go">Start</button><button class="routine-skip">Salta</button><button class="routine-del">Delete</button></div></div>' +
+        '<div class="routine-actions"><button class="routine-edit" aria-label="Modifica routine" title="Modifica"><svg class="ic"><use href="#i-edit"/></svg></button><button class="routine-go">Start</button><button class="routine-skip">Salta</button><button class="routine-del">Delete</button></div></div>' +
         '<div class="ex-list">' + rows + '</div></div>';
     }).join('');
   }
@@ -2084,6 +2195,8 @@
 
   var zenScreen = $('#zenScreen');
   var zenDraft = [];
+  var zenEditId = null;
+  var zenEditAsanaId = null;
 
   function renderZenDraft() {
     var box = $('#zAsanas');
@@ -2097,19 +2210,29 @@
         '<div class="ex-main"><div class="ex-title">' + esc(a.name) + '</div>' +
         '<div class="chip-row inline">' + chipsHtml('chakra', a.name) + '</div>' +
         '<div class="ex-meta">' + esc(asanaSec(a)) + ' s</div></div>' +
-        '<button class="ex-remove" aria-label="Remove"><svg class="ic"><use href="#i-close"/></svg></button></div>';
+        '<div class="ex-actions"><button class="ex-edit" aria-label="Modifica asana" title="Modifica"><svg class="ic"><use href="#i-edit"/></svg></button>' +
+        '<button class="ex-remove" aria-label="Remove"><svg class="ic"><use href="#i-close"/></svg></button></div></div>';
     }).join('');
   }
 
-  function openZen() {
-    zenDraft = [];
-    $('#zName').value = '';
+  function resetAsanaForm() {
+    zenEditAsanaId = null;
     $('#asanaName').value = '';
     $('#asanaSec').value = '30';
     $('#asanaFocus').textContent = 'Auto';
     if ($('#asanaChips')) $('#asanaChips').innerHTML = '';
     $('#asanaErr').hidden = true;
+    $('#asanaAdd').textContent = '+ Aggiungi asana';
+  }
+
+  function openZen(r) {
+    zenEditId = r && r.id ? r.id : null;
+    zenDraft = r ? (r.asanas || []).map(function (a) { return JSON.parse(JSON.stringify(normAsana(a))); }) : [];
+    $('#zenTitle').textContent = r ? 'Modifica routine yoga' : 'Nuova routine yoga';
+    $('#zenSave').textContent = r ? 'Salva modifiche' : 'Salva routine yoga';
+    $('#zName').value = r ? r.name : '';
     $('#zenErr').hidden = true;
+    resetAsanaForm();
     renderZenDraft();
     zenScreen.classList.add('on');
     zenScreen.setAttribute('aria-hidden', 'false');
@@ -2118,6 +2241,8 @@
   }
 
   function closeZen() {
+    zenEditId = null;
+    zenEditAsanaId = null;
     zenScreen.classList.remove('on');
     zenScreen.setAttribute('aria-hidden', 'true');
     document.body.style.overflow = '';
@@ -2132,10 +2257,14 @@
          if (!(sec >= 5 && sec <= 7200)) { errEl.textContent = 'La durata deve essere tra 5 e 7200 secondi.'; errEl.hidden = false; return; }
     sec = Math.round(sec);
     queueAiMap('chakra', name);
-    zenDraft.push({ id: 'a' + Date.now() + Math.floor(Math.random() * 1000), name: shorten(name, 60), sec: sec });
-    $('#asanaName').value = '';
-    $('#asanaSec').value = '30';
-    $('#asanaFocus').textContent = 'Auto';
+    var aObj = { id: zenEditAsanaId || ('a' + Date.now() + Math.floor(Math.random() * 1000)), name: shorten(name, 60), sec: sec };
+    if (zenEditAsanaId) {
+      var idx = zenDraft.findIndex(function (x) { return x.id === zenEditAsanaId; });
+      if (idx !== -1) zenDraft[idx] = aObj; else zenDraft.push(aObj);
+    } else {
+      zenDraft.push(aObj);
+    }
+    resetAsanaForm();
     $('#asanaName').focus();
     renderZenDraft();
   }
@@ -2146,7 +2275,13 @@
     var name = $('#zName').value.trim();
          if (!name) { errEl.textContent = 'Scrivi un nome per la routine.'; errEl.hidden = false; return; }
     if (!zenDraft.length) { errEl.textContent = 'Aggiungi almeno un asana.'; errEl.hidden = false; return; }
-    state.zen.push({ id: 'z' + Date.now() + Math.floor(Math.random() * 1000), name: shorten(name, 40), asanas: zenDraft.slice() });
+    if (zenEditId) {
+      var idx = state.zen.findIndex(function (x) { return x.id === zenEditId; });
+      var updated = { id: zenEditId, name: shorten(name, 40), asanas: zenDraft.slice() };
+      if (idx !== -1) state.zen[idx] = updated; else state.zen.push(updated);
+    } else {
+      state.zen.push({ id: 'z' + Date.now() + Math.floor(Math.random() * 1000), name: shorten(name, 40), asanas: zenDraft.slice() });
+    }
     saveJSON(KEY_ZEN, state.zen);
     closeZen();
     renderZen();
@@ -2232,10 +2367,12 @@
   /* ---------------- Sport & Zen: events ---------------- */
 
   function bindSportZen() {
-    $('#newRoutine').addEventListener('click', openRoutine);
+    $('#newRoutine').addEventListener('click', function () { openRoutine(); });
     $('#routineClose').addEventListener('click', closeRoutine);
     $('#exAdd').addEventListener('click', addExercise);
     $('#routineSave').addEventListener('click', saveRoutine);
+    if ($('#aiMuscleBtn')) $('#aiMuscleBtn').addEventListener('click', function () { recalcAi('muscle', $('#aiMuscleBtn')); });
+    if ($('#aiChakraBtn')) $('#aiChakraBtn').addEventListener('click', function () { recalcAi('chakra', $('#aiChakraBtn')); });
 
     $('#exSets').addEventListener('input', function () { buildSetRows(num($('#exSets').value) || 1); });
     $('#exName').addEventListener('input', function () {
@@ -2270,12 +2407,27 @@
     });
 
     $('#rExercises').addEventListener('click', function (ev) {
-      var btn = ev.target.closest('.ex-remove');
-      if (!btn) return;
-      var item = btn.closest('.ex-item');
+      var item = ev.target.closest('.ex-item');
       if (!item) return;
       var id = item.getAttribute('data-id');
+      if (ev.target.closest('.ex-edit')) {
+        var ex = routineDraft.find(function (x) { return x.id === id; });
+        if (!ex) return;
+        routineEditExId = id;
+        $('#exName').value = ex.name;
+        $('#exRest').value = String(ex.rest || 0);
+        $('#exNote').value = ex.note || '';
+        $('#exErr').hidden = true;
+        $('#exFocus').textContent = focusLabel('muscle', ex.name);
+        updateChips('muscle');
+        fillSetRows(ex.sets);
+        $('#exAdd').textContent = 'Aggiorna esercizio';
+        $('#exName').focus();
+        return;
+      }
+      if (!ev.target.closest('.ex-remove')) return;
       routineDraft = routineDraft.filter(function (ex) { return ex.id !== id; });
+      if (routineEditExId === id) resetExForm();
       renderRoutineDraft();
     });
 
@@ -2285,6 +2437,7 @@
       var id = card.getAttribute('data-id');
       var r = state.workouts.find(function (x) { return x.id === id; });
       if (!r) return;
+      if (ev.target.closest('.routine-edit')) { openRoutine(r); return; }
       if (ev.target.closest('.routine-go')) { startWorkout(r); return; }
       if (ev.target.closest('.routine-skip')) { skipWorkout(r); return; }
       if (!ev.target.closest('.routine-del')) return;
@@ -2346,7 +2499,7 @@
     });
 
     /* Zen */
-    $('#newZen').addEventListener('click', openZen);
+    $('#newZen').addEventListener('click', function () { openZen(); });
     $('#zenClose').addEventListener('click', closeZen);
     $('#asanaAdd').addEventListener('click', addAsana);
     $('#zenSave').addEventListener('click', saveZen);
@@ -2383,12 +2536,25 @@
     });
 
     $('#zAsanas').addEventListener('click', function (ev) {
-      var btn = ev.target.closest('.ex-remove');
-      if (!btn) return;
-      var item = btn.closest('.ex-item');
+      var item = ev.target.closest('.ex-item');
       if (!item) return;
       var id = item.getAttribute('data-id');
+      if (ev.target.closest('.ex-edit')) {
+        var a = zenDraft.find(function (x) { return x.id === id; });
+        if (!a) return;
+        zenEditAsanaId = id;
+        $('#asanaName').value = a.name;
+        $('#asanaSec').value = String(asanaSec(a));
+        $('#asanaErr').hidden = true;
+        $('#asanaFocus').textContent = focusLabel('chakra', a.name);
+        updateChips('chakra');
+        $('#asanaAdd').textContent = 'Aggiorna asana';
+        $('#asanaName').focus();
+        return;
+      }
+      if (!ev.target.closest('.ex-remove')) return;
       zenDraft = zenDraft.filter(function (a) { return a.id !== id; });
+      if (zenEditAsanaId === id) resetAsanaForm();
       renderZenDraft();
     });
 
@@ -2398,6 +2564,7 @@
       var id = card.getAttribute('data-id');
       var r = state.zen.find(function (x) { return x.id === id; });
       if (!r) return;
+      if (ev.target.closest('.routine-edit')) { openZen(r); return; }
       if (ev.target.closest('.routine-go')) { startZen(r); return; }
       if (ev.target.closest('.routine-skip')) { skipZen(r); return; }
       if (!ev.target.closest('.routine-del')) return;

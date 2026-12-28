@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#05060a">
   <title>Gain control</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=20261228-2">
 </head>
 <body>
 
@@ -69,6 +69,12 @@
     </symbol>
     <symbol id="i-close" viewBox="0 0 24 24">
       <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>
+    </symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24">
+      <g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4.5 19.5h3.6l10.2-10.2a2.1 2.1 0 0 0-3-3L5.1 16.5l-.6 3z"/>
+        <path d="M13.8 7.8l2.9 2.9"/>
+      </g>
     </symbol>
     <symbol id="i-check" viewBox="0 0 24 24">
       <path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M5 12.5l4.5 4.5L19 7.5"/>
@@ -138,9 +144,10 @@
           <div class="chart-title">Distribuzione muscolare</div>
           <div class="chart-sub" id="muscleSub">Nessun allenamento confermato</div>
         </div>
-        <span class="ai-chip"><svg class="ic"><use href="#i-sparkle"/></svg>AI</span>
+        <button type="button" class="ai-chip" id="aiMuscleBtn" title="Ricalcola i muscoli con l'AI"><svg class="ic"><use href="#i-sparkle"/></svg><span>AI</span></button>
       </div>
       <div class="dist-chart" id="muscleChart" role="img" aria-label="Distribuzione muscolare"></div>
+      <div class="ai-status" id="muscleAiStatus" hidden></div>
     </section>
 
     <section class="chart-card card">
@@ -179,9 +186,10 @@
           <div class="chart-title">Distribuzione dei chakra</div>
           <div class="chart-sub" id="chakraSub">Nessuna sessione yoga confermata</div>
         </div>
-        <span class="ai-chip zen"><svg class="ic"><use href="#i-sparkle"/></svg>AI</span>
+        <button type="button" class="ai-chip zen" id="aiChakraBtn" title="Ricalcola i chakra con l'AI"><svg class="ic"><use href="#i-sparkle"/></svg><span>AI</span></button>
       </div>
       <div class="dist-chart" id="chakraChart" role="img" aria-label="Distribuzione dei chakra"></div>
+      <div class="ai-status zen" id="chakraAiStatus" hidden></div>
     </section>
 
     <section class="chart-card card zen-card">
@@ -339,7 +347,7 @@
   <div class="full-inner">
     <header class="fs-head">
       <span class="spacer"></span>
-      <h2>Nuova routine</h2>
+      <h2 id="routineTitle">Nuova routine</h2>
       <button class="icon-close" id="routineClose" aria-label="Chiudi"><svg class="ic"><use href="#i-close"/></svg></button>
     </header>
 
@@ -369,7 +377,7 @@
       </div>
       <div class="field">
         <label for="exRest">Riposo tra le serie (secondi)</label>
-        <input id="exRest" type="number" inputmode="numeric" min="0" max="600" step="5" value="90">
+        <input id="exRest" type="number" inputmode="numeric" min="0" max="600" step="5" value="0">
       </div>
       <div class="field">
         <label for="exNote">Nota (opzionale)</label>
@@ -413,7 +421,7 @@
   <div class="full-inner">
     <header class="fs-head">
       <span class="spacer"></span>
-      <h2>Nuova routine yoga</h2>
+      <h2 id="zenTitle">Nuova routine yoga</h2>
       <button class="icon-close" id="zenClose" aria-label="Chiudi"><svg class="ic"><use href="#i-close"/></svg></button>
     </header>
 
@@ -555,7 +563,7 @@
 <input type="file" id="scanInput" accept="image/*" capture="environment" hidden>
 
 <script src="scenes.js"></script>
-<script src="app.js"></script>
+<script src="app.js?v=20261228-2"></script>
 <script src="notes.js"></script>
 <script>
 // Reset button: clear profile, meals, workouts, yoga and sleep in this browser, keep AI settings, then reload.
