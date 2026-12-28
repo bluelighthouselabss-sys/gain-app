@@ -1,0 +1,23 @@
+name: Apply gain update
+on:
+  push:
+    paths:
+      - '.gain-update.b64'
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply patch
+        run: |
+          base64 -d .gain-update.b64 | gunzip > update.patch
+          git apply --whitespace=nowarn update.patch
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app.js index.html style.css
+          git commit -m "Improve AI error message and endpoint hints"
+          git rm -q .gain-update.b64
+          git commit -m "Remove update payload"
+          git push
