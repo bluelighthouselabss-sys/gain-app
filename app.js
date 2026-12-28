@@ -849,6 +849,19 @@
     return b + '/chat/completions';
   }
 
+  function aiNetError(err, cfg) {
+    if (err && err.name === 'AbortError') return 'timeout';
+    var raw = err && err.message ? err.message : '';
+    if (/failed to fetch|networkerror|load failed/i.test(raw)) {
+      var url = aiChatUrl(cfg && cfg.base);
+      if (/api\.reflection\.ai/i.test(url)) {
+        return 'connessione bloccata dal browser (CORS): api.reflection.ai non accetta chiamate da una pagina web. Usa Endpoint https://ai-gateway.vercel.sh/v1, Model reflection/beam-contributor e una chiave Vercel AI Gateway.';
+      }
+      return 'fetch non riuscito (' + url + '): controlla endpoint e connessione. Il servizio potrebbe bloccare le chiamate dal browser (CORS).';
+    }
+    return raw || 'errore di rete';
+  }
+
   function extractJson(text) {
     var s = String(text || '').trim();
     s = s.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '').trim();
@@ -872,7 +885,7 @@
   function aiAnalyze(text, cfgOpt) {
     var cfg = cfgOpt || state.ai;
     var ctrl = new AbortController();
-    var timer = setTimeout(function () { ctrl.abort(); }, 30000);
+    var timer = setTimeout(function () { ctrl.abort(); }, 60000);
     var system = 'Sei un nutrizionista. Stima calorie e macronutrienti del pasto descritto dall\'utente. Se le quantita non sono indicate, usa porzioni tipiche. Rispondi SOLO con un oggetto JSON valido, senza altro testo, con questa forma: {"nome": "nome breve del pasto", "calorie": numero, "proteine_g": numero, "carboidrati_g": numero, "grassi_g": numero, "voci": [{"nome": "alimento", "grammi": numero, "calorie": numero}]}';
     var headers = { 'Content-Type': 'application/json' };
     if (cfg.key) headers['Authorization'] = 'Bearer ' + cfg.key;
@@ -903,8 +916,7 @@
       return res.json();
     }, function (err) {
       clearTimeout(timer);
-      if (err && err.name === 'AbortError') throw new Error('timeout');
-      throw new Error(err && err.message ? err.message : 'errore di rete');
+      throw new Error(aiNetError(err, cfg));
     }).then(function (data) {
       var content = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
       if (Array.isArray(content)) {
@@ -1261,7 +1273,7 @@
       return res.json();
     }, function (err) {
       clearTimeout(timer);
-      throw err;
+      throw new Error(aiNetError(err, c));
     }).then(function (data) {
       var content = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
       if (Array.isArray(content)) content = content.map(function (x) { return x && x.text ? x.text : ''; }).join('');

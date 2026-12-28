@@ -529,15 +529,15 @@
     <p class="log-hint">Solo stime, non consigli medici.</p>
 
     <div class="section-label">Analisi pasti con AI (opzionale)</div>
-    <p class="log-hint ai-intro">Endpoint compatibile OpenAI. La chiave resta solo su questo telefono, in questo browser: non viene mai salvata sul sito.</p>
+    <p class="log-hint ai-intro">Endpoint compatibile OpenAI. La chiave resta solo su questo telefono, in questo browser: non viene mai salvata sul sito. Il servizio deve accettare chiamate da una pagina web (CORS): per Beam usa Vercel AI Gateway. Reflection (api.reflection.ai) è bloccato dal browser.</p>
     <div class="form-card">
       <div class="field">
         <label for="fAiBase">Endpoint</label>
-        <input id="fAiBase" type="url" inputmode="url" placeholder="https://api.example.com/v1" autocomplete="off" spellcheck="false">
+        <input id="fAiBase" type="url" inputmode="url" placeholder="https://ai-gateway.vercel.sh/v1" autocomplete="off" spellcheck="false">
       </div>
       <div class="field">
         <label for="fAiModel">Model</label>
-        <input id="fAiModel" type="text" placeholder="model-name" autocomplete="off" spellcheck="false">
+        <input id="fAiModel" type="text" placeholder="reflection/beam-contributor" autocomplete="off" spellcheck="false">
       </div>
       <div class="field">
         <label for="fAiKey">Chiave API</label>
@@ -561,7 +561,7 @@
 <input type="file" id="scanInput" accept="image/*" capture="environment" hidden>
 
 <script src="scenes.js"></script>
-<script src="app.js?v=20261228-3"></script>
+<script src="app.js?v=20261228-4"></script>
 <script src="notes.js"></script>
 <script>
 // Reset button: clear profile, meals, workouts, yoga and sleep in this browser, keep AI settings, then reload.
