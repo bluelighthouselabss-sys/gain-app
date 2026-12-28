@@ -26,4 +26,4 @@ jobs:
           git commit -m "Remove update payload" || true
       - name: Push
         run: |
-          git push origin main
+          git push origin HEAD:main
