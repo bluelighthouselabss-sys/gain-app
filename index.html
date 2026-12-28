@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#05060a">
   <title>Gain control</title>
-  <link rel="stylesheet" href="style.css?v=20261228-9">
+  <link rel="stylesheet" href="style.css?v=20261228-10">
 </head>
 <body>
 
@@ -118,6 +118,13 @@
         <path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M5 19.5h14"/>
       </g>
     </symbol>
+    <symbol id="i-habit" viewBox="0 0 24 24">
+      <g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3.5" y="5" width="17" height="15" rx="3.5"/>
+        <path d="M8 3.5v3M16 3.5v3M3.5 9.5h17"/>
+        <path d="M8.5 14l2.5 2.5 4.5-4.7"/>
+      </g>
+    </symbol>
   </defs>
 </svg>
 
@@ -215,6 +222,24 @@
     </button>
   </div>
 
+  <!-- HABIT TAB -->
+  <div class="tabpage" id="tabHabit" hidden>
+    <h2 class="section-title page-title">Habit</h2>
+    <p class="log-hint tab-hint">Scegli un giorno in alto: vedi solo gli habit previsti per quel giorno.</p>
+
+    <nav class="week" id="habitWeek" aria-label="Giorni"></nav>
+    <h2 class="section-title" id="habitDayTitle">Oggi</h2>
+    <div id="habitDayList"></div>
+
+    <h2 class="section-title">Tutti gli habit</h2>
+    <div id="habitAllList"></div>
+
+    <button class="add-btn add-habit inline-add" id="newHabit">
+      <svg class="ic"><use href="#i-plus"/></svg>Aggiungi habit
+    </button>
+    <button class="ai-btn" id="newBadHabit" style="margin-top:10px">Aggiungi bad habit</button>
+  </div>
+
   <!-- FOOD TAB -->
   <div class="tabpage" id="tabFood">
 
@@ -294,6 +319,9 @@
   </button>
   <button class="tab-btn zen" data-tab="zen" aria-label="Zen">
     <svg class="ic"><use href="#i-lotus"/></svg><span>Zen</span>
+  </button>
+  <button class="tab-btn habit" data-tab="habit" aria-label="Habit">
+    <svg class="ic"><use href="#i-habit"/></svg><span>Habit</span>
   </button>
   <button class="tab-btn food on" data-tab="food" aria-label="Cibo">
     <svg class="ic"><use href="#i-apple"/></svg><span>Cibo</span>
@@ -516,15 +544,123 @@
       <h2>YouTube</h2>
       <button class="icon-close" id="ytClose" aria-label="Chiudi"><svg class="ic"><use href="#i-close"/></svg></button>
     </header>
+    <button type="button" class="ai-btn" id="ytOpenSite" style="margin-top:2px">Apri YouTube come pagina web</button>
+    <p class="log-hint" style="margin:8px 4px 10px;text-align:left">Apre YouTube in una finestra separata. YouTube non permette di mostrare tutto il sito dentro l'app.</p>
     <form class="chat-form" id="ytForm" autocomplete="off">
-      <input id="ytQuery" type="text" placeholder="Cerca video (esercizi, asana, musica)…" autocomplete="off" spellcheck="false">
+      <input id="ytQuery" type="text" placeholder="Cerca video su YouTube…" autocomplete="off" spellcheck="false">
       <button type="submit" class="chat-send" id="ytSearchBtn">Cerca</button>
+    </form>
+    <form class="chat-form yt-link-form" id="ytLinkForm" autocomplete="off">
+      <input id="ytLink" type="text" placeholder="Incolla qui il link del video…" autocomplete="off" spellcheck="false">
+      <button type="submit" class="chat-send" id="ytLinkBtn">Guarda</button>
     </form>
     <div class="yt-frame-wrap">
       <iframe id="ytFrame" src="about:blank" title="YouTube" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
     </div>
     <p class="log-hint" id="ytMsg" style="margin-top:10px" hidden></p>
-    <a id="ytOpen" href="#" target="_blank" rel="noopener" class="ai-btn" style="display:inline-block;text-align:center;margin-top:6px">Apri su YouTube</a>
+    <a id="ytOpen" href="https://www.youtube.com/" target="_blank" rel="noopener" class="ai-btn" style="display:inline-block;text-align:center;margin-top:6px">Apri su YouTube</a>
+  </div>
+</section>
+
+<section class="full" id="habitScreen" aria-hidden="true">
+  <div class="full-inner">
+    <header class="fs-head">
+      <span class="spacer"></span>
+      <h2 id="habitTitle">Nuovo habit</h2>
+      <button class="icon-close" id="habitClose" aria-label="Chiudi"><svg class="ic"><use href="#i-close"/></svg></button>
+    </header>
+
+    <div class="form-card">
+      <div class="field" id="habitKindRow">
+        <label>Tipo</label>
+        <div class="seg" id="habitKind" role="group" aria-label="Tipo di habit">
+          <button type="button" data-v="good">Habit</button>
+          <button type="button" data-v="bad">Bad habit</button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="habitName">Nome</label>
+        <input id="habitName" type="text" placeholder="Es. Bere acqua" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="field">
+        <label for="habitTime">Orario</label>
+        <input id="habitTime" type="time">
+      </div>
+    </div>
+    <p class="log-hint" id="habitLinkNote" style="text-align:left;margin:10px 6px 0" hidden></p>
+
+    <div class="section-label">Giorni (tocca per selezionare)</div>
+    <div class="habit-days" id="habitDays" role="group" aria-label="Giorni della settimana">
+      <button type="button" class="habit-day" data-d="1">Lun</button>
+      <button type="button" class="habit-day" data-d="2">Mar</button>
+      <button type="button" class="habit-day" data-d="3">Mer</button>
+      <button type="button" class="habit-day" data-d="4">Gio</button>
+      <button type="button" class="habit-day" data-d="5">Ven</button>
+      <button type="button" class="habit-day" data-d="6">Sab</button>
+      <button type="button" class="habit-day" data-d="7">Dom</button>
+    </div>
+
+    <div id="habitBadBox" hidden>
+      <div class="section-label">Suggerimenti bad habit</div>
+      <div class="chip-row" id="habitPresets">
+        <button type="button" class="mchip" data-preset="sigarette">🚬 Sigarette · suggerito</button>
+        <button type="button" class="mchip" data-preset="alcol">🍷 Alcol</button>
+        <button type="button" class="mchip" data-preset="dolci">🍬 Dolci</button>
+        <button type="button" class="mchip" data-preset="caffe">☕ Caffè</button>
+        <button type="button" class="mchip" data-preset="altro">✏️ Altro</button>
+      </div>
+
+      <div id="habitSmokeBox">
+        <div class="section-label">Dati personali sigarette (come Minute5)</div>
+        <div class="habit-mode" id="habitSmokeMode" role="group" aria-label="Tipo di acquisto">
+          <button type="button" data-v="pouch">🌿 Busta (g)</button>
+          <button type="button" data-v="pack">🚬 Pacchetto (n°)</button>
+        </div>
+        <div class="form-card">
+          <div class="field">
+            <label for="hsAvg">Media sigarette/giorno</label>
+            <input id="hsAvg" type="number" inputmode="numeric" min="1" max="100" step="1" value="12">
+          </div>
+          <div class="field">
+            <label for="hsGramsDay">Grammi/giorno</label>
+            <input id="hsGramsDay" type="number" inputmode="decimal" min="0.1" step="0.1" value="9">
+          </div>
+          <div class="field">
+            <label for="hsGramsCig">Grammi/sigaretta</label>
+            <input id="hsGramsCig" type="number" inputmode="decimal" min="0.05" step="0.05" value="0.75">
+          </div>
+          <div class="field">
+            <label for="hsPrice">Prezzo (€)</label>
+            <input id="hsPrice" type="number" inputmode="decimal" min="0.5" step="0.10" value="6">
+          </div>
+          <div class="field" id="hsPackGramsRow">
+            <label for="hsPackGrams">Peso busta (g)</label>
+            <input id="hsPackGrams" type="number" inputmode="decimal" min="5" step="1" value="30">
+          </div>
+          <div class="field" id="hsPackCigsRow" hidden>
+            <label for="hsPackCigs">Sigarette per pacchetto</label>
+            <input id="hsPackCigs" type="number" inputmode="numeric" min="5" step="1" value="20">
+          </div>
+        </div>
+        <div class="habit-calc" id="habitCalc">
+          <div><span>1 sigaretta</span><strong id="hcUnit">0,15 €</strong></div>
+          <div><span>Risparmio/giorno</span><strong id="hcDay">1,80 €</strong></div>
+          <div><span>Risparmio/mese</span><strong id="hcMonth">54,00 €</strong></div>
+        </div>
+        <p class="habit-calc-note" id="hcNote">Ogni sigaretta non fumata fa risparmiare 0,15 €.</p>
+      </div>
+
+      <div class="diff-slider-box habit-diff-box">
+        <div class="diff-slider-head"><span>🎚️ Barra di difficoltà</span><strong id="habitDiffLbl">Media</strong></div>
+        <div class="diff-slider-track-wrap">
+          <input type="range" class="diff-slider habit-diff" id="habitDiff" min="0" max="10" step="1" value="5">
+        </div>
+        <div class="habit-diff-ends"><span>Facile</span><span>Difficile</span></div>
+      </div>
+    </div>
+
+    <p class="form-error" id="habitErr" hidden></p>
+    <button class="save-btn" id="habitSave">Salva habit</button>
   </div>
 </section>
 
@@ -600,7 +736,7 @@
     <button class="ai-btn" id="aiSave">Salva AI</button>
 
     <div class="section-label">Data</div>
-    <p class="log-hint">Profilo, pasti, allenamenti, yoga e sonno sono salvati solo in questo browser su questo telefono. Le impostazioni AI restano al reset.</p>
+    <p class="log-hint">Profilo, pasti, allenamenti, yoga, sonno e habit sono salvati solo in questo browser su questo telefono. Le impostazioni AI restano al reset.</p>
     <button class="ai-btn with-ic" id="exportData"><svg class="ic"><use href="#i-download"/></svg>Esporta backup</button>
     <button class="ai-btn with-ic" id="importData"><svg class="ic"><use href="#i-upload"/></svg>Importa backup</button>
     <input type="file" id="importInput" accept="application/json,.json" hidden>
@@ -612,12 +748,12 @@
 <input type="file" id="scanInput" accept="image/*" capture="environment" hidden>
 
 <script src="scenes.js"></script>
-<script src="app.js?v=20261228-9"></script>
+<script src="app.js?v=20261228-10"></script>
 <script src="notes.js"></script>
 <script>
-// Reset button: clear profile, meals, workouts, yoga and sleep in this browser, keep AI settings, then reload.
+// Reset button: clear profile, meals, workouts, yoga, sleep and habits in this browser, keep AI settings, then reload.
 document.getElementById('resetData').addEventListener('click', function () {
-  if (!window.confirm('Resetta tutti i dati? Profilo, pasti, allenamenti, yoga e sonno verranno eliminati da questo browser. Non si può annullare.')) return;
+  if (!window.confirm('Resetta tutti i dati? Profilo, pasti, allenamenti, yoga, sonno e habit verranno eliminati da questo browser. Non si può annullare.')) return;
   try {
     localStorage.removeItem('gain.profile.v1');
     localStorage.removeItem('gain.meals.v1');
@@ -631,6 +767,7 @@ document.getElementById('resetData').addEventListener('click', function () {
     localStorage.removeItem('gain.sleep.v1');
     localStorage.removeItem('gain.sleep.active.v1');
     localStorage.removeItem('gain.chat.v1');
+    localStorage.removeItem('gain.habits.v1');
   } catch (e) { /* storage blocked */ }
   location.reload();
 });
