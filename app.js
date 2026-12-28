@@ -19,6 +19,7 @@
   var KEY_SLEEP_ACTIVE = 'gain.sleep.active.v1';
   var KEY_SKIPPED_WORKOUTS = 'gain.wskipped.v1';
   var KEY_SKIPPED_ZEN = 'gain.zskipped.v1';
+  var KEY_PRESETS = 'gain.presets.v1';
   var DAY_ABBR = ['Do', 'Lu', 'Ma', 'Me', 'Gi', 'Ve', 'Sa'];
   var DAY_FULL = ['Domenica', 'Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato'];
   var MONTHS = ['Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu', 'Lug', 'Ago', 'Set', 'Ott', 'Nov', 'Dic'];
@@ -53,6 +54,7 @@
     zenSessions: loadJSON(KEY_ZEN_SESSIONS, []),
     skippedWorkouts: loadJSON(KEY_SKIPPED_WORKOUTS, []),
     skippedZen: loadJSON(KEY_SKIPPED_ZEN, []),
+    presets: loadJSON(KEY_PRESETS, {}),
     aimap: loadJSON(KEY_AIMAP, { muscle: {}, chakra: {} }),
     selected: TODAY_KEY,
     pendingPhoto: null,
@@ -64,6 +66,7 @@
   if (!Array.isArray(state.zenSessions)) state.zenSessions = [];
   if (!Array.isArray(state.skippedWorkouts)) state.skippedWorkouts = [];
   if (!Array.isArray(state.skippedZen)) state.skippedZen = [];
+  if (!state.presets || typeof state.presets !== 'object' || Array.isArray(state.presets)) state.presets = {};
   if (!state.aimap || typeof state.aimap !== 'object') state.aimap = { muscle: {}, chakra: {} };
   if (!Array.isArray(state.sleep)) state.sleep = [];
   if (!state.sleepActive || typeof state.sleepActive !== 'object' || !(Number(state.sleepActive.start) > 0)) state.sleepActive = null;
@@ -390,7 +393,7 @@
     var html = '';
     sess.forEach(function (s) {
       html += '<div class="meal"><div class="meal-main"><div class="meal-top"><span class="meal-name">' + esc(s.name || 'Yoga') + '</span></div>' +
-        '<div class="meal-kcal">' + (Number(s.minutes) || 0) + ' min · ' + (Number(s.count) || 0) + ' asana</div></div></div>';
+        '<div class="meal-kcal">' + fmtTotalSec(sessionSec(s)) + ' · ' + (Number(s.count) || 0) + ' asana</div></div></div>';
     });
     box.innerHTML = html;
   }
@@ -1011,53 +1014,80 @@
   ];
 
   var CHAKRAS = [
-    { key: 'root', label: 'Radice', color: '#ff5d7a' },
-    { key: 'sacral', label: 'Sacro', color: '#ffa14a' },
-    { key: 'solar', label: 'Plesso solare', color: '#ffd166' },
-    { key: 'heart', label: 'Cuore', color: '#5ee08a' },
-    { key: 'throat', label: 'Gola', color: '#5aa9ff' },
-    { key: 'thirdEye', label: 'Terzo occhio', color: '#8b7cff' },
-    { key: 'crown', label: 'Corona', color: '#e17bff' }
+    { key: 'root', label: 'Radice', color: '#ff6b6b' },
+    { key: 'sacral', label: 'Sacro', color: '#ff9f43' },
+    { key: 'solar', label: 'Plesso solare', color: '#ffd43b' },
+    { key: 'heart', label: 'Cuore', color: '#51cf66' },
+    { key: 'throat', label: 'Gola', color: '#4fa8f8' },
+    { key: 'thirdEye', label: 'Terzo occhio', color: '#7c6cff' },
+    { key: 'crown', label: 'Corona', color: '#b07cff' }
   ];
 
   var SPORT_CATALOG = [
-    { name: 'Push up', img: '💪', w: { chest: .35, back: .05, shoulders: .15, arms: .25, core: .15, legs: .05 } },
-    { name: 'Squat', img: '🦵', w: { chest: 0, back: .05, shoulders: 0, arms: 0, core: .15, legs: .8 } },
-    { name: 'Pull up', img: '🏋️', w: { chest: 0, back: .55, shoulders: .1, arms: .25, core: .1, legs: 0 } },
-    { name: 'Lunges', img: '🚶', w: { chest: 0, back: .05, shoulders: 0, arms: 0, core: .15, legs: .8 } },
+    { name: 'Piegamenti', img: '💪', w: { chest: .4, back: .05, shoulders: .15, arms: .25, core: .12, legs: .03 } },
+    { name: 'Piegamenti declinanti', img: '💪', w: { chest: .35, back: .05, shoulders: .28, arms: .22, core: .08, legs: .02 } },
+    { name: 'Trazione', img: '🏋️', w: { back: .55, shoulders: .12, arms: .25, core: .08 } },
+    { name: 'Trazione presa supina', img: '🏋️', w: { chest: .08, back: .42, shoulders: .05, arms: .4, core: .05 } },
+    { name: 'Knee raise appesi alla barra', img: '🦵', w: { back: .08, shoulders: .12, arms: .1, core: .55, legs: .15 } },
+    { name: 'Wall sit', img: '🧱', w: { back: .08, core: .22, legs: .7 } },
+    { name: 'Squat', img: '🦵', w: { back: .05, core: .15, legs: .8 } },
+    { name: 'Affondo', img: '🚶', w: { back: .05, core: .15, legs: .8 } },
+    { name: 'Plank', img: '🧱', w: { back: .05, shoulders: .1, arms: .05, core: .65, legs: .15 } },
+    { name: 'Plank laterale', img: '🧱', w: { back: .08, shoulders: .12, arms: .05, core: .6, legs: .15 } },
+    { name: 'Hollow rock', img: '🔄', w: { back: .05, shoulders: .05, arms: .05, core: .75, legs: .1 } },
     { name: 'Dips', img: '🪜', w: { chest: .25, back: .05, shoulders: .15, arms: .4, core: .1, legs: .05 } },
-    { name: 'Plank', img: '🧱', w: { chest: 0, back: .05, shoulders: .1, arms: .05, core: .65, legs: .15 } },
-    { name: 'Crunches', img: '🔄', w: { chest: 0, back: 0, shoulders: 0, arms: 0, core: .9, legs: .1 } },
-    { name: 'Glute bridge', img: '🌉', w: { chest: 0, back: .1, shoulders: 0, arms: 0, core: .25, legs: .65 } },
+    { name: 'Crunches', img: '🔄', w: { core: .9, legs: .1 } },
+    { name: 'Glute bridge', img: '🌉', w: { back: .1, core: .25, legs: .65 } },
     { name: 'Pike push up', img: '🤸', w: { chest: .05, back: .05, shoulders: .4, arms: .25, core: .2, legs: .05 } },
     { name: 'Mountain climbers', img: '⛰️', w: { chest: .05, back: .05, shoulders: .15, arms: .1, core: .35, legs: .3 } },
     { name: 'Burpees', img: '🔥', w: { chest: .2, back: .05, shoulders: .1, arms: .1, core: .2, legs: .35 } },
-    { name: 'Calf raises', img: '🦶', w: { chest: 0, back: 0, shoulders: 0, arms: 0, core: .05, legs: .95 } }
+    { name: 'Calf raises', img: '🦶', w: { core: .05, legs: .95 } }
   ];
   var ZEN_CATALOG = [
-    { name: 'Padmasana (Lotus)', img: '🪷', w: { root: .2, sacral: .15, solar: .1, heart: .1, throat: .1, thirdEye: .45, crown: .35 } },
-    { name: 'Vrksasana (Tree)', img: '🌳', w: { root: .55, sacral: 0, solar: 0, heart: .25, throat: 0, thirdEye: 0, crown: .2 } },
-    { name: 'Virabhadrasana I (Warrior I)', img: '⚔️', w: { root: .5, sacral: 0, solar: .3, heart: .2, throat: 0, thirdEye: 0, crown: 0 } },
-    { name: 'Virabhadrasana II (Warrior II)', img: '⚔️', w: { root: .55, sacral: .25, solar: .2, heart: 0, throat: 0, thirdEye: 0, crown: 0 } },
-    { name: 'Virabhadrasana III (Warrior III)', img: '⚔️', w: { root: .35, sacral: 0, solar: .4, heart: 0, throat: 0, thirdEye: .25, crown: 0 } },
-    { name: 'Malasana (Garland)', img: '🪷', w: { root: .4, sacral: .45, solar: .15, heart: 0, throat: 0, thirdEye: 0, crown: 0 } },
-    { name: 'Balasana (Child pose)', img: '👶', w: { root: .4, sacral: 0, solar: 0, heart: .25, throat: .15, thirdEye: .45, crown: 0 } },
-    { name: 'Bhujangasana (Cobra)', img: '🐍', w: { root: 0, sacral: .5, solar: .2, heart: .3, throat: 0, thirdEye: 0, crown: 0 } },
-    { name: 'Adho Mukha Svanasana (Downward dog)', img: '🐕', w: { root: .35, sacral: 0, solar: 0, heart: 0, throat: .4, thirdEye: .25, crown: 0 } },
-    { name: 'Surya Namaskar (Sun salutation)', img: '☀️', w: { root: 0, sacral: .33, solar: 0, heart: .23, throat: .44, thirdEye: 0, crown: 0 } },
-    { name: 'Trikonasana (Triangle)', img: '🔺', w: { root: .3, sacral: .5, solar: .2, heart: 0, throat: 0, thirdEye: 0, crown: 0 } },
-    { name: 'Setu Bandhasana (Bridge)', img: '🌉', w: { root: 0, sacral: 0, solar: .4, heart: .35, throat: .25, thirdEye: 0, crown: 0 } },
-    { name: 'Paschimottanasana (Seated forward bend)', img: '🧘', w: { root: .2, sacral: .5, solar: 0, heart: 0, throat: 0, thirdEye: .3, crown: 0 } },
-    { name: 'Sirsasana (Headstand)', img: '🙃', w: { root: 0, sacral: 0, solar: .1, heart: 0, throat: 0, thirdEye: .3, crown: .6 } },
-    { name: 'Sukhasana (Easy pose)', img: '🧘', w: { root: .4, sacral: 0, solar: 0, heart: .2, throat: 0, thirdEye: .2, crown: .2 } }
+    { name: 'Ghirlanda (Fronte)', img: '🪷', sec: 30, w: { root: .3, sacral: .35, solar: .2, heart: .15 } },
+    { name: 'Montagna (Fronte)', img: '🏔️', sec: 30, w: { root: .4, solar: .2, heart: .15, throat: .15, thirdEye: .05, crown: .05 } },
+    { name: 'Farfalla (Fronte)', img: '🦋', sec: 30, w: { root: .3, sacral: .4, heart: .2, throat: .1 } },
+    { name: 'Albero (Destra)', img: '🌳', sec: 30, w: { root: .55, heart: .2, thirdEye: .1, crown: .15 } },
+    { name: 'Albero (Sinistra)', img: '🌳', sec: 30, w: { root: .55, heart: .2, thirdEye: .1, crown: .15 } },
+    { name: 'Guerriero II (Destra)', img: '⚔️', sec: 30, w: { root: .3, sacral: .2, solar: .35, heart: .1, throat: .05 } },
+    { name: 'Guerriero II (Sinistra)', img: '⚔️', sec: 30, w: { root: .3, sacral: .2, solar: .35, heart: .1, throat: .05 } },
+    { name: 'Mezza torsione del signore dei pesci (Destra)', img: '🔄', sec: 30, w: { root: .2, sacral: .25, solar: .25, heart: .15, throat: .15 } },
+    { name: 'Mezza torsione del signore dei pesci (Sinistra)', img: '🔄', sec: 30, w: { root: .2, sacral: .25, solar: .25, heart: .15, throat: .15 } },
+    { name: 'Mezza barca (Fronte)', img: '🚣', sec: 30, w: { root: .2, solar: .45, heart: .2, throat: .15 } },
+    { name: 'Cobra (Fronte)', img: '🐍', sec: 30, w: { sacral: .2, solar: .2, heart: .35, throat: .2, crown: .05 } },
+    { name: 'Testa di mucca (Destra)', img: '🐄', sec: 30, w: { root: .25, sacral: .2, heart: .2, throat: .2, thirdEye: .1, crown: .05 } },
+    { name: 'Testa di mucca (Sinistra)', img: '🐄', sec: 30, w: { root: .25, sacral: .2, heart: .2, throat: .2, thirdEye: .1, crown: .05 } },
+    { name: 'Ponte (Fronte)', img: '🌉', sec: 30, w: { sacral: .25, solar: .2, heart: .35, throat: .2 } },
+    { name: 'Cane a testa in giù (Fronte)', img: '🐕', sec: 30, w: { root: .3, solar: .2, heart: .2, throat: .1, thirdEye: .1, crown: .1 } },
+    { name: 'Pesce (Fronte)', img: '🐟', sec: 30, w: { heart: .4, throat: .4, crown: .2 } },
+    { name: 'Gambe al muro (Fronte)', img: '🦵', sec: 30, w: { root: .3, sacral: .15, solar: .1, heart: .25, throat: .1, thirdEye: .1 } },
+    { name: 'Posizione del bambino (Fronte)', img: '👶', sec: 30, w: { root: .35, sacral: .15, heart: .25, throat: .05, thirdEye: .15, crown: .05 } },
+    { name: 'Coniglio (Fronte)', img: '🐰', sec: 30, w: { root: .15, heart: .3, throat: .25, thirdEye: .2, crown: .1 } },
+    { name: 'Mezzo loto (Destra)', img: '🧘', sec: 60, w: { root: .35, sacral: .15, solar: .05, heart: .1, throat: .05, thirdEye: .15, crown: .15 } },
+    { name: 'Mezzo loto (Sinistra)', img: '🧘', sec: 60, w: { root: .35, sacral: .15, solar: .05, heart: .1, throat: .05, thirdEye: .15, crown: .15 } },
+    { name: 'Posizione del cadavere (Fronte)', img: '😌', sec: 120, w: { root: .1, heart: .25, thirdEye: .3, crown: .35 } },
+    { name: 'Guerriero I (Fronte)', img: '⚔️', sec: 30, w: { root: .4, sacral: .1, solar: .3, heart: .2 } },
+    { name: 'Guerriero III (Fronte)', img: '⚔️', sec: 30, w: { root: .35, solar: .25, heart: .15, throat: .1, thirdEye: .15 } },
+    { name: 'Triangolo (Fronte)', img: '🔺', sec: 30, w: { root: .2, sacral: .2, solar: .3, heart: .3 } },
+    { name: 'Pinza (Fronte)', img: '🧘', sec: 30, w: { root: .3, sacral: .3, solar: .2, heart: .2 } },
+    { name: 'Saluto al sole (Fronte)', img: '☀️', sec: 60, w: { root: .1, sacral: .1, solar: .25, heart: .2, throat: .1, thirdEye: .15, crown: .1 } },
+    { name: 'Verticale sulla testa (Fronte)', img: '🙃', sec: 30, w: { crown: .5, thirdEye: .3, throat: .2 } },
+    { name: 'Posizione facile (Fronte)', img: '🧘', sec: 60, w: { root: .4, heart: .2, thirdEye: .2, crown: .2 } }
   ];
 
   var MUSCLE_MAP = [
-    { a: ['push up', 'push-up', 'pushup', 'piegamenti', 'piegamento'], w: { chest: .55, shoulders: .15, arms: .2, core: .1 } },
+    { a: ['piegamenti declinanti', 'decline push up', 'decline push-up', 'decline pushup'], w: { chest: .38, shoulders: .28, arms: .22, core: .08, back: .04 } },
+    { a: ['trazione presa supina', 'presa supina', 'supinated pull up', 'chin up', 'chin-up'], w: { back: .42, arms: .4, chest: .08, shoulders: .05, core: .05 } },
+    { a: ['trazione', 'trazioni', 'pull up', 'pull-up', 'pullup', 'lat pulldown', 'lat machine'], w: { back: .58, arms: .24, shoulders: .1, core: .08 } },
+    { a: ['knee raise appesi alla barra', 'knee raise', 'hanging knee raise', 'sollevamento ginocchia'], w: { core: .55, legs: .18, shoulders: .12, arms: .1, back: .05 } },
+    { a: ['wall sit', 'sedia al muro', 'squat isometrico al muro'], w: { legs: .7, core: .22, back: .08 } },
+    { a: ['hollow rock', 'hollow hold', 'hollow'], w: { core: .78, legs: .1, back: .06, shoulders: .03, arms: .03 } },
+    { a: ['plank laterale', 'side plank'], w: { core: .6, shoulders: .12, legs: .15, back: .08, arms: .05 } },
+    { a: ['piegamenti', 'piegamento', 'push up', 'push-up', 'pushup'], w: { chest: .4, shoulders: .15, arms: .25, core: .12, back: .05, legs: .03 } },
     { a: ['bench press', 'panca piana', 'incline bench', 'dumbbell bench', 'chest press', 'chest fly', 'cable fly', 'pec deck', 'croci'], w: { chest: .7, shoulders: .15, arms: .15 } },
     { a: ['dip', 'dips', 'parallele'], w: { chest: .5, arms: .4, shoulders: .1 } },
     { a: ['close grip bench'], w: { arms: .5, chest: .35, shoulders: .15 } },
-    { a: ['pull up', 'pull-up', 'pullup', 'trazioni', 'lat pulldown', 'lat machine'], w: { back: .72, arms: .2, core: .08 } },
+    { a: ['pull up', 'pull-up', 'pullup', 'lat pulldown', 'lat machine'], w: { back: .72, arms: .2, core: .08 } },
     { a: ['chin up', 'chin-up'], w: { back: .45, arms: .45, core: .1 } },
     { a: ['row', 'rematore', 'remata'], w: { back: .68, arms: .17, shoulders: .1, core: .05 } },
     { a: ['deadlift', 'stacco'], w: { back: .42, legs: .33, core: .15, arms: .1 } },
@@ -1086,6 +1116,12 @@
   ];
 
   var CHAKRA_MAP = [
+    { a: ['ghirlanda', 'malasana', 'garland'], w: { root: .3, sacral: .35, solar: .2, heart: .15 } },
+    { a: ['mezza torsione', 'signore dei pesci', 'matsyendrasana', 'ardha matsyendra'], w: { root: .2, sacral: .25, solar: .25, heart: .15, throat: .15 } },
+    { a: ['testa di mucca', 'gomukhasana'], w: { root: .25, sacral: .2, heart: .2, throat: .2, thirdEye: .1, crown: .05 } },
+    { a: ['coniglio', 'sasangasana'], w: { root: .15, heart: .3, throat: .25, thirdEye: .2, crown: .1 } },
+    { a: ['mezzo loto', 'ardha padmasana'], w: { root: .35, sacral: .15, solar: .05, heart: .1, throat: .05, thirdEye: .15, crown: .15 } },
+    { a: ['mezza barca', 'ardha navasana'], w: { root: .2, solar: .45, heart: .2, throat: .15 } },
     { a: ['mountain', 'tadasana', 'montagna'], w: { root: .45, solar: .2, heart: .15, throat: .1, crown: .1 } },
     { a: ['tree', 'vrikshasana', 'albero'], w: { root: .55, heart: .2, thirdEye: .1, crown: .15 } },
     { a: ['warrior iii', 'warrior 3', 'guerriero iii', 'guerriero 3'], w: { root: .35, solar: .25, heart: .15, throat: .1, thirdEye: .15 } },
@@ -1135,6 +1171,10 @@
   }
 
   function guessMuscle(key) {
+    if (/wall sit|sedia al muro/.test(key)) return { legs: .7, core: .22, back: .08 };
+    if (/hollow/.test(key)) return { core: .78, legs: .1, back: .06, shoulders: .03, arms: .03 };
+    if (/knee raise|ginocchia/.test(key)) return { core: .55, legs: .18, shoulders: .12, arms: .1, back: .05 };
+    if (/plank laterale|side plank/.test(key)) return { core: .6, shoulders: .12, legs: .15, back: .08, arms: .05 };
     if (/curl|bicep|tricip|pushdown|extension.*bracc/.test(key)) return { arms: .85, shoulders: .15 };
     if (/squat|lunge|leg|gamb|calf|polpacc|glute|pressa|affond|step/.test(key)) return { legs: .68, core: .18, back: .14 };
     if (/plank|crunch|ab|core|addom|twist/.test(key)) return { core: .85, back: .1, legs: .05 };
@@ -1146,6 +1186,11 @@
   }
 
   function guessChakra(key) {
+    if (/ghirlanda|malasana/.test(key)) return { root: .3, sacral: .35, solar: .2, heart: .15 };
+    if (/testa di mucca|gomukhasana/.test(key)) return { root: .25, sacral: .2, heart: .2, throat: .2, thirdEye: .1, crown: .05 };
+    if (/coniglio|sasangasana/.test(key)) return { root: .15, heart: .3, throat: .25, thirdEye: .2, crown: .1 };
+    if (/mezzo loto|ardha padmasana/.test(key)) return { root: .35, sacral: .15, solar: .05, heart: .1, throat: .05, thirdEye: .15, crown: .15 };
+    if (/mezza barca|ardha navasana/.test(key)) return { root: .2, solar: .45, heart: .2, throat: .15 };
     if (/head|vertical|invers|testa/.test(key)) return { crown: .5, thirdEye: .3, throat: .2 };
     if (/shoulder|candela|spall/.test(key)) return { throat: .5, thirdEye: .3, crown: .2 };
     if (/backbend|cobra|camel|bridge|wheel|ponte|cammello|ruota|pesce/.test(key)) return { heart: .38, throat: .3, solar: .2, crown: .12 };
@@ -1159,12 +1204,16 @@
 
   function catalogItem(kind, name) {
     var key = mapKey(name);
+    if (!key) return null;
     var cat = kind === 'muscle' ? SPORT_CATALOG : ZEN_CATALOG;
+    var best = null, bestLen = 0;
     for (var i = 0; i < cat.length; i++) {
       var ck = mapKey(cat[i].name);
-      if (key === ck || key.indexOf(ck) !== -1 || ck.indexOf(key) !== -1) return cat[i];
+      if (!ck) continue;
+      if (key === ck) return cat[i];
+      if (key.indexOf(ck) !== -1 && ck.length > bestLen) { best = cat[i]; bestLen = ck.length; }
     }
-    return null;
+    return best;
   }
   function localWeights(kind, name) {
     var key = mapKey(name);
@@ -1221,21 +1270,87 @@
     });
   }
 
-  var aiPending = {};
-  function aiAskWeights(kind, name) {
-    var keys = (kind === 'muscle' ? MUSCLES : CHAKRAS).map(function (x) { return x.key; });
+  var aiTried = {};
+  var aiQueue = { muscle: {}, chakra: {} };
+  var aiFlushTimer = null;
+
+  function aiWeightKeys(kind) {
+    return (kind === 'muscle' ? MUSCLES : CHAKRAS).map(function (x) { return x.key; });
+  }
+
+  function parseAiWeights(kind, raw) {
+    var keys = aiWeightKeys(kind);
+    var w = {}, any = false, sum = 0;
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+    keys.forEach(function (k) {
+      var v = Number(raw[k]);
+      if (isFinite(v) && v > 0) { w[k] = v; sum += v; any = true; }
+    });
+    if (!any || sum <= 0) return null;
+    keys.forEach(function (k) { w[k] = (w[k] || 0) / sum; });
+    return w;
+  }
+
+  function looseKey(s) {
+    var k = mapKey(s);
+    try { k = k.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); } catch (e) { /* old browser */ }
+    return k;
+  }
+
+  function aiLookupName(j, name) {
+    if (Object.prototype.hasOwnProperty.call(j, name)) return j[name];
+    var mk = looseKey(name);
+    var keys = Object.keys(j);
+    for (var i = 0; i < keys.length; i++) {
+      if (looseKey(keys[i]) === mk) return j[keys[i]];
+    }
+    return null;
+  }
+
+  function aiAskWeightsMany(kind, names) {
+    var keys = aiWeightKeys(kind);
     var sys = kind === 'muscle'
-      ? 'Sei un preparatore atletico. Indica quanto un esercizio allena ogni gruppo muscolare. Rispondi SOLO con un oggetto JSON valido, senza altro testo, con le chiavi ' + keys.join(', ') + ' e valori numerici da 0 a 1, con somma 1.'
-      : 'Sei un insegnante di yoga. Indica quanto un asana attiva ogni chakra. Rispondi SOLO con un oggetto JSON valido, senza altro testo, con le chiavi ' + keys.join(', ') + ' e valori numerici da 0 a 1, con somma 1.';
-    return aiJsonChat(sys, String(name), state.ai, 20000).then(function (j) {
-      var w = {}, any = false, sum = 0;
-      keys.forEach(function (k) {
-        var v = Number(j[k]);
-        if (isFinite(v) && v > 0) { w[k] = v; sum += v; any = true; }
+      ? 'Sei un preparatore atletico. Ricevi una lista JSON di esercizi. Per ogni esercizio indica quanto influisce su ogni gruppo muscolare. Rispondi SOLO con un oggetto JSON valido, senza altro testo: una chiave per ogni nome esatto della lista e, come valore, un oggetto con le chiavi ' + keys.join(', ') + ' e valori numerici da 0 a 1 con somma 1. Esempio: {"Piegamenti":{"chest":0.4,"back":0.05,"shoulders":0.15,"arms":0.25,"core":0.1,"legs":0.05}}.'
+      : 'Sei un insegnante di yoga. Ricevi una lista JSON di asana. Per ogni asana indica quanto attiva ogni chakra. Rispondi SOLO con un oggetto JSON valido, senza altro testo: una chiave per ogni nome esatto della lista e, come valore, un oggetto con le chiavi ' + keys.join(', ') + ' e valori numerici da 0 a 1 con somma 1. Esempio: {"Cobra (Fronte)":{"root":0.1,"sacral":0.2,"solar":0.2,"heart":0.3,"throat":0.15,"thirdEye":0.025,"crown":0.025}}.';
+    return aiJsonChat(sys, JSON.stringify(names), state.ai, 45000).then(function (j) {
+      var out = {};
+      names.forEach(function (name) {
+        var w = parseAiWeights(kind, aiLookupName(j, name));
+        if (w) out[name] = w;
       });
-      if (!any || sum <= 0) throw new Error('empty');
-      keys.forEach(function (k) { w[k] = (w[k] || 0) / sum; });
-      return w;
+      return out;
+    });
+  }
+
+  function flushAiQueue() {
+    aiFlushTimer = null;
+    ['muscle', 'chakra'].forEach(function (kind) {
+      var q = aiQueue[kind];
+      var keysQ = Object.keys(q);
+      if (!keysQ.length) return;
+      aiQueue[kind] = {};
+      for (var i = 0; i < keysQ.length; i += 20) {
+        (function (chunkNames) {
+          aiAskWeightsMany(kind, chunkNames).then(function (out) {
+            if (!isPlainObject(state.aimap)) state.aimap = { muscle: {}, chakra: {} };
+            if (!isPlainObject(state.aimap[kind])) state.aimap[kind] = {};
+            var changed = false;
+            chunkNames.forEach(function (name) {
+              if (out[name]) {
+                state.aimap[kind][mapKey(name)] = out[name];
+                changed = true;
+              }
+            });
+            if (!changed) return;
+            saveJSON(KEY_AIMAP, state.aimap);
+            updateFocusChips();
+            if (routineScreen && routineScreen.classList.contains('on')) renderRoutineDraft();
+            if (zenScreen && zenScreen.classList.contains('on')) renderZenDraft();
+            renderWorkouts();
+            renderZen();
+          }, function () { /* keep the local estimate */ });
+        })(keysQ.slice(i, i + 20).map(function (k) { return q[k]; }));
+      }
     });
   }
 
@@ -1243,17 +1358,10 @@
     var key = mapKey(name);
     if (!key || !aiConfigured()) return;
     var id = kind + ':' + key;
-    if (aiPending[id] || aiMapGet(kind, name) || localKnown(kind, name)) return;
-    aiPending[id] = true;
-    aiAskWeights(kind, name).then(function (w) {
-      if (!isPlainObject(state.aimap)) state.aimap = { muscle: {}, chakra: {} };
-      if (!isPlainObject(state.aimap[kind])) state.aimap[kind] = {};
-      state.aimap[kind][key] = w;
-      saveJSON(KEY_AIMAP, state.aimap);
-      updateFocusChips();
-      renderWorkouts();
-      renderZen();
-    }, function () { /* keep the local estimate */ });
+    if (aiTried[id] || aiMapGet(kind, name)) return;
+    aiTried[id] = true;
+    aiQueue[kind][key] = String(name);
+    if (!aiFlushTimer) aiFlushTimer = setTimeout(flushAiQueue, 80);
   }
 
   function updateFocusChips() {
@@ -1306,55 +1414,40 @@
     return el;
   }
 
-  function drawRadar(svg, axes, values, opts) {
-    if (!svg) return;
-    while (svg.firstChild) svg.removeChild(svg.firstChild);
-    var W = 320, H = 260, cx = 160, cy = 130, R = 86, n = axes.length;
-    var max = 0;
-    values.forEach(function (v) { if (v > max) max = v; });
-    var gid = 'rg-' + opts.id;
-    var defs = svgEl('defs');
-    var lg = svgEl('linearGradient', { id: gid, x1: '0', y1: '0', x2: '1', y2: '1' });
-    lg.appendChild(svgEl('stop', { offset: '0', 'stop-color': opts.c1, 'stop-opacity': '.45' }));
-    lg.appendChild(svgEl('stop', { offset: '1', 'stop-color': opts.c2, 'stop-opacity': '.18' }));
-    defs.appendChild(lg);
-    svg.appendChild(defs);
-
-    // grid rings (lighter)
-    for (var ring = 4; ring >= 1; ring--) {
-      var rr = R * ring / 4, pts = [];
-      for (var i = 0; i < n; i++) {
-        var a = -Math.PI / 2 + i * 2 * Math.PI / n;
-        pts.push((cx + rr * Math.cos(a)).toFixed(1) + ',' + (cy + rr * Math.sin(a)).toFixed(1));
-      }
-      svg.appendChild(svgEl('polygon', { points: pts.join(' '), fill: ring === 4 ? 'rgba(255,255,255,.012)' : 'none', stroke: ring === 4 ? '#262d36' : '#1e242c', 'stroke-width': ring === 4 ? '1.2' : '0.8' }));
-    }
-    // axes (very light)
-    for (i = 0; i < n; i++) {
-      a = -Math.PI / 2 + i * 2 * Math.PI / n;
-      svg.appendChild(svgEl('line', { x1: cx, y1: cy, x2: (cx + R * Math.cos(a)).toFixed(1), y2: (cy + R * Math.sin(a)).toFixed(1), stroke: '#1e242c', 'stroke-width': '0.8' }));
-      var lx = cx + (R + 22) * Math.cos(a), ly = cy + (R + 22) * Math.sin(a);
-      var cos = Math.cos(a);
-      var anchor = Math.abs(cos) < 0.22 ? 'middle' : (cos > 0 ? 'start' : 'end');
-      var t = svgEl('text', { x: lx.toFixed(1), y: (ly + 3.5).toFixed(1), 'text-anchor': anchor, fill: max > 0 && values[i] / max > 0.5 ? axes[i].color : '#7a8490', 'font-size': '10.5', 'font-weight': '700' });
-      t.textContent = axes[i].label;
-      svg.appendChild(t);
-    }
-    if (max > 0) {
-      var poly = [];
-      for (i = 0; i < n; i++) {
-        var f = values[i] / max;
-        if (values[i] > 0) f = Math.max(0.05, f);
-        var ang = -Math.PI / 2 + i * 2 * Math.PI / n;
-        var r = R * f;
-        poly.push((cx + r * Math.cos(ang)).toFixed(1) + ',' + (cy + r * Math.sin(ang)).toFixed(1));
-      }
-      svg.appendChild(svgEl('polygon', { points: poly.join(' '), fill: 'url(#' + gid + ')', stroke: opts.c1, 'stroke-width': '2', 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
+  function renderDistribution(box, axes, values, opts) {
+    if (!box) return;
+    opts = opts || {};
+    var sum = 0;
+    values.forEach(function (v) { var n = Number(v) || 0; if (n > 0) sum += n; });
+    var order = axes.map(function (_, i) { return i; });
+    order.sort(function (a, b) { return (Number(values[b]) || 0) - (Number(values[a]) || 0); });
+    var html = '';
+    if (sum > 0) {
+      html += '<div class="dist-bar">';
+      order.forEach(function (i) {
+        var v = Number(values[i]) || 0;
+        if (v <= 0) return;
+        html += '<span class="dist-seg" style="flex-grow:' + (v / sum * 100).toFixed(2) + ';background:' + axes[i].color + '"></span>';
+      });
+      html += '</div>';
     } else {
-      var hint = svgEl('text', { x: cx, y: cy + 4, 'text-anchor': 'middle', fill: '#6f7883', 'font-size': '11.5' });
-      hint.textContent = opts.empty || 'Nessun dato';
-      svg.appendChild(hint);
+      html += '<div class="dist-bar"><span class="dist-seg empty"></span></div>';
     }
+    if (sum <= 0 && opts.empty) html += '<div class="dist-empty">' + esc(opts.empty) + '</div>';
+    html += '<div class="dist-list">';
+    order.forEach(function (i) {
+      var v = Number(values[i]) || 0;
+      var pct = sum > 0 ? Math.round(v / sum * 100) : 0;
+      var w = sum > 0 ? (v / sum * 100).toFixed(1) : '0';
+      html += '<div class="dist-row' + (pct ? '' : ' off') + '">' +
+        '<span class="dist-dot" style="background:' + axes[i].color + '"></span>' +
+        '<span class="dist-name">' + esc(axes[i].label) + '</span>' +
+        '<span class="dist-track"><i style="width:' + w + '%;background:' + axes[i].color + '"></i></span>' +
+        '<span class="dist-pct" style="color:' + axes[i].color + '">' + pct + '%</span>' +
+        '</div>';
+    });
+    html += '</div>';
+    box.innerHTML = html;
   }
 
   function drawStock(svg, points, opts) {
@@ -1439,6 +1532,13 @@
     return String(sec);
   }
 
+  function fmtTotalSec(sec) {
+    sec = Math.max(0, Math.round(Number(sec) || 0));
+    if (sec < 60) return sec + ' s';
+    var m = Math.floor(sec / 60), s = sec % 60;
+    return m + ' min' + (s ? ' ' + s + ' s' : '');
+  }
+
   /* ---------------- Sport: routines and sessions ---------------- */
 
   function normEx(ex) {
@@ -1462,12 +1562,124 @@
     };
   }
 
+  function normAsana(a) {
+    var sec;
+    if (a && a.sec !== undefined && a.sec !== null && isFinite(Number(a.sec))) sec = Number(a.sec);
+    else sec = (Number(a && a.minutes) || 2) * 60;
+    return {
+      id: (a && a.id) || ('a' + Math.random().toString(36).slice(2, 8)),
+      name: String((a && a.name) || 'Asana'),
+      sec: Math.max(1, Math.min(7200, Math.round(sec)))
+    };
+  }
+
+  function asanaSec(a) {
+    if (a && a.sec !== undefined && a.sec !== null && isFinite(Number(a.sec))) return Math.max(0, Number(a.sec));
+    return Math.max(0, (Number(a && a.minutes) || 0) * 60);
+  }
+
+  function sessionSec(s) {
+    if (s && s.seconds !== undefined && s.seconds !== null && isFinite(Number(s.seconds))) return Math.max(0, Number(s.seconds));
+    return Math.max(0, (Number(s && s.minutes) || 0) * 60);
+  }
+
   state.workouts.forEach(function (r) { r.exercises = (r.exercises || []).map(normEx); });
   state.zen.forEach(function (r) {
-    r.asanas = (r.asanas || []).map(function (a) {
-      return { id: a.id || ('a' + Math.random().toString(36).slice(2, 8)), name: String(a.name || 'Asana'), minutes: Math.max(0.5, Number(a.minutes) || 2) };
-    });
+    r.asanas = (r.asanas || []).map(normAsana);
   });
+
+  /* Preloaded routines (added once, then the user can keep or delete them). */
+  function presetSets(count, reps, sec) {
+    var sets = [];
+    for (var i = 0; i < count; i++) sets.push({ kg: 0, reps: reps || 0, sec: sec || 0 });
+    return sets;
+  }
+
+  var PRESET_SPORT_ROUTINES = [
+    { id: 'preset-sport-1', name: 'Routine 1', exercises: [
+      { id: 'ps1e1', name: 'Piegamenti', rest: 0, note: '', sets: presetSets(3, 10, 0) },
+      { id: 'ps1e2', name: 'Knee raise appesi alla barra', rest: 0, note: '', sets: presetSets(3, 10, 0) },
+      { id: 'ps1e3', name: 'Wall sit', rest: 0, note: '', sets: presetSets(3, 0, 30) }
+    ] },
+    { id: 'preset-sport-2', name: 'Routine 2', exercises: [
+      { id: 'ps2e1', name: 'Trazione', rest: 0, note: '', sets: presetSets(3, 8, 0) },
+      { id: 'ps2e2', name: 'Plank', rest: 0, note: '', sets: presetSets(3, 0, 30) },
+      { id: 'ps2e3', name: 'Squat', rest: 0, note: '', sets: presetSets(3, 12, 0) }
+    ] },
+    { id: 'preset-sport-3', name: 'Routine 3', exercises: [
+      { id: 'ps3e1', name: 'Piegamenti declinanti', rest: 0, note: '', sets: presetSets(3, 10, 0) },
+      { id: 'ps3e2', name: 'Hollow rock', rest: 0, note: '', sets: presetSets(3, 15, 0) },
+      { id: 'ps3e3', name: 'Wall sit', rest: 0, note: '', sets: presetSets(3, 0, 30) }
+    ] },
+    { id: 'preset-sport-4', name: 'Routine 4', exercises: [
+      { id: 'ps4e1', name: 'Trazione presa supina', rest: 0, note: '', sets: presetSets(3, 8, 0) },
+      { id: 'ps4e2', name: 'Plank laterale', rest: 0, note: '', sets: presetSets(3, 0, 30) },
+      { id: 'ps4e3', name: 'Affondo', rest: 0, note: '', sets: presetSets(3, 10, 0) }
+    ] }
+  ];
+
+  var PRESET_ZEN_ASANAS = [
+    ['Ghirlanda (Fronte)', 30],
+    ['Montagna (Fronte)', 30],
+    ['Farfalla (Fronte)', 30],
+    ['Albero (Destra)', 30],
+    ['Albero (Sinistra)', 30],
+    ['Guerriero II (Destra)', 30],
+    ['Guerriero II (Sinistra)', 30],
+    ['Mezza torsione del signore dei pesci (Destra)', 30],
+    ['Mezza torsione del signore dei pesci (Sinistra)', 30],
+    ['Mezza barca (Fronte)', 30],
+    ['Cobra (Fronte)', 30],
+    ['Testa di mucca (Destra)', 30],
+    ['Testa di mucca (Sinistra)', 30],
+    ['Ponte (Fronte)', 30],
+    ['Cane a testa in giù (Fronte)', 30],
+    ['Pesce (Fronte)', 30],
+    ['Gambe al muro (Fronte)', 30],
+    ['Posizione del bambino (Fronte)', 30],
+    ['Coniglio (Fronte)', 30],
+    ['Mezzo loto (Destra)', 60],
+    ['Mezzo loto (Sinistra)', 60],
+    ['Posizione del cadavere (Fronte)', 120]
+  ];
+  var PRESET_ZEN_ROUTINE = {
+    id: 'preset-zen-1', name: 'Routine 1',
+    asanas: PRESET_ZEN_ASANAS.map(function (p, i) {
+      return { id: 'pz1a' + (i + 1), name: p[0], sec: p[1] };
+    })
+  };
+
+  function ensurePresets() {
+    var changedW = false, changedZ = false, changedMark = false;
+    if (!isPlainObject(state.presets)) state.presets = {};
+    function hasRoutine(list, id) {
+      return list.some(function (r) { return r.id === id; });
+    }
+    for (var i = PRESET_SPORT_ROUTINES.length - 1; i >= 0; i--) {
+      var markW = 'sport-' + (i + 1);
+      if (state.presets[markW]) continue;
+      var sw = PRESET_SPORT_ROUTINES[i];
+      if (!hasRoutine(state.workouts, sw.id, sw.name)) {
+        state.workouts.unshift(JSON.parse(JSON.stringify(sw)));
+        changedW = true;
+      }
+      state.presets[markW] = true;
+      changedMark = true;
+    }
+    if (!state.presets['zen-1']) {
+      if (!hasRoutine(state.zen, PRESET_ZEN_ROUTINE.id, PRESET_ZEN_ROUTINE.name)) {
+        state.zen.unshift(JSON.parse(JSON.stringify(PRESET_ZEN_ROUTINE)));
+        changedZ = true;
+      }
+      state.presets['zen-1'] = true;
+      changedMark = true;
+    }
+    if (changedW) saveJSON(KEY_WORKOUTS, state.workouts);
+    if (changedZ) saveJSON(KEY_ZEN, state.zen);
+    if (changedMark) saveJSON(KEY_PRESETS, state.presets);
+  }
+
+  ensurePresets();
 
   function muscleTotals() {
     var tot = {};
@@ -1493,7 +1705,7 @@
       (s.asanas || []).forEach(function (a) {
         var w = weightsFor('chakra', a.name);
         queueAiMap('chakra', a.name);
-        var mins = Number(a.minutes) || 0;
+        var mins = asanaSec(a) / 60;
         CHAKRAS.forEach(function (c) { tot[c.key] += mins * (w[c.key] || 0); });
       });
     });
@@ -1514,14 +1726,7 @@
     var tot = muscleTotals();
     var arr = MUSCLES.map(function (m) { return tot[m.key]; });
     var sum = arr.reduce(function (a, b) { return a + b; }, 0);
-    drawRadar($('#muscleRadar'), MUSCLES, arr, { id: 'muscle', c1: '#5aa9ff', c2: '#a78bfa', empty: 'Registra un allenamento per vedere i muscoli' });
-    var legend = $('#muscleLegend');
-    if (legend) {
-      legend.innerHTML = MUSCLES.map(function (m, i) {
-        var pct = sum > 0 ? Math.round(arr[i] / sum * 100) : 0;
-        return '<span class="leg-item' + (pct ? '' : ' off') + '"><i style="background:' + m.color + '"></i>' + m.label + ' <b>' + pct + '%</b></span>';
-      }).join('');
-    }
+    renderDistribution($('#muscleChart'), MUSCLES, arr, { empty: 'Registra un allenamento per vedere i muscoli' });
     var totalReps = 0, totalSets = 0, totalMin = 0;
     state.sessions.forEach(function (s) {
       totalReps += Number(s.reps) || 0;
@@ -1551,6 +1756,7 @@
     else parts.push(sets.length + ' set' + (sets.length === 1 ? '' : 's'));
     if (sets.some(function (s) { return s.kg > 0; })) parts.push(u('kg', ' kg', 'kg'));
     if (sets.some(function (s) { return s.sec > 0; })) parts.push(u('sec', ' s', 'time'));
+    if (Number(ex.rest) > 0) parts.push('Riposo ' + Math.round(Number(ex.rest)) + ' s');
     return parts.join(' · ');
   }
 
@@ -1768,13 +1974,13 @@
           '</div>';
       }).join('');
       var info = [];
-      if (ex.rest) info.push('Rest ' + fmtSecShort(ex.rest));
+      if (ex.rest) info.push('Riposo ' + ex.rest + ' s');
       if (ex.note) info.push(ex.note);
       return '<div class="sess-ex" data-ex="' + ei + '">' +
         '<div class="sess-ex-head"><div class="sess-ex-name">' + esc(ex.name) + '</div>' +
         '<button class="ex-all">All ✓</button></div>' +
         (info.length ? '<div class="sess-ex-meta">' + esc(info.join(' · ')) + '</div>' : '') +
-        '<div class="set-head"><span>Set</span><span>Prev</span><span>Kg</span><span>Reps</span><span>Time</span><span></span></div>' +
+        '<div class="set-head"><span>Set</span><span>Prev</span><span>Kg</span><span>Reps</span><span>Durata (s)</span><span></span></div>' +
         rows +
         '<button class="add-set" data-ex="' + ei + '">+ Add set</button>' +
         '</div>';
@@ -1840,23 +2046,16 @@
     var tot = chakraTotals();
     var arr = CHAKRAS.map(function (c) { return tot[c.key]; });
     var sum = arr.reduce(function (a, b) { return a + b; }, 0);
-    drawRadar($('#zenRadar'), CHAKRAS, arr, { id: 'chakra', c1: '#c084fc', c2: '#ff7ac8', empty: 'Fai yoga per equilibrare i chakra' });
-    var legend = $('#chakraLegend');
-    if (legend) {
-      legend.innerHTML = CHAKRAS.map(function (c, i) {
-        var pct = sum > 0 ? Math.round(arr[i] / sum * 100) : 0;
-        return '<span class="leg-item' + (pct ? '' : ' off') + '"><i style="background:' + c.color + '"></i>' + c.label + ' <b>' + pct + '%</b></span>';
-      }).join('');
-    }
-    var totalMin = 0;
-    state.zenSessions.forEach(function (s) { totalMin += Number(s.minutes) || 0; });
+    renderDistribution($('#chakraChart'), CHAKRAS, arr, { empty: 'Fai yoga per equilibrare i chakra' });
+    var totalSec = 0;
+    state.zenSessions.forEach(function (s) { totalSec += sessionSec(s); });
     var nS = state.zenSessions.length;
     $('#chakraSub').textContent = nS ? nS + ' sessione' + (nS === 1 ? '' : 'i') + ' confermat' + (nS === 1 ? 'a' : 'e') : 'Nessuna sessione yoga confermata';
-    $('#zenTimeTotal').textContent = Math.round(totalMin) + ' min';
+    $('#zenTimeTotal').textContent = fmtTotalSec(totalSec);
     $('#zenTimeSub').textContent = nS + ' sessione' + (nS === 1 ? '' : 'i') + ' confermat' + (nS === 1 ? 'a' : 'e');
     var sorted = state.zenSessions.slice().sort(function (a, b) { return a.ts - b.ts; });
     var cum = 0;
-    var series = sorted.map(function (s) { cum += Number(s.minutes) || 0; return { label: shortDate(s.ts), v: cum }; });
+    var series = sorted.map(function (s) { cum += sessionSec(s) / 60; return { label: shortDate(s.ts), v: cum }; });
     drawStock($('#zenChart'), series, { id: 'zen', c1: '#c084fc', c2: '#ffffff', empty: 'Termina una sessione yoga per iniziare la linea', fmt: function (v) { return Math.round(v) + ' min'; } });
   }
 
@@ -1869,13 +2068,13 @@
     }
     box.innerHTML = state.zen.map(function (r) {
       var rows = (r.asanas || []).map(function (a) {
-        return '<div class="ex-row"><span>' + esc(a.name) + '</span><b>' + esc(a.minutes) + ' min</b></div>';
+        return '<div class="ex-row"><span>' + esc(a.name) + '</span><b>' + esc(asanaSec(a)) + ' s</b></div>';
       }).join('');
-      var n = (r.asanas || []).length, mins = 0;
-      (r.asanas || []).forEach(function (a) { mins += Number(a.minutes) || 0; });
+      var n = (r.asanas || []).length, secs = 0;
+      (r.asanas || []).forEach(function (a) { secs += asanaSec(a); });
       return '<div class="routine zen" data-id="' + esc(r.id) + '">' +
         '<div class="routine-head"><div class="routine-info"><div class="routine-name">' + esc(r.name) + '</div>' +
-        '<div class="routine-count">' + n + ' asana' + (n === 1 ? '' : 's') + ' · ' + Math.round(mins) + ' min</div></div>' +
+        '<div class="routine-count">' + n + ' asana' + (n === 1 ? '' : 's') + ' · ' + fmtTotalSec(secs) + '</div></div>' +
         '<div class="routine-actions"><button class="routine-go">Start</button><button class="routine-skip">Salta</button><button class="routine-del">Delete</button></div></div>' +
         '<div class="ex-list">' + rows + '</div></div>';
     }).join('');
@@ -1897,7 +2096,7 @@
       return '<div class="ex-item" data-id="' + esc(a.id) + '">' +
         '<div class="ex-main"><div class="ex-title">' + esc(a.name) + '</div>' +
         '<div class="chip-row inline">' + chipsHtml('chakra', a.name) + '</div>' +
-        '<div class="ex-meta">' + esc(a.minutes) + ' min</div></div>' +
+        '<div class="ex-meta">' + esc(asanaSec(a)) + ' s</div></div>' +
         '<button class="ex-remove" aria-label="Remove"><svg class="ic"><use href="#i-close"/></svg></button></div>';
     }).join('');
   }
@@ -1906,7 +2105,7 @@
     zenDraft = [];
     $('#zName').value = '';
     $('#asanaName').value = '';
-    $('#asanaMin').value = '2';
+    $('#asanaSec').value = '30';
     $('#asanaFocus').textContent = 'Auto';
     if ($('#asanaChips')) $('#asanaChips').innerHTML = '';
     $('#asanaErr').hidden = true;
@@ -1929,13 +2128,13 @@
     errEl.hidden = true;
     var name = $('#asanaName').value.trim();
          if (!name) { errEl.textContent = 'Scrivi il nome dell\'asana.'; errEl.hidden = false; return; }
-    var minutes = num($('#asanaMin').value);
-         if (!(minutes >= 0.5 && minutes <= 120)) { errEl.textContent = 'La tenuta deve essere tra 0.5 e 120 minuti.'; errEl.hidden = false; return; }
-    minutes = Math.round(minutes * 2) / 2;
+    var sec = num($('#asanaSec').value);
+         if (!(sec >= 5 && sec <= 7200)) { errEl.textContent = 'La durata deve essere tra 5 e 7200 secondi.'; errEl.hidden = false; return; }
+    sec = Math.round(sec);
     queueAiMap('chakra', name);
-    zenDraft.push({ id: 'a' + Date.now() + Math.floor(Math.random() * 1000), name: shorten(name, 40), minutes: minutes });
+    zenDraft.push({ id: 'a' + Date.now() + Math.floor(Math.random() * 1000), name: shorten(name, 60), sec: sec });
     $('#asanaName').value = '';
-    $('#asanaMin').value = '2';
+    $('#asanaSec').value = '30';
     $('#asanaFocus').textContent = 'Auto';
     $('#asanaName').focus();
     renderZenDraft();
@@ -1961,7 +2160,7 @@
   function startZen(r) {
     zActive = {
       routineId: r.id, name: r.name, ts: Date.now(),
-      asanas: (r.asanas || []).map(function (a) { return { name: a.name, minutes: Number(a.minutes) || 2, done: false }; })
+      asanas: (r.asanas || []).map(function (a) { return { name: a.name, sec: asanaSec(a) || 30, done: false }; })
     };
     $('#zSessName').textContent = r.name;
     $('#zSessErr').hidden = true;
@@ -1987,7 +2186,7 @@
         '<span class="set-n">' + (ai + 1) + '</span>' +
         '<div class="zen-main"><div class="zen-name">' + esc(a.name) + '</div>' +
         '<div class="zen-focus">' + esc(label) + '</div></div>' +
-        '<input class="z-min" type="number" inputmode="decimal" min="0.5" step="0.5" value="' + a.minutes + '">' +
+        '<span class="zen-sec-box"><input class="z-sec" type="number" inputmode="numeric" min="5" max="7200" step="5" value="' + a.sec + '" aria-label="Durata in secondi"><span>s</span></span>' +
         '<button class="set-check' + (a.done ? ' on' : '') + '" aria-label="Confirm asana"><svg class="ic"><use href="#i-check"/></svg></button>' +
         '</div>';
     }).join('');
@@ -1996,9 +2195,9 @@
 
   function updateZClock() {
     if (!zActive) return;
-    var mins = 0;
-    zActive.asanas.forEach(function (a) { if (a.done) mins += Number(a.minutes) || 0; });
-    $('#zSessTimer').textContent = Math.round(mins) + ' min';
+    var secs = 0;
+    zActive.asanas.forEach(function (a) { if (a.done) secs += Number(a.sec) || 0; });
+    $('#zSessTimer').textContent = fmtTotalSec(secs);
   }
 
   function finishZen() {
@@ -2007,14 +2206,14 @@
     errEl.hidden = true;
     var done = zActive.asanas.filter(function (a) { return a.done; });
     if (!done.length) {        errEl.textContent = 'Conferma almeno un asana con ✓ prima di terminare.'; errEl.hidden = false; return; }
-    var total = 0;
-    done.forEach(function (a) { total += Number(a.minutes) || 0; });
+    var totalSec = 0;
+    done.forEach(function (a) { totalSec += Number(a.sec) || 0; });
     var now = Date.now();
     var full = done.length >= (zActive.asanas || []).length && (zActive.asanas || []).length > 0;
     state.zenSessions.push({
       id: 'zs' + now, ts: now, routineId: zActive.routineId, name: zActive.name,
-      asanas: done.map(function (a) { return { name: a.name, minutes: Number(a.minutes) || 0 }; }),
-      minutes: total, count: done.length, full: full
+      asanas: done.map(function (a) { return { name: a.name, sec: Number(a.sec) || 0 }; }),
+      seconds: totalSec, minutes: totalSec / 60, count: done.length, full: full
     });
     saveJSON(KEY_ZEN_SESSIONS, state.zenSessions);
     done.forEach(function (a) { queueAiMap('chakra', a.name); });
@@ -2162,7 +2361,7 @@
       var box = $('#zenCatalog');
       if (!box) return;
       box.innerHTML = ZEN_CATALOG.map(function (c) {
-        return '<button type="button" class="cat-item zen" data-name="' + esc(c.name) + '">' +
+        return '<button type="button" class="cat-item zen" data-name="' + esc(c.name) + '" data-sec="' + esc(c.sec || 30) + '">' +
           '<span class="cat-img">' + c.img + '</span>' +
           '<span class="cat-name">' + esc(c.name) + '</span>' +
           '<span class="cat-chips">' + chipsHtml('chakra', c.name) + '</span>' +
@@ -2176,10 +2375,11 @@
       if (!btn) return;
       var name = btn.getAttribute('data-name');
       $('#asanaName').value = name;
+      $('#asanaSec').value = btn.getAttribute('data-sec') || '30';
       queueAiMap('chakra', name);
       $('#asanaFocus').textContent = focusLabel('chakra', name);
       updateChips('chakra');
-      $('#asanaMin').focus();
+      $('#asanaSec').focus();
     });
 
     $('#zAsanas').addEventListener('click', function (ev) {
@@ -2216,8 +2416,8 @@
       if (!row) return;
       var a = zActive.asanas[Number(row.getAttribute('data-asana'))];
       if (!a) return;
-      if (ev.target.classList.contains('z-min')) {
-        a.minutes = Math.max(0.5, num(ev.target.value) || 0.5);
+      if (ev.target.classList.contains('z-sec')) {
+        a.sec = Math.max(5, Math.round(num(ev.target.value)) || 5);
         updateZClock();
       }
     });

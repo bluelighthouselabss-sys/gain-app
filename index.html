@@ -140,10 +140,7 @@
         </div>
         <span class="ai-chip"><svg class="ic"><use href="#i-sparkle"/></svg>AI</span>
       </div>
-      <div class="radar-wrap">
-        <svg id="muscleRadar" class="radar" viewBox="0 0 320 260" role="img" aria-label="Distribuzione muscolare"></svg>
-      </div>
-      <div class="legend" id="muscleLegend"></div>
+      <div class="dist-chart" id="muscleChart" role="img" aria-label="Distribuzione muscolare"></div>
     </section>
 
     <section class="chart-card card">
@@ -179,15 +176,12 @@
     <section class="chart-card card zen-card">
       <div class="chart-head">
         <div>
-          <div class="chart-title">Equilibrio chakra</div>
+          <div class="chart-title">Distribuzione dei chakra</div>
           <div class="chart-sub" id="chakraSub">Nessuna sessione yoga confermata</div>
         </div>
         <span class="ai-chip zen"><svg class="ic"><use href="#i-sparkle"/></svg>AI</span>
       </div>
-      <div class="radar-wrap">
-        <svg id="zenRadar" class="radar" viewBox="0 0 320 260" role="img" aria-label="Equilibrio chakra"></svg>
-      </div>
-      <div class="legend" id="chakraLegend"></div>
+      <div class="dist-chart" id="chakraChart" role="img" aria-label="Distribuzione dei chakra"></div>
     </section>
 
     <section class="chart-card card zen-card">
@@ -374,7 +368,7 @@
         <input id="exSets" type="number" inputmode="numeric" min="1" max="20" step="1" value="3">
       </div>
       <div class="field">
-        <label for="exRest">Riposo (sec)</label>
+        <label for="exRest">Riposo tra le serie (secondi)</label>
         <input id="exRest" type="number" inputmode="numeric" min="0" max="600" step="5" value="90">
       </div>
       <div class="field">
@@ -383,7 +377,7 @@
       </div>
     </div>
 
-    <div class="set-edit-head"><span>Set</span><span>Kg</span><span>Rip</span><span>Tempo (s)</span></div>
+    <div class="set-edit-head"><span>Set</span><span>Kg</span><span>Rip</span><span>Durata (s)</span></div>
     <div id="exSetsWrap"></div>
 
     <p class="form-error" id="exErr" hidden></p>
@@ -437,8 +431,8 @@
         <input id="asanaName" type="text" placeholder="Posizione dell'albero" autocomplete="off" spellcheck="false">
       </div>
       <div class="field">
-        <label for="asanaMin">Tenuta (min)</label>
-        <input id="asanaMin" type="number" inputmode="decimal" min="0.5" max="120" step="0.5" value="2">
+        <label for="asanaSec">Durata asana (secondi)</label>
+        <input id="asanaSec" type="number" inputmode="numeric" min="5" max="7200" step="5" value="30">
       </div>
       <div class="field">
         <label for="asanaFocus">Chakra principale</label>
@@ -468,7 +462,7 @@
     </header>
     <div class="sess-bar zen">
       <span class="sess-dot"></span>
-      <span class="sess-clock" id="zSessTimer">0 min</span>
+      <span class="sess-clock" id="zSessTimer">0 s</span>
       <span class="sess-hint">Tocca ✓ sulle asana completate</span>
     </div>
     <div id="zSessList"></div>
