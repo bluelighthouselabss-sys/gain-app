@@ -862,6 +862,44 @@
     return raw || 'errore di rete';
   }
 
+  var aiActive = 0;
+  var aiWaiting = [];
+
+  function aiLimited(task) {
+    return new Promise(function (resolve, reject) {
+      aiWaiting.push({ task: task, resolve: resolve, reject: reject });
+      aiPump();
+    });
+  }
+
+  function aiPump() {
+    while (aiActive < 2 && aiWaiting.length) {
+      var job = aiWaiting.shift();
+      aiActive++;
+      Promise.resolve().then(job.task).then(job.resolve, job.reject).then(function () {
+        aiActive--;
+        aiPump();
+      });
+    }
+  }
+
+  function aiHttpError(res) {
+    return res.text().then(function (t) {
+      var msg = t;
+      try {
+        var j = JSON.parse(t);
+        if (j && j.error && j.error.message) msg = j.error.message;
+        else if (j && j.message) msg = j.message;
+      } catch (e) { /* plain text error */ }
+      var m = String(msg).replace(/\s+/g, ' ').slice(0, 180);
+      if (res.status === 429) {
+        var ra = res.headers.get('Retry-After');
+        m += ' (limite del servizio' + (ra ? ', riprova tra ' + ra + ' s' : '') + ')';
+      }
+      throw new Error('HTTP ' + res.status + ' ' + m);
+    });
+  }
+
   function extractJson(text) {
     var s = String(text || '').trim();
     s = s.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '').trim();
@@ -884,39 +922,32 @@
 
   function aiAnalyze(text, cfgOpt) {
     var cfg = cfgOpt || state.ai;
-    var ctrl = new AbortController();
-    var timer = setTimeout(function () { ctrl.abort(); }, 60000);
     var system = 'Sei un nutrizionista. Stima calorie e macronutrienti del pasto descritto dall\'utente. Se le quantita non sono indicate, usa porzioni tipiche. Rispondi SOLO con un oggetto JSON valido, senza altro testo, con questa forma: {"nome": "nome breve del pasto", "calorie": numero, "proteine_g": numero, "carboidrati_g": numero, "grassi_g": numero, "voci": [{"nome": "alimento", "grammi": numero, "calorie": numero}]}';
     var headers = { 'Content-Type': 'application/json' };
     if (cfg.key) headers['Authorization'] = 'Bearer ' + cfg.key;
-    return fetch(aiChatUrl(cfg.base), {
-      method: 'POST',
-      headers: headers,
-      signal: ctrl.signal,
-      body: JSON.stringify({
-        model: cfg.model,
-        temperature: 0.2,
-        messages: [
-          { role: 'system', content: system },
-          { role: 'user', content: text }
-        ]
-      })
-    }).then(function (res) {
-      clearTimeout(timer);
-      if (!res.ok) {
-        return res.text().then(function (t) {
-          var msg = t;
-          try {
-            var j = JSON.parse(t);
-            if (j && j.error && j.error.message) msg = j.error.message;
-          } catch (e) { /* plain text error */ }
-          throw new Error('HTTP ' + res.status + ' ' + String(msg).replace(/\s+/g, ' ').slice(0, 140));
-        });
-      }
-      return res.json();
-    }, function (err) {
-      clearTimeout(timer);
-      throw new Error(aiNetError(err, cfg));
+    return aiLimited(function () {
+      var ctrl = new AbortController();
+      var timer = setTimeout(function () { ctrl.abort(); }, 60000);
+      return fetch(aiChatUrl(cfg.base), {
+        method: 'POST',
+        headers: headers,
+        signal: ctrl.signal,
+        body: JSON.stringify({
+          model: cfg.model,
+          temperature: 0.2,
+          messages: [
+            { role: 'system', content: system },
+            { role: 'user', content: text }
+          ]
+        })
+      }).then(function (res) {
+        clearTimeout(timer);
+        if (!res.ok) return aiHttpError(res);
+        return res.json();
+      }, function (err) {
+        clearTimeout(timer);
+        throw new Error(aiNetError(err, cfg));
+      });
     }).then(function (data) {
       var content = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
       if (Array.isArray(content)) {
@@ -1251,35 +1282,44 @@
 
   function aiJsonChat(system, user, cfg, ms) {
     var c = cfg || state.ai;
-    var ctrl = new AbortController();
-    var timer = setTimeout(function () { ctrl.abort(); }, ms || 20000);
     var headers = { 'Content-Type': 'application/json' };
     if (c.key) headers['Authorization'] = 'Bearer ' + c.key;
-    return fetch(aiChatUrl(c.base), {
-      method: 'POST',
-      headers: headers,
-      signal: ctrl.signal,
-      body: JSON.stringify({
-        model: c.model,
-        temperature: 0.1,
-        messages: [
-          { role: 'system', content: system },
-          { role: 'user', content: user }
-        ]
-      })
-    }).then(function (res) {
-      clearTimeout(timer);
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      return res.json();
-    }, function (err) {
-      clearTimeout(timer);
-      throw new Error(aiNetError(err, c));
-    }).then(function (data) {
-      var content = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
-      if (Array.isArray(content)) content = content.map(function (x) { return x && x.text ? x.text : ''; }).join('');
-      var j = extractJson(content);
-      if (!j) throw new Error('risposta del modello non valida');
-      return j;
+    var url = aiChatUrl(c.base);
+    var body = JSON.stringify({
+      model: c.model,
+      temperature: 0.1,
+      messages: [
+        { role: 'system', content: system },
+        { role: 'user', content: user }
+      ]
+    });
+    function call(n) {
+      var ctrl = new AbortController();
+      var timer = setTimeout(function () { ctrl.abort(); }, ms || 20000);
+      return fetch(url, { method: 'POST', headers: headers, signal: ctrl.signal, body: body })
+        .then(function (res) {
+          clearTimeout(timer);
+          if (res.status === 429 && n < 2) {
+            var ra = Number(res.headers.get('Retry-After'));
+            var waitSec = isFinite(ra) && ra > 0 ? Math.min(ra, 30) : 6;
+            return new Promise(function (resolve) { setTimeout(resolve, waitSec * 1000); })
+              .then(function () { return call(n + 1); });
+          }
+          if (!res.ok) return aiHttpError(res);
+          return res.json();
+        }, function (err) {
+          clearTimeout(timer);
+          throw new Error(aiNetError(err, c));
+        });
+    }
+    return aiLimited(function () {
+      return call(0).then(function (data) {
+        var content = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+        if (Array.isArray(content)) content = content.map(function (x) { return x && x.text ? x.text : ''; }).join('');
+        var j = extractJson(content);
+        if (!j) throw new Error('risposta del modello non valida');
+        return j;
+      });
     });
   }
 
@@ -1342,7 +1382,7 @@
       var keysQ = Object.keys(q);
       if (!keysQ.length) return;
       aiQueue[kind] = {};
-      for (var i = 0; i < keysQ.length; i += 20) {
+      for (var i = 0; i < keysQ.length; i += 30) {
         (function (chunkNames) {
           aiAskWeightsMany(kind, chunkNames).then(function (out) {
             if (!isPlainObject(state.aimap)) state.aimap = { muscle: {}, chakra: {} };
@@ -1362,7 +1402,7 @@
             renderWorkouts();
             renderZen();
           }, function () { /* keep the local estimate */ });
-        })(keysQ.slice(i, i + 20).map(function (k) { return q[k]; }));
+        })(keysQ.slice(i, i + 30).map(function (k) { return q[k]; }));
       }
     });
   }
@@ -1716,7 +1756,6 @@
     state.sessions.forEach(function (s) {
       (s.exercises || []).forEach(function (ex) {
         var w = weightsFor('muscle', ex.name);
-        queueAiMap('muscle', ex.name);
         (ex.sets || []).forEach(function (st) {
           var reps = Number(st.reps) || 0, kg = Number(st.kg) || 0, sec = Number(st.sec) || 0;
           var load = reps > 0 ? reps * (kg > 0 ? kg : 1) : Math.max(1, Math.round(sec / 3));
@@ -1733,7 +1772,6 @@
     state.zenSessions.forEach(function (s) {
       (s.asanas || []).forEach(function (a) {
         var w = weightsFor('chakra', a.name);
-        queueAiMap('chakra', a.name);
         var mins = asanaSec(a) / 60;
         CHAKRAS.forEach(function (c) { tot[c.key] += mins * (w[c.key] || 0); });
       });
@@ -1746,9 +1784,6 @@
     renderSportDaySessions();
     renderSportCharts();
     renderRoutineList();
-    state.workouts.forEach(function (r) {
-      (r.exercises || []).forEach(function (ex) { queueAiMap('muscle', ex.name); });
-    });
   }
 
   function renderSportCharts() {
@@ -1922,7 +1957,6 @@
          if (neg) { errEl.textContent = 'I valori non possono essere negativi.'; errEl.hidden = false; return; }
     var anyWork = sets.some(function (s) { return s.reps > 0 || s.sec > 0; });
          if (!anyWork) { errEl.textContent = 'Aggiungi reps o tempo (secondi) per almeno una serie.'; errEl.hidden = false; return; }
-    queueAiMap('muscle', name);
     var exObj = {
       id: routineEditExId || ('e' + Date.now() + Math.floor(Math.random() * 1000)),
       name: shorten(name, 40),
@@ -2100,9 +2134,6 @@
     renderZenDaySessions();
     renderZenCharts();
     renderZenList();
-    state.zen.forEach(function (r) {
-      (r.asanas || []).forEach(function (a) { queueAiMap('chakra', a.name); });
-    });
   }
 
   function renderZenCharts() {
@@ -2208,7 +2239,6 @@
     var sec = num($('#asanaSec').value);
          if (!(sec >= 5 && sec <= 7200)) { errEl.textContent = 'La durata deve essere tra 5 e 7200 secondi.'; errEl.hidden = false; return; }
     sec = Math.round(sec);
-    queueAiMap('chakra', name);
     var aObj = { id: zenEditAsanaId || ('a' + Date.now() + Math.floor(Math.random() * 1000)), name: shorten(name, 60), sec: sec };
     if (zenEditAsanaId) {
       var idx = zenDraft.findIndex(function (x) { return x.id === zenEditAsanaId; });
@@ -2328,7 +2358,6 @@
     $('#exSets').addEventListener('input', function () { buildSetRows(num($('#exSets').value) || 1); });
     $('#exName').addEventListener('input', function () {
       var v = $('#exName').value.trim();
-      queueAiMap('muscle', v);
       $('#exFocus').textContent = v ? focusLabel('muscle', v) : 'Auto';
       updateChips('muscle');
     });
@@ -2351,7 +2380,6 @@
       if (!btn) return;
       var name = btn.getAttribute('data-name');
       $('#exName').value = name;
-      queueAiMap('muscle', name);
       $('#exFocus').textContent = focusLabel('muscle', name);
       updateChips('muscle');
       $('#exSets').focus();
@@ -2456,7 +2484,6 @@
     $('#zenSave').addEventListener('click', saveZen);
     $('#asanaName').addEventListener('input', function () {
       var v = $('#asanaName').value.trim();
-      queueAiMap('chakra', v);
       $('#asanaFocus').textContent = v ? focusLabel('chakra', v) : 'Auto';
       updateChips('chakra');
     });
@@ -2480,7 +2507,6 @@
       var name = btn.getAttribute('data-name');
       $('#asanaName').value = name;
       $('#asanaSec').value = btn.getAttribute('data-sec') || '30';
-      queueAiMap('chakra', name);
       $('#asanaFocus').textContent = focusLabel('chakra', name);
       updateChips('chakra');
       $('#asanaSec').focus();
