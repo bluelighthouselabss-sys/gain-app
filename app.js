@@ -423,65 +423,62 @@
     box.innerHTML = html;
   }
 
-  function editSportSessionEx(sid, idx) {
+  function editWorkoutSession(sid) {
     var s = state.sessions.find(function (x) { return x.id === sid; });
-    if (!s || !Array.isArray(s.exercises) || !s.exercises[idx]) return;
-    var ex = s.exercises[idx];
-    var sets = ex.sets || [];
-    var isTime = sets.length && sets.every(function (st) { return !(Number(st.reps) > 0); }) && sets.some(function (st) { return Number(st.sec) > 0; });
-    if (isTime) {
-      var nv = window.prompt('Durata (secondi) per ogni serie di ' + ex.name, sets.length ? (sets[0].sec || 0) : 0);
-      if (nv === null) return;
-      var v = Math.max(0, Math.round(Number(String(nv).replace(',', '.')) || 0));
-      sets.forEach(function (st) { st.sec = v; });
-    } else {
-      var nv2 = window.prompt('Ripetizioni per ogni serie di ' + ex.name, sets.length ? (sets[0].reps || 0) : 0);
-      if (nv2 === null) return;
-      var v2 = Math.max(0, Math.round(Number(String(nv2).replace(',', '.')) || 0));
-      sets.forEach(function (st) { st.reps = v2; });
-      var nvk = window.prompt('Kg per ogni serie di ' + ex.name + ' (lascia vuoto per 0)', sets.length ? (sets[0].kg || '') : '');
-      if (nvk !== null) {
-        var vk = Math.max(0, Number(String(nvk).replace(',', '.')) || 0);
-        sets.forEach(function (st) { st.kg = vk; });
-      }
-    }
-    var setsN = 0, repsN = 0, volN = 0;
-    s.exercises.forEach(function (e) {
-      (e.sets || []).forEach(function (st) { setsN++; repsN += Number(st.reps) || 0; volN += (Number(st.kg) || 0) * (Number(st.reps) || 0); });
-    });
-    s.sets = setsN; s.reps = repsN; s.volume = Math.round(volN);
+    if (!s) return;
     var r = state.workouts.find(function (x) { return x.id === s.routineId; });
-    if (r) {
-      var have = {};
-      s.exercises.forEach(function (ex2) { have[mapKey(ex2.name)] = true; });
-      s.full = (r.exercises || []).length > 0 && (r.exercises || []).every(function (ex3) { return have[mapKey(ex3.name)]; });
+    var exs = [];
+    if (r && Array.isArray(r.exercises) && r.exercises.length) {
+      r.exercises.forEach(function (ex) {
+        var sessEx = (s.exercises || []).find(function (e) { return mapKey(e.name) === mapKey(ex.name); });
+        var sets = [];
+        if (sessEx && Array.isArray(sessEx.sets)) {
+          sets = sessEx.sets.map(function (st) { return { kg: st.kg || 0, reps: st.reps || 0, sec: st.sec || 0, done: true }; });
+        } else if (Array.isArray(ex.sets)) {
+          sets = ex.sets.map(function (st) { return { kg: st.kg || 0, reps: st.reps || 0, sec: st.sec || 0, done: false }; });
+        }
+        if (!sets.length) sets = [{ kg: 0, reps: 0, sec: 0, done: false }];
+        exs.push({ name: ex.name, rest: ex.rest || 0, note: ex.note || '', sets: sets });
+      });
+    } else {
+      (s.exercises || []).forEach(function (ex) {
+        exs.push({ name: ex.name, rest: 0, note: '', sets: (ex.sets || []).map(function (st) { return { kg: st.kg || 0, reps: st.reps || 0, sec: st.sec || 0, done: true }; }) });
+        if (!exs[exs.length - 1].sets.length) exs[exs.length - 1].sets = [{ kg: 0, reps: 0, sec: 0, done: false }];
+      });
     }
-    saveJSON(KEY_SESSIONS, state.sessions);
-    renderAll();
-    renderWorkouts();
+    wActive = { routineId: s.routineId, name: s.name, start: Date.now(), editId: sid, originalTs: s.ts, originalMinutes: s.minutes, exercises: exs };
+    $('#wSessName').textContent = s.name || 'Allenamento';
+    $('#wSessErr').hidden = true;
+    renderWSession();
+    wSessionScreen.classList.add('on');
+    wSessionScreen.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+    if (wClockInt) clearInterval(wClockInt);
+    updateWClock();
+    wClockInt = setInterval(updateWClock, 1000);
   }
 
-  function editZenSessionAsana(sid, idx) {
+  function editZenSession(sid) {
     var s = state.zenSessions.find(function (x) { return x.id === sid; });
-    if (!s || !Array.isArray(s.asanas) || !s.asanas[idx]) return;
-    var a = s.asanas[idx];
-    var nv = window.prompt('Durata (secondi) per ' + a.name, a.sec || 0);
-    if (nv === null) return;
-    var v = Math.max(5, Math.min(7200, Math.round(Number(String(nv).replace(',', '.')) || 0)));
-    if (!v) return;
-    a.sec = v;
-    var sec = 0;
-    s.asanas.forEach(function (x) { sec += Number(x.sec) || 0; });
-    s.seconds = sec; s.minutes = sec / 60; s.count = s.asanas.length;
-    var zr = state.zen.find(function (x) { return x.id === s.routineId; });
-    if (zr) {
-      var have2 = {};
-      s.asanas.forEach(function (x) { have2[mapKey(x.name)] = true; });
-      s.full = (zr.asanas || []).length > 0 && (zr.asanas || []).every(function (x) { return have2[mapKey(x.name)]; });
+    if (!s) return;
+    var r = state.zen.find(function (x) { return x.id === s.routineId; });
+    var asanas = [];
+    if (r && Array.isArray(r.asanas) && r.asanas.length) {
+      r.asanas.forEach(function (a) {
+        var sessA = (s.asanas || []).find(function (x) { return mapKey(x.name) === mapKey(a.name); });
+        asanas.push({ name: a.name, sec: sessA ? (Number(sessA.sec) || asanaSec(a) || 30) : (asanaSec(a) || 30), done: !!sessA });
+      });
+    } else {
+      (s.asanas || []).forEach(function (a) { asanas.push({ name: a.name, sec: Number(a.sec) || 30, done: true }); });
     }
-    saveJSON(KEY_ZEN_SESSIONS, state.zenSessions);
-    renderAll();
-    renderZen();
+    if (!asanas.length) asanas = [{ name: 'Asana', sec: 30, done: false }];
+    zActive = { routineId: s.routineId, name: s.name, ts: s.ts, editId: sid, originalTs: s.ts, asanas: asanas };
+    $('#zSessName').textContent = s.name || 'Yoga';
+    $('#zSessErr').hidden = true;
+    renderZSession();
+    zSessionScreen.classList.add('on');
+    zSessionScreen.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
   }
 
   /* ---------------- Meal text parser ---------------- */
@@ -2205,11 +2202,26 @@
     }
     var now = Date.now();
     var full = plannedSets > 0 && totalSets >= plannedSets;
-    state.sessions.push({
-      id: 'w' + now, ts: now, routineId: wActive.routineId, name: wActive.name,
-      exercises: exercises, sets: totalSets, reps: totalReps, volume: Math.round(totalVol),
-      minutes: Math.max(1, Math.round((now - wActive.start) / 60000)), full: full
-    });
+    if (wActive.editId) {
+      var es = state.sessions.find(function (x) { return x.id === wActive.editId; });
+      if (es) {
+        es.routineId = wActive.routineId;
+        es.name = wActive.name;
+        es.ts = wActive.originalTs || es.ts;
+        es.exercises = exercises;
+        es.sets = totalSets;
+        es.reps = totalReps;
+        es.volume = Math.round(totalVol);
+        es.minutes = (wActive.originalMinutes != null) ? wActive.originalMinutes : Math.max(1, Math.round((now - wActive.start) / 60000));
+        es.full = full;
+      }
+    } else {
+      state.sessions.push({
+        id: 'w' + now, ts: now, routineId: wActive.routineId, name: wActive.name,
+        exercises: exercises, sets: totalSets, reps: totalReps, volume: Math.round(totalVol),
+        minutes: Math.max(1, Math.round((now - wActive.start) / 60000)), full: full
+      });
+    }
     saveJSON(KEY_SESSIONS, state.sessions);
     exercises.forEach(function (ex) { queueAiMap('muscle', ex.name); });
     closeWSession();
@@ -2425,11 +2437,26 @@
     done.forEach(function (a) { totalSec += Number(a.sec) || 0; });
     var now = Date.now();
     var full = done.length >= (zActive.asanas || []).length && (zActive.asanas || []).length > 0;
-    state.zenSessions.push({
-      id: 'zs' + now, ts: now, routineId: zActive.routineId, name: zActive.name,
-      asanas: done.map(function (a) { return { name: a.name, sec: Number(a.sec) || 0 }; }),
-      seconds: totalSec, minutes: totalSec / 60, count: done.length, full: full
-    });
+    var asanaList = done.map(function (a) { return { name: a.name, sec: Number(a.sec) || 0 }; });
+    if (zActive.editId) {
+      var zs = state.zenSessions.find(function (x) { return x.id === zActive.editId; });
+      if (zs) {
+        zs.routineId = zActive.routineId;
+        zs.name = zActive.name;
+        zs.ts = zActive.originalTs || zs.ts;
+        zs.asanas = asanaList;
+        zs.seconds = totalSec;
+        zs.minutes = totalSec / 60;
+        zs.count = done.length;
+        zs.full = full;
+      }
+    } else {
+      state.zenSessions.push({
+        id: 'zs' + now, ts: now, routineId: zActive.routineId, name: zActive.name,
+        asanas: asanaList,
+        seconds: totalSec, minutes: totalSec / 60, count: done.length, full: full
+      });
+    }
     saveJSON(KEY_ZEN_SESSIONS, state.zenSessions);
     done.forEach(function (a) { queueAiMap('chakra', a.name); });
     closeZSession();
@@ -3327,7 +3354,7 @@
     var idx = Number(row.getAttribute('data-idx'));
     var s = state.sessions.find(function (x) { return x.id === sid; });
     if (!s || !Array.isArray(s.exercises) || !s.exercises[idx]) return;
-    if (editBtn) { editSportSessionEx(sid, idx); return; }
+    if (editBtn) { editWorkoutSession(sid); return; }
     var name = s.exercises[idx].name || 'Esercizio';
     var last = s.exercises.length === 1;
     if (!window.confirm('Eliminare «' + name + '» dalla sessione?' + (last ? ' La sessione è vuota e verrà eliminata.' : ''))) return;
@@ -3362,7 +3389,7 @@
     var idx = Number(row.getAttribute('data-idx'));
     var s = state.zenSessions.find(function (x) { return x.id === sid; });
     if (!s || !Array.isArray(s.asanas) || !s.asanas[idx]) return;
-    if (editBtn) { editZenSessionAsana(sid, idx); return; }
+    if (editBtn) { editZenSession(sid); return; }
     var name = s.asanas[idx].name || 'Asana';
     var last = s.asanas.length === 1;
     if (!window.confirm('Eliminare «' + name + '» dalla sessione?' + (last ? ' La sessione è vuota e verrà eliminata.' : ''))) return;
@@ -3490,6 +3517,8 @@
     var query = String(q || '').trim();
     if (!query) return;
     fr.src = 'https://www.youtube.com/embed?listType=search&list=' + encodeURIComponent(query);
+    var link = $('#ytOpen');
+    if (link) link.href = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(query);
   }
   $('#ytFab').addEventListener('click', openYt);
   $('#ytClose').addEventListener('click', closeYt);
