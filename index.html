@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#05060a">
   <title>Gain control</title>
-  <link rel="stylesheet" href="style.css?v=20261228-8">
+  <link rel="stylesheet" href="style.css?v=20261228-9">
 </head>
 <body>
 
@@ -523,7 +523,7 @@
     <div class="yt-frame-wrap">
       <iframe id="ytFrame" src="about:blank" title="YouTube" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
     </div>
-    <p class="log-hint" style="margin-top:10px">Se il video non si vede, aprilo direttamente su YouTube.</p>
+    <p class="log-hint" id="ytMsg" style="margin-top:10px" hidden></p>
     <a id="ytOpen" href="#" target="_blank" rel="noopener" class="ai-btn" style="display:inline-block;text-align:center;margin-top:6px">Apri su YouTube</a>
   </div>
 </section>
@@ -612,7 +612,7 @@
 <input type="file" id="scanInput" accept="image/*" capture="environment" hidden>
 
 <script src="scenes.js"></script>
-<script src="app.js?v=20261228-8"></script>
+<script src="app.js?v=20261228-9"></script>
 <script src="notes.js"></script>
 <script>
 // Reset button: clear profile, meals, workouts, yoga and sleep in this browser, keep AI settings, then reload.

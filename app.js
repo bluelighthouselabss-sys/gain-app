@@ -431,13 +431,20 @@
     if (r && Array.isArray(r.exercises) && r.exercises.length) {
       r.exercises.forEach(function (ex) {
         var sessEx = (s.exercises || []).find(function (e) { return mapKey(e.name) === mapKey(ex.name); });
+        var planned = Array.isArray(ex.sets) ? ex.sets : [];
+        var doneSets = (sessEx && Array.isArray(sessEx.sets)) ? sessEx.sets : [];
+        var n = Math.max(planned.length, doneSets.length);
+        if (n === 0) n = 1;
         var sets = [];
-        if (sessEx && Array.isArray(sessEx.sets)) {
-          sets = sessEx.sets.map(function (st) { return { kg: st.kg || 0, reps: st.reps || 0, sec: st.sec || 0, done: true }; });
-        } else if (Array.isArray(ex.sets)) {
-          sets = ex.sets.map(function (st) { return { kg: st.kg || 0, reps: st.reps || 0, sec: st.sec || 0, done: false }; });
+        for (var i = 0; i < n; i++) {
+          var ps = planned[i] || planned[planned.length - 1] || { kg: 0, reps: 0, sec: 0 };
+          var ds = doneSets[i];
+          if (ds) {
+            sets.push({ kg: ds.kg || 0, reps: ds.reps || 0, sec: ds.sec || 0, done: true });
+          } else {
+            sets.push({ kg: ps.kg || 0, reps: ps.reps || 0, sec: ps.sec || 0, done: false });
+          }
         }
-        if (!sets.length) sets = [{ kg: 0, reps: 0, sec: 0, done: false }];
         exs.push({ name: ex.name, rest: ex.rest || 0, note: ex.note || '', sets: sets });
       });
     } else {
@@ -467,6 +474,11 @@
       r.asanas.forEach(function (a) {
         var sessA = (s.asanas || []).find(function (x) { return mapKey(x.name) === mapKey(a.name); });
         asanas.push({ name: a.name, sec: sessA ? (Number(sessA.sec) || asanaSec(a) || 30) : (asanaSec(a) || 30), done: !!sessA });
+      });
+      // keep asanas done in session but not in routine
+      (s.asanas || []).forEach(function (a) {
+        if (r.asanas.some(function (x) { return mapKey(x.name) === mapKey(a.name); })) return;
+        asanas.push({ name: a.name, sec: Number(a.sec) || 30, done: true });
       });
     } else {
       (s.asanas || []).forEach(function (a) { asanas.push({ name: a.name, sec: Number(a.sec) || 30, done: true }); });
@@ -3511,14 +3523,29 @@
     var fr = $('#ytFrame');
     if (fr) fr.src = 'about:blank';
   }
+  function ytIdFromInput(s) {
+    var v = String(s || '').trim();
+    if (/^[a-zA-Z0-9_-]{11}$/.test(v)) return v;
+    var m = v.match(/(?:youtu\.be\/|v=|embed\/|shorts\/|watch\?v=)([a-zA-Z0-9_-]{11})/);
+    return m ? m[1] : '';
+  }
   function searchYt(q) {
     var fr = $('#ytFrame');
     if (!fr) return;
     var query = String(q || '').trim();
     if (!query) return;
-    fr.src = 'https://www.youtube.com/embed?listType=search&list=' + encodeURIComponent(query);
+    var msg = $('#ytMsg');
     var link = $('#ytOpen');
-    if (link) link.href = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(query);
+    var id = ytIdFromInput(query);
+    if (id) {
+      fr.src = 'https://www.youtube.com/embed/' + id + '?rel=0';
+      if (link) { link.href = 'https://www.youtube.com/watch?v=' + id; link.textContent = 'Apri su YouTube'; }
+      if (msg) { msg.textContent = 'Anteprima del video selezionato.'; msg.hidden = false; }
+    } else {
+      fr.src = 'about:blank';
+      if (link) { link.href = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(query); link.textContent = 'Apri risultati su YouTube'; }
+      if (msg) { msg.textContent = 'La ricerca integrata non è più supportata da YouTube. Apri i risultati su YouTube, poi incolla qui il link del video per l\'anteprima.'; msg.hidden = false; }
+    }
   }
   $('#ytFab').addEventListener('click', openYt);
   $('#ytClose').addEventListener('click', closeYt);
