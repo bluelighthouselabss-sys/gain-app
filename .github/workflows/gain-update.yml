@@ -2,6 +2,8 @@ name: Apply Gain update
 on:
   push:
     branches: [main]
+    paths:
+      - '.gain-update.b64'
 jobs:
   apply:
     runs-on: ubuntu-latest
@@ -20,15 +22,9 @@ jobs:
           echo "check exit: $?" >> diag.txt
           git apply update.patch >>diag.txt 2>&1
           echo "apply exit: $?" >> diag.txt
-          python3 - <<'PY'
-import os, json, urllib.request
-repo=os.environ['GITHUB_REPOSITORY']
-token=os.environ['GITHUB_TOKEN']
-data=open('diag.txt').read()
-body=json.dumps({'title':'diag run','body':data}).encode()
-req=urllib.request.Request(f'https://api.github.com/repos/{repo}/issues', data=body, headers={'Authorization':f'Bearer {token}','Accept':'application/vnd.github+json','Content-Type':'application/json'})
-try:
-    with urllib.request.urlopen(req) as r: print('issue', r.status)
-except Exception as e: print('err', e)
-PY
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add diag.txt
+          git commit -m "diag" || true
+          git push || true
           exit 1
