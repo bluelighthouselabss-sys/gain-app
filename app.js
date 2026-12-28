@@ -969,6 +969,7 @@
     state.ai = cfg;
     saveJSON(KEY_AI, state.ai);
     setAiMsg('AI salvata: ' + cfg.model, 'ok');
+    queueAllAi();
   }
 
   function testAi() {
@@ -1312,7 +1313,7 @@
     var sys = kind === 'muscle'
       ? 'Sei un preparatore atletico. Ricevi una lista JSON di esercizi. Per ogni esercizio indica quanto influisce su ogni gruppo muscolare. Rispondi SOLO con un oggetto JSON valido, senza altro testo: una chiave per ogni nome esatto della lista e, come valore, un oggetto con le chiavi ' + keys.join(', ') + ' e valori numerici da 0 a 1 con somma 1. Esempio: {"Piegamenti":{"chest":0.4,"back":0.05,"shoulders":0.15,"arms":0.25,"core":0.1,"legs":0.05}}.'
       : 'Sei un insegnante di yoga. Ricevi una lista JSON di asana. Per ogni asana indica quanto attiva ogni chakra. Rispondi SOLO con un oggetto JSON valido, senza altro testo: una chiave per ogni nome esatto della lista e, come valore, un oggetto con le chiavi ' + keys.join(', ') + ' e valori numerici da 0 a 1 con somma 1. Esempio: {"Cobra (Fronte)":{"root":0.1,"sacral":0.2,"solar":0.2,"heart":0.3,"throat":0.15,"thirdEye":0.025,"crown":0.025}}.';
-    return aiJsonChat(sys, JSON.stringify(names), state.ai, 45000).then(function (j) {
+    return aiJsonChat(sys, JSON.stringify(names), state.ai, 90000).then(function (j) {
       var out = {};
       names.forEach(function (name) {
         var w = parseAiWeights(kind, aiLookupName(j, name));
@@ -1364,82 +1365,20 @@
     if (!aiFlushTimer) aiFlushTimer = setTimeout(flushAiQueue, 80);
   }
 
-  function setAiStatus(kind, text, cls) {
-    var el = $(kind === 'muscle' ? '#muscleAiStatus' : '#chakraAiStatus');
-    if (!el) return;
-    el.className = 'ai-status' + (kind === 'chakra' ? ' zen' : '') + (cls ? ' ' + cls : '');
-    el.textContent = text || '';
-    el.hidden = !text;
-  }
-
-  function collectAiNames(kind) {
-    var names = [], seen = {};
-    function add(n) {
-      n = String(n || '').trim();
-      if (!n) return;
-      var k = looseKey(n);
-      if (seen[k]) return;
-      seen[k] = true;
-      names.push(n);
-    }
-    if (kind === 'muscle') {
-      state.workouts.forEach(function (r) { (r.exercises || []).forEach(function (ex) { add(ex.name); }); });
-      state.sessions.forEach(function (s) { (s.exercises || []).forEach(function (ex) { add(ex.name); }); });
-      if (routineScreen && routineScreen.classList.contains('on')) routineDraft.forEach(function (ex) { add(ex.name); });
-    } else {
-      state.zen.forEach(function (r) { (r.asanas || []).forEach(function (a) { add(a.name); }); });
-      state.zenSessions.forEach(function (s) { (s.asanas || []).forEach(function (a) { add(a.name); }); });
-      if (zenScreen && zenScreen.classList.contains('on')) zenDraft.forEach(function (a) { add(a.name); });
-    }
-    return names;
-  }
-
-  function recalcAi(kind, btn) {
-    if (btn && btn.disabled) return;
-    if (!aiConfigured()) {
-      setAiStatus(kind, 'Configura endpoint e modello AI nelle impostazioni.', 'err');
-      return;
-    }
-    var names = collectAiNames(kind);
-    if (!names.length) {
-      setAiStatus(kind, kind === 'muscle' ? 'Aggiungi esercizi o allenamenti prima.' : 'Aggiungi asana o sessioni prima.', 'err');
-      return;
-    }
-    if (btn) { btn.disabled = true; btn.classList.add('busy'); }
-    setAiStatus(kind, 'Calcolo con AI (' + names.length + ')…', '');
-    var chunks = [];
-    for (var i = 0; i < names.length; i += 20) chunks.push(names.slice(i, i + 20));
-    var total = 0, failed = 0;
-    function done() {
-      if (total) {
-        saveJSON(KEY_AIMAP, state.aimap);
-        updateFocusChips();
-        if (routineScreen && routineScreen.classList.contains('on')) renderRoutineDraft();
-        if (zenScreen && zenScreen.classList.contains('on')) renderZenDraft();
-        renderWorkouts();
-        renderZen();
-      }
-      if (btn) { btn.disabled = false; btn.classList.remove('busy'); }
-      if (total && !failed) setAiStatus(kind, 'Grafici aggiornati con AI (' + total + ').', 'ok');
-      else if (total) setAiStatus(kind, 'Aggiornati ' + total + ', errore su ' + failed + '.', 'err');
-      else setAiStatus(kind, 'AI non disponibile: uso le stime locali.', 'err');
-    }
-    function runChunk(idx) {
-      if (idx >= chunks.length) { done(); return; }
-      aiAskWeightsMany(kind, chunks[idx]).then(function (out) {
-        if (!isPlainObject(state.aimap)) state.aimap = { muscle: {}, chakra: {} };
-        if (!isPlainObject(state.aimap[kind])) state.aimap[kind] = {};
-        chunks[idx].forEach(function (name) {
-          if (out[name]) { state.aimap[kind][mapKey(name)] = out[name]; total++; }
-        });
-        saveJSON(KEY_AIMAP, state.aimap);
-        runChunk(idx + 1);
-      }, function () {
-        failed += chunks[idx].length;
-        runChunk(idx + 1);
-      });
-    }
-    runChunk(0);
+  function queueAllAi() {
+    if (!aiConfigured()) return;
+    state.workouts.forEach(function (r) {
+      (r.exercises || []).forEach(function (ex) { queueAiMap('muscle', ex.name); });
+    });
+    state.sessions.forEach(function (s) {
+      (s.exercises || []).forEach(function (ex) { queueAiMap('muscle', ex.name); });
+    });
+    state.zen.forEach(function (r) {
+      (r.asanas || []).forEach(function (a) { queueAiMap('chakra', a.name); });
+    });
+    state.zenSessions.forEach(function (s) {
+      (s.asanas || []).forEach(function (a) { queueAiMap('chakra', a.name); });
+    });
   }
 
   function updateFocusChips() {
@@ -2007,6 +1946,7 @@
         exercises: routineDraft.slice()
       });
     }
+    routineDraft.forEach(function (ex) { queueAiMap('muscle', ex.name); });
     saveJSON(KEY_WORKOUTS, state.workouts);
     closeRoutine();
     renderWorkouts();
@@ -2282,6 +2222,7 @@
     } else {
       state.zen.push({ id: 'z' + Date.now() + Math.floor(Math.random() * 1000), name: shorten(name, 40), asanas: zenDraft.slice() });
     }
+    zenDraft.forEach(function (a) { queueAiMap('chakra', a.name); });
     saveJSON(KEY_ZEN, state.zen);
     closeZen();
     renderZen();
@@ -2371,8 +2312,6 @@
     $('#routineClose').addEventListener('click', closeRoutine);
     $('#exAdd').addEventListener('click', addExercise);
     $('#routineSave').addEventListener('click', saveRoutine);
-    if ($('#aiMuscleBtn')) $('#aiMuscleBtn').addEventListener('click', function () { recalcAi('muscle', $('#aiMuscleBtn')); });
-    if ($('#aiChakraBtn')) $('#aiChakraBtn').addEventListener('click', function () { recalcAi('chakra', $('#aiChakraBtn')); });
 
     $('#exSets').addEventListener('input', function () { buildSetRows(num($('#exSets').value) || 1); });
     $('#exName').addEventListener('input', function () {
