@@ -833,8 +833,8 @@
   }
 
   var smokeOpen = {};
-  var PEBBLE_SVG_GAIN = '<svg width="22" height="22" viewBox="0 0 26 26" style="vertical-align:-0.18em;display:inline-block;"><ellipse cx="13" cy="14" rx="10" ry="7" transform="rotate(-10 13 14)" fill="#b43c29" stroke="#7c2d12" stroke-width="1.1"/><path d="M6 12 Q13 16 20 12" stroke="rgba(254,226,226,0.75)" stroke-width="1.3" fill="none" stroke-linecap="round"/></svg>';
-  var SHELL_SVG_GAIN = '<svg width="22" height="22" viewBox="0 0 26 26" style="vertical-align:-0.18em;display:inline-block;"><path d="M3 13 C3 6.5,8 4.2,13 4.2 C18 4.2,23 6.5,23 13 Z" fill="#ffffff" stroke="#94a3b8" stroke-width="1.1"/><path d="M3 13 C3 19.5,8 21.8,13 21.8 C18 21.8,23 19.5,23 13 Z" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.1"/><path d="M3 13 Q6.5 11.4 9.5 13 T16.5 13 T23 13" fill="none" stroke="#64748b" stroke-width="1.2" stroke-linecap="round"/></svg>';
+  var PEBBLE_SVG_GAIN = '<svg width="26" height="26" viewBox="0 0 26 26" style="vertical-align:-0.18em;display:inline-block;"><ellipse cx="13" cy="14" rx="10" ry="7" transform="rotate(-10 13 14)" fill="#b43c29" stroke="#7c2d12" stroke-width="1.1"/><path d="M6 12 Q13 16 20 12" stroke="rgba(254,226,226,0.75)" stroke-width="1.3" fill="none" stroke-linecap="round"/></svg>';
+  var SHELL_SVG_GAIN = '<svg width="26" height="26" viewBox="0 0 26 26" style="vertical-align:-0.18em;display:inline-block;"><path d="M3 13 C3 6.5,8 4.2,13 4.2 C18 4.2,23 6.5,23 13 Z" fill="#ffffff" stroke="#94a3b8" stroke-width="1.1"/><path d="M3 13 C3 19.5,8 21.8,13 21.8 C18 21.8,23 19.5,23 13 Z" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.1"/><path d="M3 13 Q6.5 11.4 9.5 13 T16.5 13 T23 13" fill="none" stroke="#64748b" stroke-width="1.2" stroke-linecap="round"/></svg>';
   var fitOpen = {};
   var zenOpen = {};
   var zenAudioPlayingGain = false;
@@ -1138,15 +1138,32 @@
   function triggerFitZenBurst(id, isFit) {
     var wrap = document.getElementById('fitZenIco_' + id);
     if (!wrap) return;
+    wrap.classList.remove('ico-pop'); void wrap.offsetWidth; wrap.classList.add('ico-pop');
+    setTimeout(function () { wrap.classList.remove('ico-pop'); }, 220);
     var burst = document.createElement('div'); burst.className = 'ico-burst'; burst.style.position = 'absolute'; burst.style.inset = '0';
-    var pCols = isFit ? ['#fb7185', '#ff2d55', '#fda4af', '#f43f5e', '#fde047'] : ['#a78bfa', '#c4b5fd', '#e9d5ff', '#7c3aed', '#fde047'];
-    for (var i = 0; i < 12; i++) {
-      var d = document.createElement('div'); var a = (Math.PI * 2 / 12) * i; var dist = 18 + Math.random() * 16;
-      d.className = 'ash-p'; d.style.background = pCols[i % pCols.length];
-      d.style.setProperty('--tx', Math.round(Math.cos(a) * dist) + 'px');
-      d.style.setProperty('--ty', Math.round(Math.sin(a) * dist) + 'px');
-      d.style.setProperty('--rot', Math.round(Math.random() * 180) + 'deg');
-      burst.appendChild(d);
+    if (isFit) {
+      var ring = document.createElement('div'); ring.className = 'vib-ring'; ring.style.borderColor = 'rgba(251, 113, 133, 0.95)'; burst.appendChild(ring);
+      var ring2 = document.createElement('div'); ring2.className = 'vib-ring'; ring2.style.borderColor = 'rgba(251, 113, 133, 0.95)'; ring2.style.animationDelay = '0.14s'; burst.appendChild(ring2);
+      var pCols = ['#fb7185', '#ff2d55', '#fda4af', '#f43f5e', '#fde047'];
+      for (var i = 0; i < 12; i++) {
+        var d = document.createElement('div'); var a = (Math.PI * 2 / 12) * i; var dist = 18 + Math.random() * 16;
+        d.className = 'ash-p'; d.style.background = pCols[i % pCols.length];
+        d.style.setProperty('--tx', Math.round(Math.cos(a) * dist) + 'px');
+        d.style.setProperty('--ty', Math.round(Math.sin(a) * dist) + 'px');
+        d.style.setProperty('--rot', Math.round(Math.random() * 180) + 'deg');
+        burst.appendChild(d);
+      }
+    } else {
+      var ringz = document.createElement('div'); ringz.className = 'vib-ring'; ringz.style.borderColor = 'rgba(56, 189, 248, 0.9)'; burst.appendChild(ringz);
+      var wCols = ['#38bdf8', '#7dd3fc', '#e0f2fe', '#0ea5e9'];
+      for (var j = 0; j < 14; j++) {
+        var dr = document.createElement('div'); var a2 = (Math.PI * 2 / 14) * j + (Math.random() - 0.5) * 0.25; var dist2 = 20 + Math.random() * 22;
+        dr.className = 'splash-p'; dr.style.background = wCols[j % wCols.length];
+        dr.style.setProperty('--tx', Math.round(Math.cos(a2) * dist2) + 'px');
+        dr.style.setProperty('--ty', Math.round(Math.sin(a2) * dist2) + 'px');
+        dr.style.setProperty('--ang', Math.round((a2 * 180) / Math.PI - 45) + 'deg');
+        burst.appendChild(dr);
+      }
     }
     wrap.style.position = 'relative'; wrap.appendChild(burst);
     setTimeout(function () { burst.remove(); }, 650);
