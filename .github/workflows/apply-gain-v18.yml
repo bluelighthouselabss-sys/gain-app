@@ -1,0 +1,38 @@
+name: Apply Gain v18
+on:
+  push:
+    paths:
+      - 'update-v18.last'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Applica patch v18
+        run: |
+          set -e
+          python3 - <<'PY'
+          import base64, gzip, pathlib, sys
+          parts = sorted(pathlib.Path('.').glob('update-v18.part*.b64'))
+          raw = b''.join([p.read_bytes() for p in parts])
+          clean = b''.join(raw.split())
+          try:
+              dec = base64.b64decode(clean, validate=False)
+          except Exception as exc:
+              sys.exit('base64 non valido: %s' % exc)
+          if dec[:2] != b'\x1f\x8b':
+              sys.exit('payload non gzip')
+          patch = gzip.decompress(dec)
+          pathlib.Path('/tmp/update-v18.patch').write_bytes(patch)
+          print('patch bytes', len(patch))
+          PY
+          git apply --whitespace=nowarn /tmp/update-v18.patch
+          git add app.js index.html style.css
+          git rm -q update-v18.part*.b64 update-v18.last .github/workflows/apply-gain-v18.yml
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Gain v18: pebble/shell icons + explosion on habit counters"
+          git push origin HEAD:main
