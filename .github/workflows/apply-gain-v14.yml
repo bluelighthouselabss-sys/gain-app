@@ -17,16 +17,19 @@ jobs:
           set -e
           python3 - <<'PY'
           import base64, gzip, pathlib, sys
-          parts = sorted(pathlib.Path('.').glob('update-v14.part*.b64'))
-          raw = b''.join([p.read_bytes() for p in parts])
-          clean = b''.join(raw.split())
-          try:
-              dec = base64.b64decode(clean, validate=False)
-          except Exception as exc:
-              sys.exit('base64 non valido: %s' % exc)
-          if dec[:2] != b'\x1f\x8b':
-              sys.exit('payload non gzip')
-          patch = gzip.decompress(dec)
+          raw = b''
+          for i, p in enumerate(sorted(pathlib.Path('.').glob('update-v14.part*.b64'))):
+              data = p.read_bytes()
+              if i < 4:
+                  raw += data
+              else:
+                  txt = data.decode('utf-8')
+                  if txt.startswith('P14:'):
+                      txt = txt[4:]
+                  raw += base64.b64decode(b''.join(txt.encode().split()))
+          if raw[:2] != b'\x1f\x8b':
+              sys.exit('payload non valido')
+          patch = gzip.decompress(raw)
           pathlib.Path('/tmp/update-v14.patch').write_bytes(patch)
           print('patch bytes', len(patch))
           PY
