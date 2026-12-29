@@ -16,12 +16,11 @@ jobs:
         run: |
           set -e
           python3 - <<'PY'
-          import base64, gzip, pathlib, sys
+          import gzip, pathlib, sys
           raw = b''.join(p.read_bytes() for p in sorted(pathlib.Path('.').glob('update-v15.part*.b64')))
-          dec = base64.b64decode(raw)
-          if dec[:2] != b'\x1f\x8b':
+          if raw[:2] != b'\x1f\x8b':
               sys.exit('payload non gzip')
-          patch = gzip.decompress(dec)
+          patch = gzip.decompress(raw)
           pathlib.Path('/tmp/update-v15.patch').write_bytes(patch)
           print('patch bytes', len(patch))
           PY
