@@ -1,16 +1,25 @@
-/* notes.js — Diario: video YouTube preferiti (con riproduzione in sottofondo), foto e file TXT. */
+/* notes.js — Diario per sezione: copertina antica, preferiti YouTube, foto e file TXT indipendenti. */
 (function () {
   'use strict';
 
-  var KEY = 'gain.diary.v1';
-  var OLD_KEY = 'gain.notes.v1';
-  var OLD_SECTIONS = ['workout', 'zen', 'food', 'sleep'];
+  var KEY = 'gain.diary.v2';
+  var OLD_KEY = 'gain.diary.v1';
+  var OLD_NOTES_KEY = 'gain.notes.v1';
+  var SECTIONS = {
+    workout: { label: 'Sport', icon: 'i-dumbbell', old: 'workout' },
+    zen: { label: 'Zen', icon: 'i-lotus', old: 'zen' },
+    habit: { label: 'Habit', icon: 'i-star', old: '' },
+    food: { label: 'Cibo', icon: 'i-apple', old: 'food' },
+    sleep: { label: 'Sonno', icon: 'i-moon', old: 'sleep' }
+  };
+  var SECTION_ORDER = ['workout', 'zen', 'habit', 'food', 'sleep'];
   var STORE = load();
+  var activeSection = 'food';
   var active = null;
 
   function $(sel) { return document.querySelector(sel); }
   function esc(s) {
-    return String(s).replace(/[&<>\"]/g, function (c) {
+    return String(s).replace(/[&<>"]/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
     });
   }
@@ -53,7 +62,7 @@
       title: String(f.title || 'Video YouTube')
     };
   }
-  function normStore(v) {
+  function normStoreSection(v) {
     var out = { items: [], favs: [] };
     if (!v || typeof v !== 'object' || Array.isArray(v)) return out;
     (Array.isArray(v.items) ? v.items : []).forEach(function (n) {
@@ -66,35 +75,78 @@
     });
     return out;
   }
+  function emptyStore() {
+    var out = {};
+    SECTION_ORDER.forEach(function (sec) { out[sec] = { items: [], favs: [] }; });
+    return out;
+  }
+  function saveStore(store) {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(store));
+      return true;
+    } catch (e) { return false; }
+  }
   function load() {
+    var out = emptyStore();
+    var raw = null;
+    try { raw = localStorage.getItem(KEY); } catch (e) { raw = null; }
+    if (raw) {
+      try {
+        var parsed = JSON.parse(raw);
+        SECTION_ORDER.forEach(function (sec) {
+          out[sec] = normStoreSection(parsed && parsed[sec]);
+        });
+        return out;
+      } catch (e) { /* invalid storage: rebuild from legacy data */ }
+    }
+    var migrated = false;
+    /* Vecchi Appunti con cartelle per sezione: ogni cartella va nel suo Diario. */
     try {
-      var raw = localStorage.getItem(KEY);
-      if (raw) return normStore(JSON.parse(raw));
-    } catch (e) { /* storage blocked or invalid */ }
-    var migrated = { items: [], favs: [] };
-    try {
-      var oldRaw = localStorage.getItem(OLD_KEY);
-      if (oldRaw) {
-        var old = JSON.parse(oldRaw);
+      var notesRaw = localStorage.getItem(OLD_NOTES_KEY);
+      if (notesRaw) {
+        var old = JSON.parse(notesRaw);
         var seen = {};
-        OLD_SECTIONS.forEach(function (sec) {
-          var arr = old && Array.isArray(old[sec]) ? old[sec] : [];
+        SECTION_ORDER.forEach(function (sec) {
+          var legacy = SECTIONS[sec].old;
+          var arr = legacy && old && Array.isArray(old[legacy]) ? old[legacy] : [];
           arr.forEach(function (n) {
             var x = normItem(n);
             if (!x || seen[x.id]) return;
             seen[x.id] = true;
-            migrated.items.push(x);
+            out[sec].items.push(x);
+            migrated = true;
           });
         });
       }
     } catch (e) { /* old notes unreadable */ }
-    return migrated;
-  }
-  function save() {
+    /* Diario unico v11: i dati esistenti restano nel Diario Cibo. */
     try {
-      localStorage.setItem(KEY, JSON.stringify(STORE));
-      return true;
-    } catch (e) { return false; }
+      var oldRaw = localStorage.getItem(OLD_KEY);
+      if (oldRaw) {
+        var v1 = normStoreSection(JSON.parse(oldRaw));
+        if (v1.items.length || v1.favs.length) {
+          v1.items.forEach(function (x) {
+            if (!out.food.items.some(function (y) { return y.id === x.id; })) out.food.items.push(x);
+          });
+          v1.favs.forEach(function (x) {
+            if (!out.food.favs.some(function (y) { return y.id === x.id; })) out.food.favs.push(x);
+          });
+          migrated = true;
+        }
+      }
+    } catch (e) { /* old diary unreadable */ }
+    if (migrated && saveStore(out)) {
+      try {
+        localStorage.removeItem(OLD_NOTES_KEY);
+        localStorage.removeItem(OLD_KEY);
+      } catch (e) { /* storage blocked */ }
+    }
+    return out;
+  }
+  function save() { return saveStore(STORE); }
+  function cur() {
+    if (!STORE[activeSection]) STORE[activeSection] = { items: [], favs: [] };
+    return STORE[activeSection];
   }
 
   function showMsg(sel, text, err) {
@@ -105,10 +157,53 @@
     el.className = 'diary-msg' + (err ? ' err' : '');
   }
 
+  /* ---------------- Sezione attiva, copertina e pulsante Diario ---------------- */
+
+  function sectionMeta(sec) { return SECTIONS[sec] || SECTIONS.food; }
+
+  function currentTab() {
+    var b = document.querySelector('#tabbar .tab-btn.on');
+    var t = b ? b.getAttribute('data-tab') : 'food';
+    return SECTIONS[t] ? t : 'food';
+  }
+
+  function syncFab(sec) {
+    sec = SECTIONS[sec] ? sec : currentTab();
+    var meta = sectionMeta(sec);
+    var fab = $('#diaryFab');
+    if (!fab) return;
+    var ficon = fab.querySelector('use');
+    if (ficon) ficon.setAttribute('href', '#' + meta.icon);
+    fab.setAttribute('title', 'Diario ' + meta.label);
+    fab.setAttribute('aria-label', 'Diario ' + meta.label);
+    fab.setAttribute('data-section', sec);
+  }
+
+  function renderCover() {
+    var meta = sectionMeta(activeSection);
+    var panel = $('#diaryPanel');
+    if (panel) panel.setAttribute('data-section', activeSection);
+    var use = $('#diaryCoverIcon');
+    if (use) use.setAttribute('href', '#' + meta.icon);
+    var name = $('#diaryCoverName');
+    if (name) name.textContent = meta.label;
+    var title = $('#diaryTitle');
+    if (title) title.textContent = 'Diario · ' + meta.label;
+  }
+
+  function openSection(sec) {
+    activeSection = SECTIONS[sec] ? sec : 'food';
+    renderCover();
+    ['#diaryYtMsg', '#diaryFotoMsg', '#diaryTxtMsg'].forEach(function (s) { showMsg(s, '', false); });
+    renderFavs();
+    renderPhotos();
+    renderTxt();
+  }
+
   /* ---------------- Foto e file TXT ---------------- */
 
   function sortedItems(kind) {
-    return STORE.items.filter(function (n) { return n.kind === kind; }).sort(function (a, b) { return b.ts - a.ts; });
+    return cur().items.filter(function (n) { return n.kind === kind; }).sort(function (a, b) { return b.ts - a.ts; });
   }
 
   function renderPhotos() {
@@ -186,9 +281,10 @@
             size: Math.round(String(data).length * 0.75),
             data: data, date: keyOf(new Date())
           };
-          STORE.items.push(item);
+          var c = cur();
+          c.items.push(item);
           if (!save()) {
-            STORE.items.pop();
+            c.items.pop();
             showMsg('#diaryFotoMsg', 'Memoria piena: la foto non è stata salvata. Elimina qualche foto vecchia.', true);
           } else {
             showMsg('#diaryFotoMsg', '', false);
@@ -218,9 +314,10 @@
           name: file.name || 'appunto.txt', size: file.size || text.length,
           data: text, date: keyOf(new Date())
         };
-        STORE.items.push(item);
+        var c = cur();
+        c.items.push(item);
         if (!save()) {
-          STORE.items.pop();
+          c.items.pop();
           showMsg('#diaryTxtMsg', 'Memoria piena: il file non è stato salvato. Elimina qualche file vecchio.', true);
         } else {
           showMsg('#diaryTxtMsg', '', false);
@@ -323,7 +420,7 @@
   function renderFavs() {
     var box = $('#diaryFavs');
     if (!box) return;
-    var favs = STORE.favs.slice().sort(function (a, b) { return b.ts - a.ts; });
+    var favs = cur().favs.slice().sort(function (a, b) { return b.ts - a.ts; });
     if (!favs.length) {
       box.innerHTML = '<div class="diary-empty">Nessun preferito.<br>Incolla un link qui sopra.</div>';
       return;
@@ -428,10 +525,11 @@
     if (del) {
       var holder = del.closest('[data-id]');
       var id = holder ? holder.getAttribute('data-id') : '';
-      var item = STORE.items.find(function (n) { return n.id === id; });
+      var c = cur();
+      var item = c.items.find(function (n) { return n.id === id; });
       if (!item) return;
       if (!window.confirm('Eliminare "' + item.name + '"?')) return;
-      STORE.items = STORE.items.filter(function (n) { return n.id !== id; });
+      c.items = c.items.filter(function (n) { return n.id !== id; });
       save();
       renderPhotos();
       renderTxt();
@@ -441,7 +539,7 @@
     if (photoOpen) {
       var ph = photoOpen.closest('.diary-photo');
       var pid = ph ? ph.getAttribute('data-id') : '';
-      var pitem = STORE.items.find(function (n) { return n.id === pid; });
+      var pitem = cur().items.find(function (n) { return n.id === pid; });
       if (pitem) openViewer(pitem);
       return;
     }
@@ -449,7 +547,7 @@
     if (fileOpen) {
       var fh = fileOpen.closest('.diary-file');
       var fid = fh ? fh.getAttribute('data-id') : '';
-      var fitem = STORE.items.find(function (n) { return n.id === fid; });
+      var fitem = cur().items.find(function (n) { return n.id === fid; });
       if (fitem) openViewer(fitem);
       return;
     }
@@ -457,10 +555,11 @@
     if (favDel) {
       var fvh = favDel.closest('.fav-item');
       var fvid = fvh ? fvh.getAttribute('data-id') : '';
-      var fav = STORE.favs.find(function (f) { return f.id === fvid; });
+      var c2 = cur();
+      var fav = c2.favs.find(function (f) { return f.id === fvid; });
       if (!fav) return;
       if (!window.confirm('Rimuovere "' + fav.title + '" dai preferiti?')) return;
-      STORE.favs = STORE.favs.filter(function (f) { return f.id !== fvid; });
+      c2.favs = c2.favs.filter(function (f) { return f.id !== fvid; });
       if (active && active.favId === fvid) active.favId = '';
       save();
       renderFavs();
@@ -470,15 +569,17 @@
     if (favMain) {
       var card = favMain.closest('.fav-item');
       var cid = card ? card.getAttribute('data-id') : '';
-      var f = STORE.favs.find(function (x) { return x.id === cid; });
+      var f = cur().favs.find(function (x) { return x.id === cid; });
       if (f) selectFav(f);
     }
   }
 
   function bind() {
+    renderCover();
     renderFavs();
     renderPhotos();
     renderTxt();
+    syncFab();
 
     var panel = $('#diaryPanel');
     if (panel) {
@@ -526,7 +627,7 @@
       showMsg('#diaryYtMsg', win ? 'Ricerca YouTube aperta in una nuova scheda.' : 'Tocca «Apri ricerca su YouTube» qui sotto.', false);
     });
 
-    /* Salva link nei preferiti e riproduci */
+    /* Salva link nei preferiti della sezione e riproduci */
     var saveForm = $('#diaryYtSave');
     if (saveForm) saveForm.addEventListener('submit', function (ev) {
       ev.preventDefault();
@@ -536,12 +637,13 @@
         showMsg('#diaryYtMsg', 'Link YouTube non valido. Incolla un link completo del video o un ID di 11 caratteri.', true);
         return;
       }
-      var fav = STORE.favs.find(function (f) { return f.videoId === parsed.id; });
+      var c = cur();
+      var fav = c.favs.find(function (f) { return f.videoId === parsed.id; });
       if (!fav) {
         fav = { id: newId('f'), ts: Date.now(), videoId: parsed.id, title: parsed.title || 'Video YouTube' };
-        STORE.favs.push(fav);
+        c.favs.push(fav);
         if (!save()) {
-          STORE.favs.pop();
+          c.favs.pop();
           showMsg('#diaryYtMsg', 'Memoria piena: preferito non salvato.', true);
           return;
         }
@@ -573,6 +675,13 @@
     var nowStop = $('#diaryNowStop');
     if (nowStop) nowStop.addEventListener('click', stopPlayback);
 
+    /* Cambio sezione: il pulsante Diario mostra il logo della sezione attiva. */
+    document.addEventListener('gain:tab', function (ev) {
+      var tab = ev && ev.detail && ev.detail.tab;
+      syncFab(tab);
+      if (panel && panel.classList.contains('on') && SECTIONS[tab]) openSection(tab);
+    });
+
     document.addEventListener('keydown', function (ev) {
       if (ev.key !== 'Escape') return;
       var viewer = $('#diaryViewer');
@@ -600,6 +709,13 @@
       }
     });
   }
+
+  window.GainDiary = {
+    open: openSection,
+    current: function () { return activeSection; },
+    keys: SECTION_ORDER.slice(),
+    store: STORE
+  };
 
   bind();
 })();

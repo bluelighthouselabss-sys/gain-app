@@ -83,6 +83,7 @@
     if (!h.preset) h.preset = h.smoke ? 'sigarette' : 'altro';
     if (h.kind === 'bad') {
       h.days = ALL_DAYS.slice();
+      if (!h.counts || typeof h.counts !== 'object' || Array.isArray(h.counts)) h.counts = {};
       h.badMode = h.badMode === 'avoid' ? 'avoid' : 'limit';
       var legacyAvg = h.smoke && Number(h.smoke.avgDailyCigs) > 0 ? Math.round(Number(h.smoke.avgDailyCigs)) : 7;
       var avg = (h.avg !== undefined && h.avg !== null && isFinite(Number(h.avg))) ? Number(h.avg) : legacyAvg;
@@ -743,8 +744,8 @@
       '<div class="bad-cal-week">' + ['L', 'M', 'M', 'G', 'V', 'S', 'D'].map(function (x) { return '<span>' + x + '</span>'; }).join('') + '</div>' +
       '<div class="bad-cal-grid">' + cells + '</div></div>';
   }
-  function badMonthsHtml(h) {
-    var sel = parseDayKey(state.selected || TODAY_KEY);
+  function badMonthsHtml(h, baseKey) {
+    var sel = parseDayKey(baseKey || state.selected || TODAY_KEY);
     var startY = sel.getFullYear(), startM = sel.getMonth();
     var count = 3;
     if (badModeOf(h) === 'limit') {
@@ -771,29 +772,25 @@
         '<p class="habit-calc-note">Risparmi ' + fmtEur(unit) + ' per ogni sigaretta non fumata.</p>';
     }
     var avoid = badModeOf(h) === 'avoid';
-    var avg = Math.max(1, Math.round(Number(h.avg) || 7));
-    var goal = Math.max(0, Math.round(Number(h.goal) || 0));
-    var todayAllowed = badAllowedForDate(h, parseDayKey(state.selected || TODAY_KEY));
-    var todayTxt = todayAllowed > 0
-      ? 'Oggi: ' + todayAllowed + ' ' + badQuotaPlural(todayAllowed)
-      : (avoid ? 'Oggi: nessuna consentita' : 'Oggi: 0 consentite');
-    var desc;
-    if (avoid) {
-      desc = goal > 0
-        ? 'Volte consentite distribuite nella settimana in base alla difficoltà.'
-        : 'Obiettivo zero: nessuna volta consentita.';
-    } else {
-      var goal2 = Math.min(avg, goal);
-      desc = goal2 >= avg ? 'Già all\'obiettivo: ' + avg + ' al giorno.' : 'Scende di 1 ogni ' + badDaysPerStep(h.difficulty) + ' giorni · obiettivo il ' + dayLabel(badLimitReachedKey(h)) + '.';
-    }
-    html += '<div class="bad-quota">' +
-      '<div class="bad-quota-row"><span>Media abituale</span><strong>' + avg + ' / giorno</strong></div>' +
-      '<div class="bad-quota-row"><span>Obiettivo</span><strong>' + goal + ' / ' + (avoid ? 'settimana' : 'giorno') + '</strong></div>' +
-      '<div class="bad-today">' + esc(todayTxt) + '</div>' +
+    var selKey = state.selected || TODAY_KEY;
+    var allowed = badAllowedForDate(h, parseDayKey(selKey));
+    var allowedTxt = allowed > 0
+      ? allowed + ' ' + badQuotaPlural(allowed)
+      : (avoid ? 'nessuna consentita' : '0 consentite');
+    var count = h.counts && typeof h.counts === 'object'
+      ? Math.max(0, Math.round(Number(h.counts[selKey]) || 0)) : 0;
+    var over = count > allowed;
+    html += '<div class="bad-day">' +
+      '<div class="bad-day-top"><span>' + esc(dayLabel(selKey)) + '</span><strong>' + esc(allowedTxt) + '</strong></div>' +
+      '<div class="bad-counter">' +
+      '<button type="button" class="bad-step bad-minus" data-bad-step="-1" aria-label="Togli una volta">−</button>' +
+      '<div class="bad-count-box"><span class="bad-count' + (over ? ' over' : '') + '">' + count + '</span>' +
+      '<span class="bad-count-lbl">' + (count === 1 ? 'volta' : 'volte') + '</span></div>' +
+      '<button type="button" class="bad-step bad-plus" data-bad-step="1" aria-label="Aggiungi una volta">+</button>' +
       '</div>' +
-      '<p class="habit-calc-note">' + esc(desc) + '</p>' +
-      '<div class="section-label bad-cal-label">Schede dei mesi</div>' + badMonthsHtml(h);
-    return html + habitDiffHtml(h);
+      (over ? '<div class="bad-over-note">Limite superato di ' + (count - allowed) + ' ' + ((count - allowed) === 1 ? 'volta' : 'volte') + '.</div>' : '') +
+      '</div>';
+    return html;
   }
 
   function renderHabitWeek() { renderWeekStripGeneric('#habitWeek', habitDayStatus); }
@@ -874,6 +871,7 @@
   var habitDraftPreset = 'sigarette';
   var habitDraftSmokeMode = 'pouch';
   var habitDraftBadMode = 'limit';
+  var habitDraftStart = TODAY_KEY;
 
   function daysSelectedIn(sel) {
     var out = [];
@@ -955,6 +953,29 @@
     var lbl = $('#habitDiffLbl');
     if (lbl) lbl.textContent = difficultyLabel(sl.value);
   }
+  function readHabitBadDraft() {
+    var quota = readBadQuota();
+    var mode = habitDraftBadMode === 'avoid' ? 'avoid' : 'limit';
+    var avg = Math.max(1, Math.round(Number(quota.avg) || 1));
+    var goal = Math.max(0, Math.round(Number(quota.goal) || 0));
+    goal = Math.min(goal, mode === 'avoid' ? avg * 7 : avg);
+    var diffEl = $('#habitDiff');
+    var diff = diffEl ? Number(diffEl.value) : 5;
+    return {
+      kind: 'bad', badMode: mode, avg: avg, goal: goal,
+      difficulty: Math.max(0, Math.min(10, isFinite(diff) ? diff : 5)),
+      badStart: habitDraftStart || TODAY_KEY
+    };
+  }
+  function renderHabitMonths() {
+    var wrap = $('#habitMonthsBox');
+    var box = $('#habitMonths');
+    if (!wrap || !box) return;
+    var bad = !habitDraftLink && habitDraftKind === 'bad';
+    wrap.hidden = !bad;
+    if (!bad) { box.innerHTML = ''; return; }
+    box.innerHTML = badMonthsHtml(readHabitBadDraft(), TODAY_KEY);
+  }
   function updateHabitForm() {
     if (!habitScreen) return;
     var linked = !!habitDraftLink;
@@ -988,6 +1009,7 @@
       ? 'Da evitare: imposta l\'obiettivo di volte a settimana. La difficoltà distribuisce le volte consentite nella settimana, senza superare l\'obiettivo.'
       : 'Da limitare: imposta quante volte al giorno puoi permetterti il bad habit. La difficoltà decide quanto in fretta il limite scende dalla media all\'obiettivo.';
     renderHabitDiff();
+    renderHabitMonths();
   }
   function setHabitBadMode(mode) {
     habitDraftBadMode = mode === 'avoid' ? 'avoid' : 'limit';
@@ -1029,6 +1051,7 @@
     $('#habitErr').hidden = true;
     setHabitDays(h ? effectiveHabitDays(h) : []);
     $('#habitDiff').value = String(h && h.difficulty != null ? h.difficulty : 5);
+    habitDraftStart = h && h.kind === 'bad' && h.badStart ? h.badStart : TODAY_KEY;
     habitDraftPreset = h && h.kind === 'bad' ? (h.smoke ? 'sigarette' : (h.preset && h.preset !== 'sigarette' ? h.preset : 'altro')) : 'sigarette';
     var sm = h && h.smoke ? JSON.parse(JSON.stringify(h.smoke)) : null;
     if (sm && h.avg != null) sm.avgDailyCigs = h.avg;
@@ -1082,7 +1105,8 @@
       link: linked ? habitDraftLink : null,
       days: days,
       time: time,
-      done: prev && prev.done ? prev.done : {}
+      done: prev && prev.done ? prev.done : {},
+      counts: prev && prev.counts && typeof prev.counts === 'object' && !Array.isArray(prev.counts) ? prev.counts : {}
     };
     if (bad) {
       obj.preset = habitDraftPreset;
@@ -1155,6 +1179,8 @@
       });
     });
     $('#habitDiff').addEventListener('input', renderHabitDiff);
+    var badBoxEl = $('#habitBadBox');
+    if (badBoxEl) badBoxEl.addEventListener('input', function () { renderHabitMonths(); });
     ['#hsAvg', '#hsGramsCig'].forEach(function (sel) {
       $(sel).addEventListener('input', function () {
         var avg = Math.max(1, Math.round(num($('#hsAvg').value) || 1));
@@ -1189,6 +1215,17 @@
       }
       if (btn.classList.contains('habit-goto')) {
         switchTab(btn.getAttribute('data-link') === 'zen' ? 'zen' : 'workout');
+        return;
+      }
+      var stepBtn = btn.closest('.bad-step');
+      if (stepBtn && h && h.kind === 'bad') {
+        var delta = Number(stepBtn.getAttribute('data-bad-step')) || 0;
+        h.counts = h.counts && typeof h.counts === 'object' ? h.counts : {};
+        var curCount = Math.max(0, Math.round(Number(h.counts[state.selected]) || 0));
+        var nextCount = Math.max(0, curCount + delta);
+        if (nextCount > 0) h.counts[state.selected] = nextCount; else delete h.counts[state.selected];
+        saveJSON(KEY_HABITS, state.habits);
+        renderAll();
         return;
       }
       if (btn.classList.contains('habit-toggle') && h) {
@@ -1881,6 +1918,9 @@
     if (tab === 'zen') renderZen();
     if (tab === 'habit') renderHabits();
     if (tab === 'sleep') renderSleep();
+    try {
+      document.dispatchEvent(new CustomEvent('gain:tab', { detail: { tab: tab } }));
+    } catch (e) { /* CustomEvent not available */ }
     window.scrollTo(0, 0);
   }
 
@@ -4233,8 +4273,15 @@
   $('#aiChatClose').addEventListener('click', closeAiChat);
 
   var diaryPanel = $('#diaryPanel');
+  function currentDiarySection() {
+    var b = document.querySelector('#tabbar .tab-btn.on');
+    var t = b ? b.getAttribute('data-tab') : 'food';
+    return t || 'food';
+  }
   function openDiary() {
     if (!diaryPanel) return;
+    var sec = currentDiarySection();
+    if (window.GainDiary && typeof window.GainDiary.open === 'function') window.GainDiary.open(sec);
     diaryPanel.classList.add('on');
     diaryPanel.setAttribute('aria-hidden', 'false');
     document.body.style.overflow = 'hidden';

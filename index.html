@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#05060a">
   <title>Gain control</title>
-  <link rel="stylesheet" href="style.css?v=20261229-11">
+  <link rel="stylesheet" href="style.css?v=20261229-12">
 </head>
 <body>
 
@@ -118,6 +118,9 @@
         <path d="M5 4.5A2.5 2.5 0 0 1 7.5 2H19v17.5H7.5A2.5 2.5 0 0 0 5 22V4.5z"/>
         <path d="M5 19.5A2.5 2.5 0 0 1 7.5 17H19M9 7h6M9 11h4"/>
       </g>
+    </symbol>
+    <symbol id="i-star" viewBox="0 0 24 24">
+      <path fill="currentColor" d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9L12 2.6z"/>
     </symbol>
     <symbol id="i-upload" viewBox="0 0 24 24">
       <g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
@@ -569,9 +572,19 @@
   <div class="full-inner diary-inner">
     <header class="fs-head">
       <span class="spacer"></span>
-      <h2>Diario</h2>
+      <h2 id="diaryTitle">Diario</h2>
       <button class="icon-close" id="diaryClose" aria-label="Chiudi"><svg class="ic"><use href="#i-close"/></svg></button>
     </header>
+    <div class="diary-cover" id="diaryCover">
+      <div class="diary-cover-inner">
+        <div class="diary-cover-emblem"><svg class="ic"><use id="diaryCoverIcon" href="#i-apple"/></svg></div>
+        <div class="diary-cover-text">
+          <div class="diary-cover-kicker">Diario</div>
+          <div class="diary-cover-title" id="diaryCoverName">Cibo</div>
+          <div class="diary-cover-sub">Preferiti, foto e file di questa sezione</div>
+        </div>
+      </div>
+    </div>
     <div class="diary-now" id="diaryNow" hidden>
       <div class="diary-now-title" id="diaryNowTitle">In ascolto</div>
       <div class="diary-now-btns">
@@ -737,6 +750,11 @@
         </div>
       </div>
 
+      <div id="habitMonthsBox" hidden>
+        <div class="section-label bad-cal-label">Schede dei mesi</div>
+        <div id="habitMonths"></div>
+      </div>
+
       <div class="diff-slider-box habit-diff-box">
         <div class="diff-slider-head"><span>🎚️ Barra di difficoltà</span><strong id="habitDiffLbl">Media</strong></div>
         <div class="diff-slider-track-wrap">
@@ -835,8 +853,8 @@
 <input type="file" id="scanInput" accept="image/*" capture="environment" hidden>
 
 <script src="scenes.js"></script>
-<script src="app.js?v=20261229-11"></script>
-<script src="notes.js?v=20261229-11"></script>
+<script src="app.js?v=20261229-12"></script>
+<script src="notes.js?v=20261229-12"></script>
 <script>
 // Reset button: clear profile, meals, workouts, yoga, sleep and habits in this browser, keep AI settings, then reload.
 document.getElementById('resetData').addEventListener('click', function () {
@@ -857,6 +875,7 @@ document.getElementById('resetData').addEventListener('click', function () {
     localStorage.removeItem('gain.habits.v1');
     localStorage.removeItem('gain.notes.v1');
     localStorage.removeItem('gain.diary.v1');
+    localStorage.removeItem('gain.diary.v2');
   } catch (e) { /* storage blocked */ }
   location.reload();
 });
