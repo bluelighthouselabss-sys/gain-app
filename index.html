@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#05060a">
   <title>Gain control</title>
-  <link rel="stylesheet" href="style.css?v=20261229-13">
+  <link rel="stylesheet" href="style.css?v=20261229-14">
 </head>
 <body>
 
@@ -852,8 +852,35 @@
 
 <input type="file" id="scanInput" accept="image/*" capture="environment" hidden>
 
+<!-- Smoke: pacchetto sigarette conservate -->
+<div class="smk-overlay" id="smokePackModal" aria-hidden="true">
+  <div class="smk-modal">
+    <button class="icon-close smk-x" id="smokePackClose" aria-label="Chiudi"><svg class="ic"><use href="#i-close"/></svg></button>
+    <h3 class="smk-mtitle">📦 Sigarette Conservate</h3>
+    <p class="smk-msub" id="smokePackSub">Sigarette del limite di oggi non fumate.</p>
+    <div class="smk-stage"><svg id="smokePackBig" viewBox="0 0 140 160"></svg></div>
+    <div class="smk-pcount" id="smokePackCount">0 / 20 conservate</div>
+    <div class="smk-pval" id="smokePackVal">Valore: 0,00 €</div>
+    <button class="smk-pbtn" id="smokePackToggle" type="button">🔓 Apri</button>
+    <button class="smk-pbtn smk-pbtn-sensor" id="smokePackSensor" type="button">📱 Attiva Sensore Movimento</button>
+  </div>
+</div>
+
+<!-- Smoke: SOS Voglia -->
+<div class="smk-overlay" id="smokeSosModal" aria-hidden="true">
+  <div class="smk-modal">
+    <button class="icon-close smk-x" id="smokeSosClose" aria-label="Chiudi"><svg class="ic"><use href="#i-close"/></svg></button>
+    <h3 class="smk-mtitle">🆘 Supera la Voglia</h3>
+    <p class="smk-msub">Respirazione 4-7-8: inspira 4 secondi, trattieni 7, espira 8. Per 5 cicli.</p>
+    <div class="smk-bwrap"><div class="smk-bcirc" id="smokeBreathCircle"><div class="smk-bphase" id="smokeBreathPhase">PRONTO</div><div class="smk-bsec" id="smokeBreathSec">4</div></div></div>
+    <div class="smk-bcycles" id="smokeBreathCycles">Cicli: 0 / 5</div>
+    <div class="smk-bdone" id="smokeBreathDone" hidden>Fatto! La voglia passa. ✓</div>
+    <button class="smk-pbtn" id="smokeBreathToggle" type="button">▶ Inizia</button>
+  </div>
+</div>
+
 <script src="scenes.js"></script>
-<script src="app.js?v=20261229-13"></script>
+<script src="app.js?v=20261229-14"></script>
 <script src="notes.js?v=20261229-13"></script>
 <script>
 // Reset button: clear profile, meals, workouts, yoga, sleep and habits in this browser, keep AI settings, then reload.

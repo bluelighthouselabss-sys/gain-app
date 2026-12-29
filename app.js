@@ -817,7 +817,288 @@
     wrap.appendChild(burst);
     setTimeout(function () { burst.remove(); }, 750);
   }
+  /* ---------------- v14: contatore sigarette stile Minute5 ---------------- */
+
+  var CICCA_SM_SVG = '<svg width="24" height="24" viewBox="0 0 24 24" style="vertical-align:-0.16em;display:inline-block;"><g transform="rotate(-22 12 12)"><rect x="3" y="8.8" width="10" height="6.4" rx="1.8" fill="#d97706" stroke="#92400e" stroke-width="0.9"/><rect x="13" y="8.8" width="5.5" height="6.4" fill="#f8fafc" stroke="#cbd5e1" stroke-width="0.8"/><path d="M18.5 8.8 L21 9.8 L20.2 12 L21.2 14.2 L18.5 15.2 Z" fill="#334155"/><circle cx="19.8" cy="11.2" r="0.9" fill="#94a3b8"/></g></svg>';
+  var BROKEN_CIG_SVG = '<svg width="22" height="14" viewBox="0 0 26 16" style="vertical-align:-0.12em;display:inline-block;"><g transform="rotate(-14 6 8)"><rect x="1" y="5" width="6.5" height="5" rx="1.2" fill="#d97706" stroke="#92400e" stroke-width="0.7"/><rect x="7.5" y="5" width="4" height="5" fill="#f8fafc" stroke="#cbd5e1" stroke-width="0.7"/></g><g transform="rotate(16 19 8)"><rect x="14" y="5" width="8.5" height="5" fill="#f8fafc" stroke="#cbd5e1" stroke-width="0.7"/><rect x="21.5" y="5" width="2" height="5" fill="#334155"/></g></svg>';
+
+  function smokeCigSvg(count, allowed, extraOver) {
+    if (count > allowed) {
+      return CICCA_SM_SVG + (extraOver > 0 ? '<span class="smk-extra">+' + extraOver + '</span>' : '');
+    }
+    var ratio = allowed > 0 ? Math.max(0, Math.min(1, count / allowed)) : 0;
+    var paperW = Math.max(3.5, Math.round((27 * (1 - 0.85 * ratio)) * 10) / 10);
+    return '<svg width="44" height="24" viewBox="0 0 44 24" style="vertical-align:-0.14em;display:inline-block;"><g transform="rotate(-14 22 12)"><rect x="2" y="8.8" width="10" height="6.4" rx="1.6" fill="#d97706" stroke="#92400e" stroke-width="0.8"/><rect x="12" y="8.8" width="' + paperW + '" height="6.4" rx="0.6" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.8"/><rect x="' + (12 + paperW - 1.6) + '" y="8.8" width="2.2" height="6.4" rx="0.5" fill="' + (ratio > 0 ? '#fb923c' : '#e2e8f0') + '"/></g></svg>';
+  }
+
+  var smokeOpen = {};
+  var smokeCtx = { id: '', key: '' };
+  var smokeStashOpen = false;
+  var smokeStashTilt = 0;
+  var smokeSensorOn = false;
+  var smokePackModal = null;
+  var smokeSosModal = null;
+
+  function badCountOf(h, key) {
+    var v = h && h.counts && typeof h.counts === 'object' ? Number(h.counts[key]) : 0;
+    if (!isFinite(v) || v < 0) v = 0;
+    return Math.round(v * 100) / 100;
+  }
+  function fmtCigCount(n) {
+    n = Math.round((Number(n) || 0) * 100) / 100;
+    return Number.isInteger(n) ? String(n) : n.toFixed(1).replace('.', ',');
+  }
+  function smokeSpezzate(h, allowed) {
+    if (badModeOf(h) !== 'limit') return 0;
+    var avg = Math.max(1, Math.round(Number(h.avg) || 7));
+    return Math.max(0, avg - allowed);
+  }
+  function smokeConserved(allowed, count) {
+    return Math.min(20, Math.max(0, Math.round((allowed - count) * 2) / 2));
+  }
+  function smokeCtxHabit() {
+    var h = state.habits.find(function (x) { return x.id === smokeCtx.id; }) || null;
+    return h && h.smoke ? h : null;
+  }
+  function smokeCardHtml(h) {
+    var selKey = state.selected || TODAY_KEY;
+    var allowed = badAllowedForDate(h, parseDayKey(selKey));
+    var unit = smokeUnit(h.smoke);
+    var avg = Math.max(1, Math.round(Number(h.avg) || 7));
+    var goal = Math.max(0, Math.round(Number(h.goal) || 0));
+    var count = badCountOf(h, selKey);
+    var over = count > allowed;
+    var cInfo = badCounterColor(count, allowed);
+    var ratio = allowed > 0 ? count / allowed : (count > 0 ? 1.5 : 0);
+    var extraOver = over ? Math.max(1, Math.ceil(count - allowed)) : 0;
+    var earned = Math.round((avg - count) * unit * 100) / 100;
+    var maxOggi = Math.round(allowed * unit * 100) / 100;
+    var spezzate = smokeSpezzate(h, allowed);
+    var left = Math.round((allowed - count) * 100) / 100;
+    var open = !!smokeOpen[h.id];
+    var avoid = badModeOf(h) === 'avoid';
+    var cig = allowed === 1 ? 'sigaretta' : 'sigarette';
+    var limitLine = avoid
+      ? (allowed > 0 ? 'Oggi: <strong>' + allowed + '</strong> ' + (allowed === 1 ? 'consentita' : 'consentite') : 'Oggi: <strong>nessuna</strong> consentita')
+      : 'Limite oggi: <strong>' + allowed + '</strong> ' + cig;
+    var finalLine = avoid
+      ? 'Obiettivo: <strong>' + goal + '</strong> a settimana'
+      : 'Finale: <strong>' + goal + '</strong> ' + (goal === 1 ? 'sigaretta' : 'sigarette');
+    return '<div class="bad-day smk' + (open ? ' smk-open' : '') + '" data-smoke-card="' + esc(h.id) + '">' +
+      '<div class="smk-crow">' +
+      '<button type="button" class="smk-bcir smk-minus" data-bad-step="-1" aria-label="Togli una sigaretta">−</button>' +
+      '<div class="smk-ccnt">' +
+      '<div class="smk-ccount" style="color:' + cInfo.col + ';text-shadow:' + cInfo.glow + '"><span>' + fmtCigCount(count) + '</span><span class="bad-count-ico smk-ico-wrap">' + smokeCigSvg(count, allowed, extraOver) + '</span></div>' +
+      '<div class="smk-ctarg"><div>' + limitLine + '</div>' +
+      (spezzate > 0 ? '<div class="smk-stack"><span class="smk-stack-plus">+</span><strong>' + spezzate + '</strong> ' + BROKEN_CIG_SVG + ' spezzat' + (spezzate === 1 ? 'a' : 'e') + '</div>' : '') +
+      '</div></div>' +
+      '<button type="button" class="smk-bcir smk-plus" data-bad-step="1" aria-label="Aggiungi una sigaretta">+</button>' +
+      '</div>' +
+      '<button type="button" class="smk-toggle" data-smoke-toggle="' + esc(h.id) + '" aria-expanded="' + (open ? 'true' : 'false') + '" aria-label="' + (open ? 'Chiudi' : 'Apri') + ' il contatore completo">' +
+      '<svg class="ic smk-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+      '<span>' + (open ? 'Mostra meno' : 'Mostra altro') + '</span></button>' +
+      '<div class="smk-more">' +
+      '<div class="smk-ctarg smk-ctarg-more"><div>' + finalLine + '</div></div>' +
+      '<div class="smk-ptrack"><div class="smk-pfill" style="width:' + Math.max(0, Math.min(100, ratio * 100)).toFixed(1) + '%;background:' + cInfo.col + ';box-shadow:' + cInfo.glow + '"></div></div>' +
+      '<div class="smk-salario"><span>💼 Salario settimanale</span><strong>+' + fmtEur(spezzate * unit * 7) + ' (+' + fmtEur(spezzate * unit) + '/gg)</strong></div>' +
+      '<div class="smk-egrid">' +
+      '<div class="smk-ebox"><div class="smk-elbl">Guadagnato</div><div class="smk-eval' + (earned < 0 ? ' neg' : '') + '">' + fmtEurSigned(earned) + '</div><div class="smk-esub">' + (left > 0 ? fmtCigCount(left) + ' risp.' : (over ? fmtCigCount(count - allowed) + ' oltre!' : '0 risp.')) + '</div></div>' +
+      '<button type="button" class="smk-pack-btn" data-smoke-pack="' + esc(h.id) + '" aria-label="Apri il pacchetto delle sigarette conservate"><svg id="smkPackMini_' + esc(h.id) + '" viewBox="0 0 140 160"></svg></button>' +
+      '<div class="smk-ebox"><div class="smk-elbl">Max Oggi</div><div class="smk-eval">' + fmtEur(maxOggi) + '</div><div class="smk-esub">1 sigaretta = ' + fmtEur(unit) + '</div></div>' +
+      '</div>' +
+      '<div class="smk-mbar"><span>🌙 Conversione automatica tra:</span><strong data-smoke-countdown>--:--:--</strong></div>' +
+      '<button type="button" class="smk-sos" data-smoke-sos="' + esc(h.id) + '">🆘 SOS Voglia</button>' +
+      '<div class="smk-perks"><button type="button" class="smk-perk" data-smoke-half="' + esc(h.id) + '"><strong>🚬½ Mezza Sigaretta</strong><span>Aggiungi mezza sigaretta (+0,5)</span><div class="smk-half-bar"><div class="smk-half-fill"></div></div></button></div>' +
+      '</div></div>';
+  }
+
+  /* Pacchetto sigarette conservate: disegno preso da Minute5 (drawStashPack). */
+  function drawSmokePack(svgId, count, isOpen, tiltDeg) {
+    var svg = document.getElementById(svgId);
+    if (!svg) return;
+    var rawC = Math.max(0, Math.min(20, Number(count) || 0));
+    var fullN = Math.floor(rawC), hasHalf = (rawC - fullN) >= 0.45, totItems = fullN + (hasHalf ? 1 : 0);
+    var rawTilt = Math.max(-35, Math.min(35, Number(tiltDeg) || 0));
+    var effTilt = Math.abs(rawTilt) < 3.5 ? 0 : rawTilt;
+    var shiftX = Math.round((effTilt / 35) * 26);
+    var cigsSvg = '';
+    if (isOpen && totItems > 0) {
+      for (var i = 0; i < totItems; i++) {
+        var isHalfCig = hasHalf && i === totItems - 1;
+        var row = Math.floor(i / 7), rowCount = Math.min(7, totItems - row * 7), col = i % 7;
+        var startX = 70 - ((rowCount - 1) * 9) / 2;
+        var cx = Math.max(36, Math.min(104, startX + col * 9 + (row % 2) * 2 + shiftX));
+        var cy = (isHalfCig ? 56 : 50) - row * 4.5, rot = Math.round(effTilt * 0.85), hCig = isHalfCig ? 15 : 25;
+        cigsSvg += '<g transform="translate(' + cx + ',' + cy + ') rotate(' + rot + ')"><rect x="-3.8" y="-12" width="7.6" height="' + hCig + '" rx="2.2" fill="#d97706" stroke="#92400e" stroke-width="0.8"/><ellipse cx="0" cy="-12" rx="3.8" ry="2" fill="#fde68a" stroke="#b45309" stroke-width="0.7"/><circle cx="0" cy="-12" r="1.4" fill="' + (isHalfCig ? '#334155' : '#f8fafc') + '" opacity="0.65"/></g>';
+      }
+    }
+    var backLidOpen = isOpen ? '<g><polygon points="30,56 38,34 102,34 110,56" fill="#cbd5e1" stroke="#64748b" stroke-width="1.3"/><polygon points="34,54 40,37 100,37 106,54" fill="#e2e8f0"/><polygon points="32,56 108,56 104,64 36,64" fill="#0f172a" stroke="#475569" stroke-width="1.1"/><rect x="35" y="56" width="70" height="5" fill="#94a3b8" opacity="0.35"/></g>' : '';
+    var frontLidClosed = !isOpen ? '<g><path d="M30 40 C30 35,34 32,39 32 L101 32 C106 32,110 35,110 40 L110 56 L30 56 Z" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.6"/><line x1="30" y1="56" x2="110" y2="56" stroke="#64748b" stroke-width="1.6"/></g>' : '';
+    svg.innerHTML = '<defs><linearGradient id="sp_body" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#cbd5e1"/><stop offset="25%" stop-color="#f8fafc"/><stop offset="75%" stop-color="#e2e8f0"/><stop offset="100%" stop-color="#94a3b8"/></linearGradient><linearGradient id="sp_band" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#334155"/><stop offset="50%" stop-color="#475569"/><stop offset="100%" stop-color="#1e293b"/></linearGradient></defs>' +
+      '<ellipse cx="70" cy="144" rx="44" ry="7" fill="rgba(0,0,0,0.5)"/>' + backLidOpen + cigsSvg +
+      '<path d="M30 56 L110 56 L110 134 C110 139,106 142,101 142 L39 142 C34 142,30 139,30 134 Z" fill="url(#sp_body)" stroke="#94a3b8" stroke-width="1.6"/>' +
+      '<rect x="30" y="78" width="80" height="14" fill="url(#sp_band)" opacity="0.88"/><line x1="36" y1="62" x2="36" y2="134" stroke="rgba(255,255,255,0.65)" stroke-width="2" stroke-linecap="round"/>' + frontLidClosed;
+  }
+  function renderSmokePackModal() {
+    if (!smokePackModal) return;
+    var h = smokeCtxHabit();
+    if (!h) return;
+    var key = smokeCtx.key || state.selected || TODAY_KEY;
+    var allowed = badAllowedForDate(h, parseDayKey(key));
+    var count = badCountOf(h, key);
+    var conserved = smokeConserved(allowed, count);
+    var unit = smokeUnit(h.smoke);
+    drawSmokePack('smokePackBig', conserved, smokeStashOpen, smokeStashTilt);
+    var sub = $('#smokePackSub');
+    if (sub) sub.textContent = 'Sigarette del limite di oggi non fumate • ' + dayLabel(key) + ' • Tocca il pacchetto per aprirlo o chiuderlo.';
+    var cnt = $('#smokePackCount');
+    if (cnt) cnt.textContent = fmtCigCount(conserved) + ' / 20 conservate';
+    var val = $('#smokePackVal');
+    if (val) val.textContent = 'Valore: ' + fmtEur(conserved * unit);
+    var tg = $('#smokePackToggle');
+    if (tg) tg.textContent = smokeStashOpen ? '🔒 Chiudi' : '🔓 Apri';
+  }
+  function openSmokePack(id) {
+    var h = state.habits.find(function (x) { return x.id === id; });
+    if (!h || !h.smoke || !smokePackModal) return;
+    smokeCtx = { id: id, key: state.selected || TODAY_KEY };
+    smokeStashOpen = false; smokeStashTilt = 0;
+    smokePackModal.classList.add('on');
+    smokePackModal.setAttribute('aria-hidden', 'false');
+    renderSmokePackModal();
+  }
+  function closeSmokePack() {
+    if (!smokePackModal) return;
+    smokePackModal.classList.remove('on');
+    smokePackModal.setAttribute('aria-hidden', 'true');
+  }
+  function onSmokeOrient(e) {
+    if (typeof e.gamma !== 'number') return;
+    smokeStashTilt = Math.max(-35, Math.min(35, e.gamma * 1.1));
+    renderSmokePackModal();
+  }
+  function enableSmokeSensor() {
+    if (smokeSensorOn) return;
+    var mark = function () {
+      smokeSensorOn = true;
+      var b = $('#smokePackSensor');
+      if (b) b.textContent = '📱 Sensore Movimento Attivo ✓';
+    };
+    try {
+      var D = window.DeviceOrientationEvent;
+      if (D && typeof D.requestPermission === 'function') {
+        D.requestPermission().then(function (res) {
+          if (res === 'granted') { window.addEventListener('deviceorientation', onSmokeOrient); mark(); }
+        }).catch(function () {});
+        return;
+      }
+      window.addEventListener('deviceorientation', onSmokeOrient);
+      mark();
+    } catch (e) { /* sensor not available */ }
+  }
+
+  /* SOS Voglia: respirazione 4-7-8 (5 cicli), come il minigioco di Minute5. */
+  var SMOKE_BREATH = [
+    { n: 'INSPIRA', s: 4, sc: 1.3, c: 'in' },
+    { n: 'TRATTIENI', s: 7, sc: 1.3, c: 'hold' },
+    { n: 'ESPIRA', s: 8, sc: 0.8, c: 'out' }
+  ];
+  var smokeBreathT = null, smokeBreathRun = false, smokeBreathCyc = 0, smokeBreathIdx = 0, smokeBreathLeft = 4;
+
+  function renderSmokeBreath() {
+    var p = SMOKE_BREATH[smokeBreathIdx];
+    var c = $('#smokeBreathCircle');
+    if (c) {
+      c.className = 'smk-bcirc' + (smokeBreathRun ? ' ' + p.c : '');
+      c.style.transform = smokeBreathRun ? 'scale(' + p.sc + ')' : 'scale(1)';
+    }
+    var ph = $('#smokeBreathPhase');
+    if (ph) ph.textContent = smokeBreathRun ? p.n : 'PRONTO';
+    var sec = $('#smokeBreathSec');
+    if (sec) sec.textContent = smokeBreathRun ? String(smokeBreathLeft) : '4';
+    var cyc = $('#smokeBreathCycles');
+    if (cyc) cyc.textContent = 'Cicli: ' + smokeBreathCyc + ' / 5';
+    var btn = $('#smokeBreathToggle');
+    if (btn) btn.textContent = smokeBreathRun ? '⏸ Ferma' : (smokeBreathCyc >= 5 ? '↻ Ricomincia' : '▶ Inizia');
+    var done = $('#smokeBreathDone');
+    if (done) done.hidden = smokeBreathCyc < 5;
+  }
+  function stopSmokeBreath() {
+    if (smokeBreathT) clearInterval(smokeBreathT);
+    smokeBreathT = null; smokeBreathRun = false;
+    renderSmokeBreath();
+  }
+  function resetSmokeBreath() {
+    if (smokeBreathT) clearInterval(smokeBreathT);
+    smokeBreathT = null; smokeBreathRun = false; smokeBreathCyc = 0; smokeBreathIdx = 0; smokeBreathLeft = SMOKE_BREATH[0].s;
+    renderSmokeBreath();
+  }
+  function toggleSmokeBreath() {
+    if (smokeBreathRun) { stopSmokeBreath(); return; }
+    if (smokeBreathCyc >= 5) { smokeBreathCyc = 0; smokeBreathIdx = 0; }
+    smokeBreathRun = true; smokeBreathIdx = 0; smokeBreathLeft = SMOKE_BREATH[0].s;
+    if (smokeBreathT) clearInterval(smokeBreathT);
+    smokeBreathT = setInterval(function () {
+      smokeBreathLeft--;
+      if (smokeBreathLeft <= 0) {
+        smokeBreathIdx = (smokeBreathIdx + 1) % SMOKE_BREATH.length;
+        if (smokeBreathIdx === 0) smokeBreathCyc++;
+        smokeBreathLeft = SMOKE_BREATH[smokeBreathIdx].s;
+        if (smokeBreathCyc >= 5) {
+          clearInterval(smokeBreathT); smokeBreathT = null; smokeBreathRun = false; smokeBreathIdx = 0; smokeBreathLeft = SMOKE_BREATH[0].s;
+          renderSmokeBreath();
+          return;
+        }
+      }
+      renderSmokeBreath();
+    }, 1000);
+    renderSmokeBreath();
+  }
+  function openSmokeSos() {
+    if (!smokeSosModal) return;
+    smokeSosModal.classList.add('on');
+    smokeSosModal.setAttribute('aria-hidden', 'false');
+    resetSmokeBreath();
+  }
+  function closeSmokeSos() {
+    if (smokeBreathT) { clearInterval(smokeBreathT); smokeBreathT = null; }
+    smokeBreathRun = false;
+    if (smokeSosModal) {
+      smokeSosModal.classList.remove('on');
+      smokeSosModal.setAttribute('aria-hidden', 'true');
+    }
+  }
+
+  /* Conversione automatica: tempo a mezzanotte. */
+  function smokeCountdownText() {
+    var now = new Date();
+    var end = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0, 0);
+    var s = Math.max(0, Math.floor((end.getTime() - now.getTime()) / 1000));
+    return pad(Math.floor(s / 3600)) + ':' + pad(Math.floor((s % 3600) / 60)) + ':' + pad(s % 60);
+  }
+  function updateSmokeCountdowns() {
+    var els = document.querySelectorAll('[data-smoke-countdown]');
+    if (!els.length) return;
+    var t = smokeCountdownText();
+    els.forEach(function (el) { el.textContent = t; });
+  }
+  function smokeAfterRender() {
+    updateSmokeCountdowns();
+    var cards = document.querySelectorAll('#habitDayList .smk');
+    cards.forEach(function (card) {
+      var id = card.getAttribute('data-smoke-card');
+      var h = state.habits.find(function (x) { return x.id === id; });
+      if (!h || !h.smoke) return;
+      var key = state.selected || TODAY_KEY;
+      var allowed = badAllowedForDate(h, parseDayKey(key));
+      var conserved = smokeConserved(allowed, badCountOf(h, key));
+      drawSmokePack('smkPackMini_' + id, conserved, false, 0);
+    });
+    if (smokePackModal && smokePackModal.classList.contains('on')) renderSmokePackModal();
+  }
+
   function habitBadCardHtml(h) {
+    if (h.smoke) return smokeCardHtml(h);
     var avoid = badModeOf(h) === 'avoid';
     var selKey = state.selected || TODAY_KEY;
     var allowed = badAllowedForDate(h, parseDayKey(selKey));
@@ -829,15 +1110,6 @@
     var over = count > allowed;
     var cInfo = badCounterColor(count, allowed);
     var html = '';
-    if (h.smoke) {
-      var unit = smokeUnit(h.smoke), day = smokePerDay(h.smoke);
-      var earned = Math.round((day - count * unit) * 100) / 100;
-      html += '<div class="habit-calc habit-calc-card habit-calc-2">' +
-        '<div><span>Sigaretta</span><strong>' + fmtEur(unit) + '</strong></div>' +
-        '<div class="bad-earn' + (earned < 0 ? ' neg' : (earned === 0 ? ' zero' : '')) + '"><span>Guadagnato</span><strong>' + fmtEurSigned(earned) + '</strong></div>' +
-        '</div>' +
-        '<p class="habit-calc-note">Risparmi ' + fmtEur(unit) + ' per ogni sigaretta non fumata.</p>';
-    }
     html += '<div class="bad-day">' +
       '<div class="bad-day-top"><span>' + esc(dayLabel(selKey)) + '</span><strong>' + esc(allowedTxt) + '</strong></div>' +
       '<div class="bad-counter">' +
@@ -888,6 +1160,7 @@
         '</div><button type="button" class="habit-edit habit-edit-btn" aria-label="Modifica habit" title="Modifica"><svg class="ic"><use href="#i-edit"/></svg></button></div>' +
         body + '</div>';
     }).join('');
+    smokeAfterRender();
   }
 
   function renderHabitAll() {
@@ -1275,13 +1548,39 @@
         switchTab(btn.getAttribute('data-link') === 'zen' ? 'zen' : 'workout');
         return;
       }
-      var stepBtn = btn.closest('.bad-step');
+      var smokeToggle = btn.closest('[data-smoke-toggle]');
+      if (smokeToggle && h) {
+        smokeOpen[h.id] = !smokeOpen[h.id];
+        var smkCard = btn.closest('.smk');
+        if (smkCard) smkCard.classList.toggle('smk-open', !!smokeOpen[h.id]);
+        smokeToggle.setAttribute('aria-expanded', smokeOpen[h.id] ? 'true' : 'false');
+        smokeToggle.setAttribute('aria-label', (smokeOpen[h.id] ? 'Chiudi' : 'Apri') + ' il contatore completo');
+        var smkLbl = smokeToggle.querySelector('span');
+        if (smkLbl) smkLbl.textContent = smokeOpen[h.id] ? 'Mostra meno' : 'Mostra altro';
+        return;
+      }
+      if (btn.closest('[data-smoke-pack]') && h) { openSmokePack(h.id); return; }
+      if (btn.closest('[data-smoke-sos]') && h) { openSmokeSos(); return; }
+      if (btn.closest('[data-smoke-half]') && h && h.kind === 'bad' && h.smoke) {
+        var halfKey = state.selected || TODAY_KEY;
+        h.counts = h.counts && typeof h.counts === 'object' ? h.counts : {};
+        var halfNext = Math.round((badCountOf(h, halfKey) + 0.5) * 100) / 100;
+        h.counts[halfKey] = halfNext;
+        saveJSON(KEY_HABITS, state.habits);
+        var halfAllowed = badAllowedForDate(h, parseDayKey(halfKey));
+        renderAll();
+        badCounterFx(h.id, halfNext > halfAllowed);
+        return;
+      }
+      var stepBtn = btn.closest('[data-bad-step]');
       if (stepBtn && h && h.kind === 'bad') {
         var delta = Number(stepBtn.getAttribute('data-bad-step')) || 0;
         var selKey = state.selected || TODAY_KEY;
         h.counts = h.counts && typeof h.counts === 'object' ? h.counts : {};
-        var curCount = Math.max(0, Math.round(Number(h.counts[selKey]) || 0));
+        var isSmk = !!h.smoke;
+        var curCount = isSmk ? badCountOf(h, selKey) : Math.max(0, Math.round(Number(h.counts[selKey]) || 0));
         var nextCount = Math.max(0, curCount + delta);
+        if (isSmk) nextCount = Math.round(nextCount * 100) / 100;
         if (nextCount > 0) h.counts[selKey] = nextCount; else delete h.counts[selKey];
         saveJSON(KEY_HABITS, state.habits);
         var nextOver = delta > 0 ? nextCount > badAllowedForDate(h, parseDayKey(selKey)) : false;
@@ -4422,9 +4721,28 @@
     if (file) importDataFile(file);
   });
 
+  /* Smoke: pacchetto conservate + SOS Voglia. */
+  smokePackModal = $('#smokePackModal');
+  smokeSosModal = $('#smokeSosModal');
+  if (smokePackModal) {
+    $('#smokePackClose').addEventListener('click', closeSmokePack);
+    $('#smokePackToggle').addEventListener('click', function () { smokeStashOpen = !smokeStashOpen; renderSmokePackModal(); });
+    $('#smokePackBig').addEventListener('click', function () { smokeStashOpen = !smokeStashOpen; renderSmokePackModal(); });
+    $('#smokePackSensor').addEventListener('click', enableSmokeSensor);
+    smokePackModal.addEventListener('click', function (ev) { if (ev.target === smokePackModal) closeSmokePack(); });
+  }
+  if (smokeSosModal) {
+    $('#smokeSosClose').addEventListener('click', closeSmokeSos);
+    $('#smokeBreathToggle').addEventListener('click', toggleSmokeBreath);
+    smokeSosModal.addEventListener('click', function (ev) { if (ev.target === smokeSosModal) closeSmokeSos(); });
+  }
+  setInterval(updateSmokeCountdowns, 1000);
+
   document.addEventListener('keydown', function (ev) {
     if (ev.key !== 'Escape') return;
-    if (diaryPanel && diaryPanel.classList.contains('on')) closeDiary();
+    if (smokePackModal && smokePackModal.classList.contains('on')) closeSmokePack();
+    else if (smokeSosModal && smokeSosModal.classList.contains('on')) closeSmokeSos();
+    else if (diaryPanel && diaryPanel.classList.contains('on')) closeDiary();
     else if ($('#aiChat').classList.contains('on')) closeAiChat();
     else if (habitScreen.classList.contains('on')) closeHabit();
     else if (profileScreen.classList.contains('on')) closeProfile();

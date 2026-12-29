@@ -2244,3 +2244,79 @@ body.yt-on .app { padding-bottom: calc(300px + env(safe-area-inset-bottom)); }
 }
 .diary-fab .ic { position: relative; z-index: 1; font-size: 20px; margin-top: 3px; }
 .diary-fab span { position: relative; z-index: 1; font-size: 8.5px; }
+
+/* ================= v14: contatore sigarette stile Minute5 (espandibile) ================= */
+
+.smk { padding-bottom: 6px; }
+.smk .smk-crow { display: flex; align-items: center; justify-content: space-between; gap: 7px; margin: 4px 0 2px; position: relative; }
+.smk .smk-bcir { width: 54px; height: 54px; border-radius: 50%; border: 1.5px solid #2fa8ff; background: rgba(47, 168, 255, .12); color: #7cc7ff; font-size: 1.75rem; font-weight: 700; line-height: 1; display: flex; align-items: center; justify-content: center; cursor: pointer; -webkit-user-select: none; user-select: none; flex-shrink: 0; padding: 0; }
+.smk .smk-bcir:active { transform: scale(.92); }
+.smk .smk-bcir.smk-plus { border-color: #c056be; background: rgba(192, 86, 190, .14); color: #e88ce6; }
+.smk .smk-ccnt { text-align: center; flex: 1; position: relative; min-width: 0; }
+.smk .smk-ccount { font-size: 2.3rem; font-weight: 900; line-height: 1.05; color: #22c55e; transition: color .25s ease, text-shadow .25s ease; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-variant-numeric: tabular-nums; }
+.smk .smk-ico-wrap { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 3px; transition: transform .18s ease; }
+.smk .smk-extra { font-size: 1.05rem; font-weight: 900; color: #ff2d55; }
+.smk .smk-ctarg { font-size: .78rem; color: #8a929a; margin-top: 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; line-height: 1.32; }
+.smk .smk-ctarg strong { color: #ffd9c2; }
+.smk .smk-stack { display: inline-flex; align-items: center; gap: 4px; font-size: .74rem; color: #e8eef4; font-weight: 700; }
+.smk .smk-stack-plus { display: inline-block; width: 11px; text-align: center; font-weight: 900; color: #f5a524; text-shadow: 0 0 8px #f5a524; }
+.smk .smk-toggle { display: flex; align-items: center; justify-content: center; gap: 4px; width: 100%; margin: 6px 0 0; padding: 6px 0 4px; background: none; border: 0; color: #7f8a95; font-size: 11px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; cursor: pointer; }
+.smk .smk-toggle:active { opacity: .7; }
+.smk .smk-chev { width: 16px; height: 16px; transition: transform .2s ease; }
+.smk.smk-open .smk-chev { transform: rotate(180deg); }
+.smk .smk-more { display: none; padding-top: 4px; }
+.smk.smk-open .smk-more { display: block; }
+.smk .smk-ctarg-more { margin: 0 0 8px; }
+.smk .smk-ptrack { width: 100%; height: 10px; border-radius: 999px; background: rgba(0, 0, 0, .55); border: 1px solid rgba(255, 255, 255, .08); overflow: hidden; margin-bottom: 11px; }
+.smk .smk-pfill { height: 100%; width: 0%; border-radius: 999px; background: #4ade80; transition: width .25s ease, background .25s ease; }
+.smk .smk-salario { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 12px; margin: -2px 0 10px; border-radius: 12px; background: rgba(245, 165, 36, .1); border: 1px solid rgba(245, 165, 36, .3); font-size: .70rem; color: #9aa4ae; font-weight: 700; }
+.smk .smk-salario strong { color: #f5a524; font-weight: 900; text-shadow: 0 0 8px rgba(245, 165, 36, .6); }
+.smk .smk-egrid { display: grid; grid-template-columns: 1fr 72px 1fr; gap: 9px; align-items: stretch; }
+.smk .smk-ebox { background: #0c1115; border: 1px solid #232b33; border-radius: 16px; padding: 10px 8px; text-align: center; min-width: 0; }
+.smk .smk-elbl { font-size: .65rem; text-transform: uppercase; letter-spacing: .5px; color: #7f8a95; margin-bottom: 4px; }
+.smk .smk-eval { font-size: 1.18rem; font-weight: 900; color: #f5a524; font-variant-numeric: tabular-nums; }
+.smk .smk-eval.neg { color: #ff2d55; }
+.smk .smk-esub { font-size: .68rem; color: #7f8a95; margin-top: 3px; }
+.smk .smk-pack-btn { display: flex; align-items: center; justify-content: center; padding: 3px 2px; border-radius: 16px; border: 1px solid #2a3440; background: #0c1115; cursor: pointer; transition: transform .15s ease, border-color .2s ease, box-shadow .2s ease; }
+.smk .smk-pack-btn:active { transform: scale(.94); }
+.smk .smk-pack-btn svg { width: 62px; height: 70px; display: block; filter: drop-shadow(0 0 8px #f5a524); }
+.smk .smk-mbar { margin-top: 11px; padding: 10px 13px; border-radius: 15px; background: #0c1115; border: 1px solid #232b33; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: .78rem; color: #9aa4ae; }
+.smk .smk-mbar strong { color: #ffd9c2; font-variant-numeric: tabular-nums; }
+.smk .smk-sos { width: 100%; margin-top: 11px; padding: 12px 14px; border-radius: 16px; border: 1px solid rgba(255, 45, 85, .55); background: linear-gradient(135deg, rgba(255, 45, 85, .18), rgba(192, 86, 190, .16)); color: #ffd5da; font-weight: 800; font-size: .88rem; letter-spacing: .6px; text-transform: uppercase; cursor: pointer; }
+.smk .smk-sos:active { transform: scale(.98); }
+.smk .smk-perks { display: grid; grid-template-columns: 1fr; gap: 9px; margin-top: 11px; }
+.smk .smk-perk { padding: 10px 8px; border-radius: 15px; border: 1px solid #2a3440; background: #0c1115; color: #e8eef4; text-align: center; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.smk .smk-perk:active { transform: scale(.98); }
+.smk .smk-perk strong { font-size: .8rem; color: #f5a524; }
+.smk .smk-perk span { font-size: .66rem; color: #7f8a95; }
+.smk .smk-half-bar { width: 80%; height: 6px; border-radius: 99px; background: rgba(255, 255, 255, .15); overflow: hidden; margin-top: 2px; }
+.smk .smk-half-fill { height: 100%; width: 100%; background: #f5a524; }
+
+/* Overlay: pacchetto + SOS */
+.smk-overlay { position: fixed; inset: 0; z-index: 70; background: rgba(0, 0, 0, .82); display: none; align-items: center; justify-content: center; padding: 18px; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.smk-overlay.on { display: flex; }
+.smk-modal { position: relative; width: min(400px, 100%); max-height: 90vh; overflow: auto; background: linear-gradient(180deg, #15191d, #0c0e10); border: 1px solid #262c31; border-radius: 20px; padding: 16px 16px 18px; box-shadow: 0 24px 70px rgba(0, 0, 0, .7); text-align: center; }
+.smk-modal .smk-x { position: absolute; top: 10px; right: 10px; }
+.smk-mtitle { margin: 4px 30px 4px; font-size: 19px; font-weight: 800; color: #f4f6f8; }
+.smk-msub { margin: 0 0 10px; font-size: 12px; color: #8a929a; line-height: 1.4; }
+.smk-stage { display: flex; justify-content: center; padding: 4px 0 2px; }
+.smk-stage svg { width: min(200px, 60vw); height: auto; display: block; filter: drop-shadow(0 0 10px rgba(245, 165, 36, .5)); cursor: pointer; }
+.smk-pcount { font-size: 13px; font-weight: 800; color: #ffd9c2; margin-top: 4px; }
+.smk-pval { font-size: 12px; color: #8a929a; margin-top: 2px; }
+.smk-pbtn { width: 100%; margin-top: 10px; padding: 11px 12px; border-radius: 14px; border: 1px solid #2a3440; background: #141a20; color: #e8eef4; font-size: 13px; font-weight: 800; cursor: pointer; }
+.smk-pbtn:active { transform: scale(.98); }
+.smk-pbtn-sensor { border-color: rgba(47, 168, 255, .45); color: #7cc7ff; background: rgba(47, 168, 255, .10); }
+.smk-bwrap { display: flex; justify-content: center; padding: 8px 0 10px; }
+.smk-bcirc { width: 128px; height: 128px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, rgba(47, 168, 255, .28), rgba(192, 86, 190, .22) 65%, rgba(8, 12, 18, .95)); border: 2px solid #f5a524; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: transform 1s ease-in-out, border-color .4s ease; }
+.smk-bcirc.in { border-color: #2fa8ff; }
+.smk-bcirc.hold { border-color: #f5a524; }
+.smk-bcirc.out { border-color: #c056be; }
+.smk-bphase { font-size: 12px; font-weight: 900; letter-spacing: .08em; color: #fff; }
+.smk-bsec { font-size: 34px; font-weight: 900; color: #ffd9c2; line-height: 1.1; }
+.smk-bcycles { font-size: 12.5px; font-weight: 800; color: #9aa4ae; margin-bottom: 4px; }
+.smk-bdone { font-size: 13px; font-weight: 800; color: #3ee38a; margin-top: 4px; }
+
+@media (max-width: 380px) {
+  .smk .smk-ccount { font-size: 2rem; }
+  .smk .smk-bcir { width: 48px; height: 48px; font-size: 1.55rem; }
+}
