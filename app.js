@@ -833,6 +833,15 @@
   }
 
   var smokeOpen = {};
+  var fitOpen = {};
+  var zenOpen = {};
+  var zenAudioPlayingGain = false;
+  var zenAudioCtxGain = null;
+  var zenNodesGain = [];
+  var zenSongTimerGain = null;
+  var zenStepCounterGain = 0;
+  var zenAudioSecGain = 0;
+  var zenAudioTimerGain = null;
   var smokeHalf = {};
   var smokeStash = loadJSON('gain.smokestash.v1', {});
   if (!smokeStash || typeof smokeStash !== 'object' || Array.isArray(smokeStash)) smokeStash = {};
@@ -1124,6 +1133,93 @@
     if (smokePackModal && smokePackModal.classList.contains('on')) renderSmokePackModal();
   }
 
+  /* Audio Zen semplificato per Gain (portato da Minute5). */
+  var DAY_FREQ_MAP_GAIN = { 1: { freq: 396, idx: 0 }, 2: { freq: 417, idx: 1 }, 3: { freq: 528, idx: 2 }, 4: { freq: 639, idx: 3 }, 5: { freq: 741, idx: 4 }, 6: { freq: 852, idx: 5 }, 0: { freq: 963, idx: 6 } };
+  var BINAURAL_BANDS_GAIN = [{ name: 'Delta', hz: 2.5 }, { name: 'Theta', hz: 6 }, { name: 'Alpha', hz: 10 }, { name: 'Beta', hz: 18 }, { name: 'Gamma', hz: 40 }];
+  function zenWeekdayGain(k) { var d = new Date(String(k || TODAY_KEY) + 'T12:00:00'); return isNaN(d.getTime()) ? 1 : d.getDay(); }
+  function getZenFreqGain(k) { return (DAY_FREQ_MAP_GAIN[zenWeekdayGain(k)] || DAY_FREQ_MAP_GAIN[1]).freq; }
+  function triggerHangNoteGain(ctx, dest, freq, dur, amp) {
+    try {
+      var now = ctx.currentTime, o1 = ctx.createOscillator(), o2 = ctx.createOscillator(), ng = ctx.createGain(), g2 = ctx.createGain();
+      o1.type = 'sine'; o1.frequency.setValueAtTime(freq, now);
+      o2.type = 'triangle'; o2.frequency.setValueAtTime(freq * 2, now);
+      g2.gain.setValueAtTime(0.18, now);
+      ng.gain.setValueAtTime(0.0001, now);
+      ng.gain.linearRampToValueAtTime(amp, now + 0.045);
+      ng.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      o1.connect(ng); o2.connect(g2); g2.connect(ng); ng.connect(dest);
+      o1.start(now); o2.start(now); o1.stop(now + dur + 0.06); o2.stop(now + dur + 0.06);
+    } catch (e) {}
+  }
+  function stopZenAudioGain() {
+    zenAudioPlayingGain = false;
+    if (zenSongTimerGain) { clearInterval(zenSongTimerGain); zenSongTimerGain = null; }
+    if (zenAudioTimerGain) { clearInterval(zenAudioTimerGain); zenAudioTimerGain = null; }
+    zenNodesGain.forEach(function (n) { try { if (n.stop) n.stop(); if (n.disconnect) n.disconnect(); } catch (e) {} });
+    zenNodesGain = [];
+    try { if (zenAudioCtxGain) { zenAudioCtxGain.close(); zenAudioCtxGain = null; } } catch (e) {}
+    updateZenAudioGainUI();
+  }
+  function startZenAudioGain() {
+    stopZenAudioGain();
+    try {
+      var C = window.AudioContext || window.webkitAudioContext; zenAudioCtxGain = new C();
+      var root = getZenFreqGain(state.selected || TODAY_KEY);
+      root = root > 550 ? root / 2 : root;
+      var warmFilter = zenAudioCtxGain.createBiquadFilter();
+      warmFilter.type = 'lowpass'; warmFilter.frequency.value = 540; warmFilter.Q.value = 0.6;
+      var masterGain = zenAudioCtxGain.createGain();
+      masterGain.gain.setValueAtTime(0.0001, zenAudioCtxGain.currentTime);
+      masterGain.gain.linearRampToValueAtTime(0.11, zenAudioCtxGain.currentTime + 1.8);
+      warmFilter.connect(masterGain); masterGain.connect(zenAudioCtxGain.destination);
+      zenNodesGain.push(warmFilter, masterGain);
+      var hangBus = zenAudioCtxGain.createGain();
+      hangBus.gain.value = 0.78; hangBus.connect(masterGain);
+      zenNodesGain.push(hangBus); zenStepCounterGain = 0;
+      var song = { ms: 1850, ratios: [1, 9/8, 5/4, 3/2, 5/3, 2, 5/4], pat: [0, 2, 3, 5, 4, 3, 1, 2] };
+      var playStep = function () {
+        if (!zenAudioPlayingGain || !zenAudioCtxGain) return;
+        var idx = song.pat[zenStepCounterGain % song.pat.length];
+        triggerHangNoteGain(zenAudioCtxGain, hangBus, root * song.ratios[idx % song.ratios.length], 2.8, 0.065);
+        zenStepCounterGain++;
+      };
+      playStep(); zenSongTimerGain = setInterval(playStep, song.ms);
+      zenAudioPlayingGain = true;
+      if (zenAudioTimerGain) clearInterval(zenAudioTimerGain);
+      zenAudioTimerGain = setInterval(function () {
+        if (!zenAudioPlayingGain) return;
+        zenAudioSecGain++;
+        updateZenAudioGainUI();
+      }, 1000);
+    } catch (e) { zenAudioPlayingGain = false; }
+    updateZenAudioGainUI();
+  }
+  function toggleZenAudioGain() {
+    if (zenAudioPlayingGain) stopZenAudioGain(); else startZenAudioGain();
+  }
+  function fmtZenDurGain(sec) {
+    var m = Math.floor(sec / 60), s = sec % 60;
+    return pad(m) + ':' + pad(s);
+  }
+  function updateZenAudioGainUI() {
+    var stateTxt = zenAudioPlayingGain ? '⏸️ In pausa' : '▶ Avvia';
+    var durTxt = fmtZenDurGain(zenAudioSecGain);
+    var earned = Math.floor(zenAudioSecGain / 60);
+    var earnedTxt = '+' + earned + ' min';
+    var els = document.querySelectorAll('[data-zen-card]');
+    els.forEach(function (card) {
+      var id = card.getAttribute('data-zen-card');
+      var stEl = document.getElementById('zenAudioState_' + id);
+      var duEl = document.getElementById('zenAudioDur_' + id);
+      var eaEl = document.getElementById('zenAudioEarned_' + id);
+      var btn = card.querySelector('[data-zen-play]');
+      if (stEl) stEl.textContent = stateTxt;
+      if (duEl) duEl.textContent = durTxt;
+      if (eaEl) eaEl.textContent = earnedTxt;
+      if (btn) btn.textContent = zenAudioPlayingGain ? '⏸ Pausa' : '▶ Avvia';
+    });
+  }
+
   function habitBadCardHtml(h) {
     if (h.smoke) return smokeCardHtml(h);
     var avoid = badModeOf(h) === 'avoid';
@@ -1174,13 +1270,42 @@
       if (bad) {
         body = habitBadCardHtml(h);
       } else if (h.link) {
+        var isFit = h.link === 'sport';
+        var openFx = isFit ? !!fitOpen[h.id] : !!zenOpen[h.id];
+        var todaySessions = state.sessions.filter(function (s) { return keyOf(new Date(s.ts)) === state.selected; });
+        var totMin = todaySessions.reduce(function (a, s) { return a + (Number(s.minutes) || 0); }, 0);
+        var doneNum = done ? 1 : 0;
+        var lbl = done ? 'fatto' : 'da fare';
+        var stepsHtml = '';
+        if (isFit) {
+          stepsHtml =
+            '<div class="fx-steps">' +
+            '<div><span>Sessioni</span><strong>' + todaySessions.length + '</strong></div>' +
+            '<div><span>Durata</span><strong style="color:var(--cyan);">' + totMin + ' min</strong></div>' +
+            '<div><span>Guadagno</span><strong style="color:var(--green);">+' + totMin + ' min</strong></div>' +
+            '</div>';
+        } else {
+          stepsHtml =
+            '<div class="fx-radio">' +
+            '<div class="fx-radio-row"><span>Frequenze</span><strong id="zenAudioState_' + esc(h.id) + '" style="color:#fff;">▶ Avvia</strong></div>' +
+            '<div class="fx-radio-row"><span>Durata</span><strong id="zenAudioDur_' + esc(h.id) + '" style="color:var(--cyan);">00:00</strong></div>' +
+            '<div class="fx-radio-row"><span>Guadagno</span><strong id="zenAudioEarned_' + esc(h.id) + '" style="color:var(--green);">+0 min</strong></div>' +
+            '<button type="button" class="fx-radio-play" data-zen-play="' + esc(h.id) + '">▶ Avvia</button>' +
+            '</div>';
+        }
         body = '<div class="habit-actions">' +
           '<div class="bad-counter fit-counter">' +
           '<button type="button" class="bad-step bad-minus" data-bad-step="-1" aria-label="Togli sessione">−</button>' +
-          '<div class="bad-count-box"><span class="bad-count">' + (done ? 1 : 0) + '</span><span class="bad-count-lbl">' + (done ? 'fatto' : 'da fare') + '</span></div>' +
+          '<div class="bad-count-box"><span class="bad-count">' + doneNum + '</span><span class="bad-count-lbl">' + lbl + '</span></div>' +
           '<button type="button" class="bad-step bad-plus" data-bad-step="1" aria-label="Aggiungi sessione">+</button>' +
-          '</div>' +
-          '<button type="button" class="habit-goto" data-link="' + h.link + '">Apri ' + linkName(h.link) + '</button></div>';
+          '</div></div>' +
+          '<div class="fx ' + (isFit ? 'fitx' : 'zenx') + (openFx ? ' fx-open' : '') + '" data-' + (isFit ? 'fit' : 'zen') + '-card="' + esc(h.id) + '">' +
+          '<button type="button" class="fx-toggle" data-' + (isFit ? 'fit' : 'zen') + '-toggle="' + esc(h.id) + '" aria-expanded="' + (openFx ? 'true' : 'false') + '">' +
+          '<svg class="ic fx-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+          '<span>' + (openFx ? 'Mostra meno' : 'Mostra altro') + '</span></button>' +
+          '<div class="fx-more">' + stepsHtml +
+          '<button type="button" class="habit-goto" data-link="' + h.link + '" style="margin-top:8px;">Apri ' + linkName(h.link) + '</button>' +
+          '</div></div>';
       } else {
         body = '<div class="habit-actions"><button type="button" class="habit-check' + (done ? ' on' : '') + ' habit-toggle" data-id="' + esc(h.id) + '">' + (done ? 'Fatto ✓' : 'Segna fatto') + '</button></div>';
       }
@@ -1577,6 +1702,30 @@
       }
       if (btn.classList.contains('habit-goto')) {
         switchTab(btn.getAttribute('data-link') === 'zen' ? 'zen' : 'workout');
+        return;
+      }
+      var fitToggle = btn.closest('[data-fit-toggle]');
+      if (fitToggle && h) {
+        fitOpen[h.id] = !fitOpen[h.id];
+        var fitCard = btn.closest('.fitx');
+        if (fitCard) fitCard.classList.toggle('fx-open', !!fitOpen[h.id]);
+        fitToggle.setAttribute('aria-expanded', fitOpen[h.id] ? 'true' : 'false');
+        var fitLbl = fitToggle.querySelector('span');
+        if (fitLbl) fitLbl.textContent = fitOpen[h.id] ? 'Mostra meno' : 'Mostra altro';
+        return;
+      }
+      var zenToggle = btn.closest('[data-zen-toggle]');
+      if (zenToggle && h) {
+        zenOpen[h.id] = !zenOpen[h.id];
+        var zenCard = btn.closest('.zenx');
+        if (zenCard) zenCard.classList.toggle('fx-open', !!zenOpen[h.id]);
+        zenToggle.setAttribute('aria-expanded', zenOpen[h.id] ? 'true' : 'false');
+        var zenLbl = zenToggle.querySelector('span');
+        if (zenLbl) zenLbl.textContent = zenOpen[h.id] ? 'Mostra meno' : 'Mostra altro';
+        return;
+      }
+      if (btn.closest('[data-zen-play]')) {
+        toggleZenAudioGain();
         return;
       }
       var smokeToggle = btn.closest('[data-smoke-toggle]');

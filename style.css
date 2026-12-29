@@ -2320,3 +2320,19 @@ body.yt-on .app { padding-bottom: calc(300px + env(safe-area-inset-bottom)); }
   .smk .smk-ccount { font-size: 2rem; }
   .smk .smk-bcir { width: 48px; height: 48px; font-size: 1.55rem; }
 }
+
+.fx { padding: 6px 0 4px; }
+.fx .fx-toggle { display: flex; align-items: center; justify-content: center; gap: 4px; width: 100%; margin: 6px 0 0; padding: 6px 0 4px; background: none; border: 0; color: #7f8a95; font-size: 11px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; cursor: pointer; }
+.fx .fx-toggle:active { opacity: .7; }
+.fx .fx-chev { width: 16px; height: 16px; transition: transform .2s ease; }
+.fx.fx-open .fx-chev { transform: rotate(180deg); }
+.fx .fx-more { display: none; padding-top: 8px; }
+.fx.fx-open .fx-more { display: block; }
+.fx-steps { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin: 4px 0 8px; }
+.fx-steps div { background: #0c1115; border: 1px solid #232b33; border-radius: 12px; padding: 8px 6px; text-align: center; }
+.fx-steps span { display: block; font-size: .62rem; text-transform: uppercase; color: #7f8a95; margin-bottom: 2px; }
+.fx-steps strong { font-size: 1rem; font-weight: 900; color: #f5a524; }
+.fx-radio { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 8px; }
+.fx-radio-row { display: flex; align-items: center; justify-content: space-between; padding: 6px 10px; background: #0c1115; border: 1px solid #232b33; border-radius: 10px; font-size: .78rem; color: #9aa4ae; }
+.fx-radio-play { width: 100%; padding: 10px; border-radius: 12px; border: 1px solid rgba(34,211,238,.5); background: rgba(34,211,238,.12); color: #67e8f9; font-weight: 800; cursor: pointer; }
+.fx-radio-play:active { transform: scale(.98); }
