@@ -833,6 +833,8 @@
   }
 
   var smokeOpen = {};
+  var PEBBLE_SVG_GAIN = '<svg width="22" height="22" viewBox="0 0 26 26" style="vertical-align:-0.18em;display:inline-block;"><ellipse cx="13" cy="14" rx="10" ry="7" transform="rotate(-10 13 14)" fill="#b43c29" stroke="#7c2d12" stroke-width="1.1"/><path d="M6 12 Q13 16 20 12" stroke="rgba(254,226,226,0.75)" stroke-width="1.3" fill="none" stroke-linecap="round"/></svg>';
+  var SHELL_SVG_GAIN = '<svg width="22" height="22" viewBox="0 0 26 26" style="vertical-align:-0.18em;display:inline-block;"><path d="M3 13 C3 6.5,8 4.2,13 4.2 C18 4.2,23 6.5,23 13 Z" fill="#ffffff" stroke="#94a3b8" stroke-width="1.1"/><path d="M3 13 C3 19.5,8 21.8,13 21.8 C18 21.8,23 19.5,23 13 Z" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.1"/><path d="M3 13 Q6.5 11.4 9.5 13 T16.5 13 T23 13" fill="none" stroke="#64748b" stroke-width="1.2" stroke-linecap="round"/></svg>';
   var fitOpen = {};
   var zenOpen = {};
   var zenAudioPlayingGain = false;
@@ -1133,6 +1135,23 @@
     if (smokePackModal && smokePackModal.classList.contains('on')) renderSmokePackModal();
   }
 
+  function triggerFitZenBurst(id, isFit) {
+    var wrap = document.getElementById('fitZenIco_' + id);
+    if (!wrap) return;
+    var burst = document.createElement('div'); burst.className = 'ico-burst'; burst.style.position = 'absolute'; burst.style.inset = '0';
+    var pCols = isFit ? ['#fb7185', '#ff2d55', '#fda4af', '#f43f5e', '#fde047'] : ['#a78bfa', '#c4b5fd', '#e9d5ff', '#7c3aed', '#fde047'];
+    for (var i = 0; i < 12; i++) {
+      var d = document.createElement('div'); var a = (Math.PI * 2 / 12) * i; var dist = 18 + Math.random() * 16;
+      d.className = 'ash-p'; d.style.background = pCols[i % pCols.length];
+      d.style.setProperty('--tx', Math.round(Math.cos(a) * dist) + 'px');
+      d.style.setProperty('--ty', Math.round(Math.sin(a) * dist) + 'px');
+      d.style.setProperty('--rot', Math.round(Math.random() * 180) + 'deg');
+      burst.appendChild(d);
+    }
+    wrap.style.position = 'relative'; wrap.appendChild(burst);
+    setTimeout(function () { burst.remove(); }, 650);
+  }
+
   /* Audio Zen semplificato per Gain (portato da Minute5). */
   var DAY_FREQ_MAP_GAIN = { 1: { freq: 396, idx: 0 }, 2: { freq: 417, idx: 1 }, 3: { freq: 528, idx: 2 }, 4: { freq: 639, idx: 3 }, 5: { freq: 741, idx: 4 }, 6: { freq: 852, idx: 5 }, 0: { freq: 963, idx: 6 } };
   var BINAURAL_BANDS_GAIN = [{ name: 'Delta', hz: 2.5 }, { name: 'Theta', hz: 6 }, { name: 'Alpha', hz: 10 }, { name: 'Beta', hz: 18 }, { name: 'Gamma', hz: 40 }];
@@ -1296,7 +1315,7 @@
         body = '<div class="habit-actions">' +
           '<div class="bad-counter fit-counter">' +
           '<button type="button" class="bad-step bad-minus" data-bad-step="-1" aria-label="Togli sessione">−</button>' +
-          '<div class="bad-count-box"><span class="bad-count">' + doneNum + '</span><span class="bad-count-lbl">' + lbl + '</span></div>' +
+          '<div class="bad-count-box"><span class="bad-count">' + doneNum + '</span><span class="bad-count-ico" id="fitZenIco_' + esc(h.id) + '">' + (isFit ? PEBBLE_SVG_GAIN : SHELL_SVG_GAIN) + '</span><span class="bad-count-lbl">' + lbl + '</span></div>' +
           '<button type="button" class="bad-step bad-plus" data-bad-step="1" aria-label="Aggiungi sessione">+</button>' +
           '</div></div>' +
           '<div class="fx ' + (isFit ? 'fitx' : 'zenx') + (openFx ? ' fx-open' : '') + '" data-' + (isFit ? 'fit' : 'zen') + '-card="' + esc(h.id) + '">' +
@@ -1767,7 +1786,9 @@
         h.done = h.done && typeof h.done === 'object' ? h.done : {};
         if (dlt > 0) h.done[state.selected] = true; else if (dlt < 0) delete h.done[state.selected];
         saveJSON(KEY_HABITS, state.habits);
+        var _burstId = h.id, _burstFit = h.link === 'sport';
         renderAll();
+        if (dlt > 0) setTimeout(function () { triggerFitZenBurst(_burstId, _burstFit); }, 0);
         return;
       }
       if (stepBtn && h && h.kind === 'bad') {

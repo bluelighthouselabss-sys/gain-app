@@ -2336,3 +2336,6 @@ body.yt-on .app { padding-bottom: calc(300px + env(safe-area-inset-bottom)); }
 .fx-radio-row { display: flex; align-items: center; justify-content: space-between; padding: 6px 10px; background: #0c1115; border: 1px solid #232b33; border-radius: 10px; font-size: .78rem; color: #9aa4ae; }
 .fx-radio-play { width: 100%; padding: 10px; border-radius: 12px; border: 1px solid rgba(34,211,238,.5); background: rgba(34,211,238,.12); color: #67e8f9; font-weight: 800; cursor: pointer; }
 .fx-radio-play:active { transform: scale(.98); }
+
+.ash-p { position: absolute; width: 6px; height: 6px; border-radius: 50%; left: 50%; top: 50%; margin: -3px 0 0 -3px; animation: ashFly .6s cubic-bezier(.16,.84,.44,1) forwards; pointer-events: none; }
+@keyframes ashFly { 0% { transform: translate(0,0) rotate(var(--rot)) scale(1); opacity: 1; } 100% { transform: translate(var(--tx), var(--ty)) rotate(var(--rot)) scale(0); opacity: 0; } }
