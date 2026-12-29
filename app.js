@@ -834,6 +834,8 @@
 
   var smokeOpen = {};
   var smokeHalf = {};
+  var smokeStash = loadJSON('gain.smokestash.v1', {});
+  if (!smokeStash || typeof smokeStash !== 'object' || Array.isArray(smokeStash)) smokeStash = {};
   var smokeCtx = { id: '', key: '' };
   var smokeStashOpen = false;
   var smokeStashTilt = 0;
@@ -855,8 +857,22 @@
     var avg = Math.max(1, Math.round(Number(h.avg) || 7));
     return Math.max(0, avg - allowed);
   }
+  function smokeStashKey(id, key) { return String(id) + '|' + String(key); }
+  function smokeStashGet(id, key) {
+    var v = smokeStash[smokeStashKey(id, key)];
+    v = Number(v);
+    if (!isFinite(v) || v < 0) v = 0;
+    return Math.min(20, Math.round(v * 2) / 2);
+  }
+  function smokeStashSet(id, key, val) {
+    val = Number(val);
+    if (!isFinite(val) || val < 0) val = 0;
+    val = Math.min(20, Math.round(val * 2) / 2);
+    smokeStash[smokeStashKey(id, key)] = val;
+    saveJSON('gain.smokestash.v1', smokeStash);
+  }
   function smokeConserved(allowed, count) {
-    return Math.min(20, Math.max(0, Math.round((allowed - count) * 2) / 2));
+    return 0;
   }
   function smokeCtxHabit() {
     var h = state.habits.find(function (x) { return x.id === smokeCtx.id; }) || null;
@@ -896,7 +912,7 @@
       '<button type="button" class="smk-bcir smk-minus" data-bad-step="-1" aria-label="Togli una sigaretta">−</button>' +
       '<div class="smk-ccnt">' +
       '<div class="smk-ccount" style="color:' + cInfo.col + ';text-shadow:' + cInfo.glow + '"><span>' + fmtCigCount(count) + '</span><span class="bad-count-ico smk-ico-wrap">' + smokeCigSvg(count, allowed, extraOver) + '</span></div>' +
-      '<div class="smk-ctarg"><div>' + limitLine + '</div>' +
+      '<div class="smk-ctarg"><div>' + limitLine + '</div><div>' + finalLine + '</div>' +
       (spezzateTotal > 0 ? '<div class="smk-stack"><span class="smk-stack-plus">+</span><strong>' + spezzateTotal + '</strong> ' + BROKEN_CIG_SVG + ' spezzat' + (spezzateTotal === 1 ? 'a' : 'e') + '</div>' : '') +
       '</div></div>' +
       '<button type="button" class="smk-bcir smk-plus" data-bad-step="1" aria-label="Aggiungi una sigaretta">+</button>' +
@@ -905,9 +921,6 @@
       '<svg class="ic smk-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
       '<span>' + (open ? 'Mostra meno' : 'Mostra altro') + '</span></button>' +
       '<div class="smk-more">' +
-      '<div class="smk-ctarg smk-ctarg-more"><div>' + limitLine + '</div><div>' + finalLine + '</div>' +
-      (spezzateTotal > 0 ? '<div class="smk-stack"><span class="smk-stack-plus">+</span><strong>' + spezzateTotal + '</strong> ' + BROKEN_CIG_SVG + ' spezzat' + (spezzateTotal === 1 ? 'a' : 'e') + '</div>' : '') +
-      '</div>' +
       '<div class="smk-ptrack"><div class="smk-pfill" style="width:' + Math.max(0, Math.min(100, ratio * 100)).toFixed(1) + '%;background:' + cInfo.col + ';box-shadow:' + cInfo.glow + '"></div></div>' +
       '<div class="smk-salario"><span>💼 Salario settimanale</span><strong>+' + fmtEur(spezzateTotal * unit * 7) + ' (+' + fmtEur(spezzateTotal * unit) + '/gg)</strong></div>' +
       '<div class="smk-egrid">' +
@@ -960,7 +973,7 @@
     var key = smokeCtx.key || state.selected || TODAY_KEY;
     var allowed = badAllowedForDate(h, parseDayKey(key));
     var count = badCountOf(h, key);
-    var conserved = smokeConserved(allowed, count);
+    var conserved = smokeStashGet(h.id, key);
     var unit = smokeUnit(h.smoke);
     drawSmokePack('smokePackBig', conserved, smokeStashOpen, smokeStashTilt);
     var sub = $('#smokePackSub');
@@ -1105,7 +1118,7 @@
       if (!h || !h.smoke) return;
       var key = state.selected || TODAY_KEY;
       var allowed = badAllowedForDate(h, parseDayKey(key));
-      var conserved = smokeConserved(allowed, badCountOf(h, key));
+      var conserved = smokeStashGet(h.id, key);
       drawSmokePack('smkPackMini_' + id, conserved, false, 0);
     });
     if (smokePackModal && smokePackModal.classList.contains('on')) renderSmokePackModal();
@@ -1162,7 +1175,11 @@
         body = habitBadCardHtml(h);
       } else if (h.link) {
         body = '<div class="habit-actions">' +
-          '<button type="button" class="habit-check' + (done ? ' on' : '') + '" disabled>' + (done ? 'Fatto ✓' : 'Da fare') + '</button>' +
+          '<div class="bad-counter fit-counter">' +
+          '<button type="button" class="bad-step bad-minus" data-bad-step="-1" aria-label="Togli sessione">−</button>' +
+          '<div class="bad-count-box"><span class="bad-count">' + (done ? 1 : 0) + '</span><span class="bad-count-lbl">' + (done ? 'fatto' : 'da fare') + '</span></div>' +
+          '<button type="button" class="bad-step bad-plus" data-bad-step="1" aria-label="Aggiungi sessione">+</button>' +
+          '</div>' +
           '<button type="button" class="habit-goto" data-link="' + h.link + '">Apri ' + linkName(h.link) + '</button></div>';
       } else {
         body = '<div class="habit-actions"><button type="button" class="habit-check' + (done ? ' on' : '') + ' habit-toggle" data-id="' + esc(h.id) + '">' + (done ? 'Fatto ✓' : 'Segna fatto') + '</button></div>';
@@ -1596,6 +1613,14 @@
       if (btn.closest('[data-smoke-peak]') && h) { if (typeof toast === 'function') toast('⏰ Ora di Punta AI: prossimamente in Gain.'); return; }
       if (btn.closest('[data-smoke-gadget]') && h) { if (typeof toast === 'function') toast('🔒 Gadget: prossimamente in Gain.'); return; }
       var stepBtn = btn.closest('[data-bad-step]');
+      if (stepBtn && h && h.link) {
+        var dlt = Number(stepBtn.getAttribute('data-bad-step')) || 0;
+        h.done = h.done && typeof h.done === 'object' ? h.done : {};
+        if (dlt > 0) h.done[state.selected] = true; else if (dlt < 0) delete h.done[state.selected];
+        saveJSON(KEY_HABITS, state.habits);
+        renderAll();
+        return;
+      }
       if (stepBtn && h && h.kind === 'bad') {
         var delta = Number(stepBtn.getAttribute('data-bad-step')) || 0;
         var selKey = state.selected || TODAY_KEY;
@@ -4760,6 +4785,9 @@
       if (cur <= 0) { if (typeof toast === 'function') toast('Nessuna sigaretta da conservare oggi.'); return; }
       var next = Math.max(0, Math.round((cur - 1) * 100) / 100);
       if (next > 0) h.counts[key] = next; else delete h.counts[key];
+      var curStash = smokeStashGet(h.id, key);
+      if (curStash >= 20) { if (typeof toast === 'function') toast('Pacchetto pieno (max 20).'); return; }
+      smokeStashSet(h.id, key, curStash + 1);
       saveJSON(KEY_HABITS, state.habits);
       renderAll();
       if (smokePackModal && smokePackModal.classList.contains('on')) renderSmokePackModal();

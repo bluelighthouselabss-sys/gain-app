@@ -2284,7 +2284,7 @@ body.yt-on .app { padding-bottom: calc(300px + env(safe-area-inset-bottom)); }
 .smk .smk-mbar strong { color: #ffd9c2; font-variant-numeric: tabular-nums; }
 .smk .smk-sos { width: 100%; margin-top: 11px; padding: 12px 14px; border-radius: 16px; border: 1px solid rgba(255, 45, 85, .55); background: linear-gradient(135deg, rgba(255, 45, 85, .18), rgba(192, 86, 190, .16)); color: #ffd5da; font-weight: 800; font-size: .88rem; letter-spacing: .6px; text-transform: uppercase; cursor: pointer; }
 .smk .smk-sos:active { transform: scale(.98); }
-.smk .smk-perks { display: grid; grid-template-columns: 1fr; gap: 9px; margin-top: 11px; }
+.smk .smk-perks { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 11px; }
 .smk .smk-perk { padding: 10px 8px; border-radius: 15px; border: 1px solid #2a3440; background: #0c1115; color: #e8eef4; text-align: center; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .smk .smk-perk:active { transform: scale(.98); }
 .smk .smk-perk strong { font-size: .8rem; color: #f5a524; }
