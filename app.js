@@ -642,8 +642,8 @@
   }
   function habitTimeLabel(h) { return h.time ? h.time : 'Orario da impostare'; }
   function habitDone(h, key) {
-    if (h.link === 'sport') return state.sessions.some(function (s) { return keyOf(new Date(s.ts)) === key; });
-    if (h.link === 'zen') return state.zenSessions.some(function (s) { return keyOf(new Date(s.ts)) === key; });
+    if (h.link === 'sport') return state.sessions.some(function (s) { return keyOf(new Date(s.ts)) === key; }) || !!(h.done && h.done[key]);
+    if (h.link === 'zen') return state.zenSessions.some(function (s) { return keyOf(new Date(s.ts)) === key; }) || !!(h.done && h.done[key]);
     return !!(h.done && h.done[key]);
   }
   function habitsForDay(key) {
