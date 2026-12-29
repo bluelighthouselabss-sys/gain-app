@@ -1,29 +1,21 @@
-/* notes.js — Appunti: cartella in fondo a ogni sezione. Allegati immagini e .txt. */
+/* notes.js — Diario: video YouTube preferiti (con riproduzione in sottofondo), foto e file TXT. */
 (function () {
   'use strict';
 
-  var KEY = 'gain.notes.v1';
-  var SECTIONS = ['workout', 'zen', 'food', 'sleep'];
+  var KEY = 'gain.diary.v1';
+  var OLD_KEY = 'gain.notes.v1';
+  var OLD_SECTIONS = ['workout', 'zen', 'food', 'sleep'];
   var STORE = load();
+  var active = null;
 
-  function load() {
-    try {
-      var raw = localStorage.getItem(KEY);
-      var v = raw ? JSON.parse(raw) : null;
-      if (v && typeof v === 'object') return v;
-    } catch (e) { /* storage blocked */ }
-    return {};
-  }
-  function save() {
-    try { localStorage.setItem(KEY, JSON.stringify(STORE)); } catch (e) { /* storage full */ }
-  }
-  function list(sec) { return Array.isArray(STORE[sec]) ? STORE[sec] : []; }
+  function $(sel) { return document.querySelector(sel); }
   function esc(s) {
-    return String(s).replace(/[&<>"]/g, function (c) {
+    return String(s).replace(/[&<>\"]/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
     });
   }
   function fmtSize(b) {
+    b = Number(b) || 0;
     if (b < 1024) return b + ' B';
     if (b < 1048576) return Math.round(b / 1024) + ' KB';
     return (b / 1048576).toFixed(1) + ' MB';
@@ -32,129 +24,132 @@
     function p(n) { return String(n).padStart(2, '0'); }
     return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
   }
-
-  /* ---------- CSS ---------- */
-  var css = document.createElement('style');
-  css.textContent = [
-    '.notes-folder{margin-top:18px;background:linear-gradient(180deg,#14181d,#0f1215);border:1px solid #242a30;border-radius:18px;overflow:hidden}',
-    '.notes-toggle{width:100%;display:flex;align-items:center;gap:10px;padding:14px 16px;background:none;border:0;color:var(--text);font-size:15px;font-weight:800;cursor:pointer;text-align:left}',
-    '.notes-toggle:active{opacity:.75}',
-    '.notes-toggle .ic{font-size:19px;color:#9fb3c8}',
-    '.notes-count{margin-left:auto;min-width:22px;padding:2px 7px;border-radius:999px;background:#1f2730;color:#9fb3c8;font-size:11.5px;font-weight:800;text-align:center}',
-    '.notes-count:empty{display:none}',
-    '.notes-chev{font-size:18px;color:#7f8b99;transition:transform .2s}',
-    '.notes-folder.open .notes-chev{transform:rotate(180deg)}',
-    '.notes-body{padding:0 16px 16px;border-top:1px solid #1d2329}',
-    '.notes-list{display:flex;flex-direction:column;gap:10px;padding-top:12px}',
-    '.notes-list:empty{display:none}',
-    '.note-item{display:flex;align-items:center;gap:10px;background:#12161b;border:1px solid #232a32;border-radius:14px;padding:10px}',
-    '.note-thumb{width:46px;height:46px;border-radius:10px;object-fit:cover;flex:0 0 auto;background:#0e1114}',
-    '.note-txt-ico{width:46px;height:46px;border-radius:10px;display:grid;place-items:center;background:#17202b;color:#7fdcff;font-size:11px;font-weight:800;flex:0 0 auto}',
-    '.note-main{min-width:0;flex:1}',
-    '.note-name{font-size:13.5px;font-weight:700;color:#e9eef3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
-    '.note-meta{font-size:11.5px;color:var(--muted);margin-top:2px}',
-    '.note-del{width:32px;height:32px;border-radius:10px;border:1px solid #2b3644;background:#161d27;color:#ff8a9c;font-size:15px;cursor:pointer;flex:0 0 auto}',
-    '.note-del:active{opacity:.7}',
-    '.notes-add{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:12px;padding:12px;border:1px dashed #2b3644;border-radius:14px;color:#9fb3c8;font-size:14px;font-weight:700;cursor:pointer}',
-    '.notes-add .ic{font-size:18px}',
-    '.notes-add:active{opacity:.75}',
-    '.notes-msg{margin:10px 0 0;font-size:12.5px;color:var(--muted)}',
-    '.notes-msg.err{color:#ff8a9c}'
-  ].join('');
-  document.head.appendChild(css);
-
-  /* ---------- HTML ---------- */
-  var TABS = { workout: '#tabWorkout', zen: '#tabZen', food: '#tabFood', sleep: '#tabSleep' };
-
-  function folderHtml(sec) {
-    return '<section class="notes-folder" data-notes="' + sec + '">' +
-      '<button class="notes-toggle" type="button" aria-expanded="false">' +
-      '<svg class="ic"><use href="#i-doc"/></svg><span>Appunti</span><span class="notes-count"></span>' +
-      '<svg class="ic notes-chev"><use href="#i-chev"/></svg></button>' +
-      '<div class="notes-body" hidden>' +
-      '<div class="notes-list"></div>' +
-      '<label class="notes-add"><svg class="ic"><use href="#i-plus"/></svg>Allega immagine o .txt' +
-      '<input type="file" accept="image/*,text/plain,.txt" multiple hidden></label>' +
-      '</div></section>';
+  function newId(prefix) {
+    return prefix + Date.now() + Math.random().toString(36).slice(2, 6);
   }
 
-  function inject() {
-    if (!document.getElementById('i-chev')) {
-      var svgNS = 'http://www.w3.org/2000/svg';
-      var svg = document.createElementNS(svgNS, 'svg');
-      svg.setAttribute('width', '0');
-      svg.setAttribute('height', '0');
-      svg.style.position = 'absolute';
-      svg.setAttribute('aria-hidden', 'true');
-      var sym = document.createElementNS(svgNS, 'symbol');
-      sym.setAttribute('id', 'i-chev');
-      sym.setAttribute('viewBox', '0 0 24 24');
-      var path = document.createElementNS(svgNS, 'path');
-      path.setAttribute('fill', 'none');
-      path.setAttribute('stroke', 'currentColor');
-      path.setAttribute('stroke-width', '2.2');
-      path.setAttribute('stroke-linecap', 'round');
-      path.setAttribute('stroke-linejoin', 'round');
-      path.setAttribute('d', 'M6 9l6 6 6-6');
-      sym.appendChild(path);
-      svg.appendChild(sym);
-      document.body.insertBefore(svg, document.body.firstChild);
-    }
-    SECTIONS.forEach(function (sec) {
-      var tab = document.querySelector(TABS[sec]);
-      if (!tab || tab.querySelector('.notes-folder')) return;
-      var holder = document.createElement('div');
-      holder.innerHTML = folderHtml(sec);
-      tab.appendChild(holder.firstChild);
+  function normItem(n) {
+    if (!n || typeof n !== 'object') return null;
+    if (n.kind !== 'image' && n.kind !== 'text') return null;
+    if (typeof n.data !== 'string' || !n.data) return null;
+    return {
+      id: String(n.id || newId(n.kind === 'image' ? 'i' : 't')),
+      ts: Number(n.ts) || Date.now(),
+      kind: n.kind,
+      name: String(n.name || (n.kind === 'image' ? 'foto' : 'appunto.txt')),
+      size: Number(n.size) || (n.kind === 'text' ? n.data.length : 0),
+      data: n.data,
+      date: String(n.date || '')
+    };
+  }
+  function normFav(f) {
+    if (!f || typeof f !== 'object') return null;
+    var id = String(f.videoId || '');
+    if (!/^[A-Za-z0-9_-]{11}$/.test(id)) return null;
+    return {
+      id: String(f.id || newId('f')),
+      ts: Number(f.ts) || Date.now(),
+      videoId: id,
+      title: String(f.title || 'Video YouTube')
+    };
+  }
+  function normStore(v) {
+    var out = { items: [], favs: [] };
+    if (!v || typeof v !== 'object' || Array.isArray(v)) return out;
+    (Array.isArray(v.items) ? v.items : []).forEach(function (n) {
+      var x = normItem(n);
+      if (x) out.items.push(x);
     });
+    (Array.isArray(v.favs) ? v.favs : []).forEach(function (f) {
+      var x = normFav(f);
+      if (x) out.favs.push(x);
+    });
+    return out;
+  }
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (raw) return normStore(JSON.parse(raw));
+    } catch (e) { /* storage blocked or invalid */ }
+    var migrated = { items: [], favs: [] };
+    try {
+      var oldRaw = localStorage.getItem(OLD_KEY);
+      if (oldRaw) {
+        var old = JSON.parse(oldRaw);
+        var seen = {};
+        OLD_SECTIONS.forEach(function (sec) {
+          var arr = old && Array.isArray(old[sec]) ? old[sec] : [];
+          arr.forEach(function (n) {
+            var x = normItem(n);
+            if (!x || seen[x.id]) return;
+            seen[x.id] = true;
+            migrated.items.push(x);
+          });
+        });
+      }
+    } catch (e) { /* old notes unreadable */ }
+    return migrated;
+  }
+  function save() {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(STORE));
+      return true;
+    } catch (e) { return false; }
   }
 
-  /* ---------- Render ---------- */
-  var open = {};
+  function showMsg(sel, text, err) {
+    var el = $(sel);
+    if (!el) return;
+    el.textContent = text || '';
+    el.hidden = !text;
+    el.className = 'diary-msg' + (err ? ' err' : '');
+  }
 
-  function render(folder) {
-    var sec = folder.getAttribute('data-notes');
-    var items = list(sec);
-    folder.classList.toggle('open', !!open[sec]);
-    var body = folder.querySelector('.notes-body');
-    if (body) body.hidden = !open[sec];
-    var tg = folder.querySelector('.notes-toggle');
-    if (tg) tg.setAttribute('aria-expanded', open[sec] ? 'true' : 'false');
-    var cnt = folder.querySelector('.notes-count');
-    if (cnt) cnt.textContent = items.length ? String(items.length) : '';
-    var box = folder.querySelector('.notes-list');
+  /* ---------------- Foto e file TXT ---------------- */
+
+  function sortedItems(kind) {
+    return STORE.items.filter(function (n) { return n.kind === kind; }).sort(function (a, b) { return b.ts - a.ts; });
+  }
+
+  function renderPhotos() {
+    var box = $('#diaryPhotos');
     if (!box) return;
-    if (!items.length) { box.innerHTML = ''; return; }
-    box.innerHTML = items.slice().sort(function (a, b) { return b.ts - a.ts; }).map(function (n) {
-      var thumb = (n.kind === 'image' && n.data)
-        ? '<img class="note-thumb" src="' + esc(n.data) + '" alt="">'
-        : '<span class="note-txt-ico">TXT</span>';
-      return '<div class="note-item" data-id="' + esc(n.id) + '">' + thumb +
-        '<div class="note-main"><div class="note-name">' + esc(n.name) + '</div>' +
-        '<div class="note-meta">' + esc(n.date || '') + (n.size ? ' · ' + fmtSize(n.size) : '') + '</div></div>' +
-        '<button class="note-del" type="button" aria-label="Rimuovi appunto">✕</button></div>';
-    }).join('');
+    var items = sortedItems('image');
+    var html = '';
+    if (!items.length) html += '<div class="diary-empty">Nessuna foto</div>';
+    items.forEach(function (n) {
+      html += '<div class="diary-photo" data-id="' + esc(n.id) + '">' +
+        '<button type="button" class="diary-photo-open" aria-label="Apri foto" title="' + esc(n.name) + '">' +
+        '<img src="' + esc(n.data) + '" alt="' + esc(n.name) + '" loading="lazy"></button>' +
+        '<button type="button" class="diary-del" aria-label="Elimina foto" title="Elimina">✕</button></div>';
+    });
+    html += '<label class="diary-add diary-add-photo">' +
+      '<span class="diary-add-plus">+</span><span>Foto</span>' +
+      '<input type="file" accept="image/*" multiple hidden></label>';
+    box.innerHTML = html;
   }
 
-  function renderAll() {
-    document.querySelectorAll('.notes-folder').forEach(render);
+  function renderTxt() {
+    var box = $('#diaryTxt');
+    if (!box) return;
+    var items = sortedItems('text');
+    var html = '';
+    if (!items.length) html += '<div class="diary-empty">Nessun file</div>';
+    items.forEach(function (n) {
+      html += '<div class="diary-file" data-id="' + esc(n.id) + '">' +
+        '<button type="button" class="diary-file-open" title="Apri ' + esc(n.name) + '">' +
+        '<span class="diary-txt-ico">TXT</span>' +
+        '<span class="diary-file-info"><span class="diary-file-name">' + esc(n.name) + '</span>' +
+        '<span class="diary-file-meta">' + esc(n.date || '') + (n.size ? ' · ' + fmtSize(n.size) : '') + '</span></span></button>' +
+        '<button type="button" class="diary-del" aria-label="Elimina file" title="Elimina">✕</button></div>';
+    });
+    html += '<label class="diary-add diary-add-txt">' +
+      '<span class="diary-add-plus">+</span><span>File .txt</span>' +
+      '<input type="file" accept=".txt,text/plain" multiple hidden></label>';
+    box.innerHTML = html;
   }
 
-  function msg(folder, text, err) {
-    var row = folder.querySelector('.notes-msg');
-    if (!text) { if (row) row.remove(); return; }
-    if (!row) {
-      row = document.createElement('p');
-      row.className = 'notes-msg';
-      var b = folder.querySelector('.notes-body');
-      if (b) b.appendChild(row);
-    }
-    row.textContent = text;
-    row.className = 'notes-msg' + (err ? ' err' : '');
-  }
-
-  /* ---------- Files ---------- */
-  function compress(dataUrl) {
+  function compressDataUrl(dataUrl) {
     return new Promise(function (resolve, reject) {
       var img = new Image();
       img.onerror = function () { reject(new Error('bad image')); };
@@ -173,95 +168,438 @@
     });
   }
 
-  function addFile(sec, file) {
-    var folder = document.querySelector('.notes-folder[data-notes="' + sec + '"]');
-    var isImg = /^image\//.test(file.type || '');
-    var isTxt = /text\/plain/.test(file.type || '') || /\.txt$/i.test(file.name || '');
-    if (!isImg && !isTxt) {
-      if (folder) msg(folder, 'Formato non supportato: allega immagini o file .txt.', true);
-      return;
-    }
-    if (!isImg && file.size > 800 * 1024) {
-      if (folder) msg(folder, 'File troppo grande (max 800 KB).', true);
-      return;
-    }
-    var reader = new FileReader();
-    reader.onerror = function () { if (folder) msg(folder, 'Impossibile leggere il file.', true); };
-    reader.onload = function () {
-      var data = String(reader.result || '');
-      var finish = function (stored) {
-        var arr = STORE[sec];
-        if (!Array.isArray(arr)) arr = STORE[sec] = [];
-        arr.push({
-          id: 'n' + Date.now() + Math.random().toString(36).slice(2, 6),
-          ts: Date.now(),
-          kind: isImg ? 'image' : 'text',
-          name: file.name || (isImg ? 'immagine' : 'appunto.txt'),
-          size: file.size || stored.length,
-          data: stored,
-          date: keyOf(new Date())
-        });
-        save();
-        if (folder) { open[sec] = true; msg(folder, ''); render(folder); }
+  function addPhotos(files) {
+    var arr = Array.prototype.slice.call(files || []);
+    if (!arr.length) return;
+    showMsg('#diaryFotoMsg', '', false);
+    arr.forEach(function (file) {
+      var isImg = /^image\//.test(file.type || '') || /\.(jpe?g|png|gif|webp|bmp|heic|heif)$/i.test(file.name || '');
+      if (!isImg) { showMsg('#diaryFotoMsg', 'Formato non supportato: allega immagini.', true); return; }
+      var reader = new FileReader();
+      reader.onerror = function () { showMsg('#diaryFotoMsg', 'Impossibile leggere l\'immagine.', true); };
+      reader.onload = function () {
+        var raw = String(reader.result || '');
+        function finish(data) {
+          var item = {
+            id: newId('i'), ts: Date.now(), kind: 'image',
+            name: file.name || 'foto',
+            size: Math.round(String(data).length * 0.75),
+            data: data, date: keyOf(new Date())
+          };
+          STORE.items.push(item);
+          if (!save()) {
+            STORE.items.pop();
+            showMsg('#diaryFotoMsg', 'Memoria piena: la foto non è stata salvata. Elimina qualche foto vecchia.', true);
+          } else {
+            showMsg('#diaryFotoMsg', '', false);
+          }
+          renderPhotos();
+        }
+        compressDataUrl(raw).then(finish, function () { finish(raw); });
       };
-      if (isImg) compress(data).then(finish).catch(function () { finish(data); });
-      else finish(data);
-    };
-    if (isImg) reader.readAsDataURL(file);
-    else reader.readAsText(file);
+      reader.readAsDataURL(file);
+    });
   }
 
-  /* ---------- Events ---------- */
-  document.addEventListener('click', function (ev) {
-    var toggle = ev.target.closest ? ev.target.closest('.notes-toggle') : null;
-    if (toggle) {
-      var folder = toggle.closest('.notes-folder');
-      var sec = folder.getAttribute('data-notes');
-      open[sec] = !open[sec];
-      render(folder);
+  function addTxt(files) {
+    var arr = Array.prototype.slice.call(files || []);
+    if (!arr.length) return;
+    showMsg('#diaryTxtMsg', '', false);
+    arr.forEach(function (file) {
+      var isTxt = /text\/plain/.test(file.type || '') || /\.txt$/i.test(file.name || '');
+      if (!isTxt) { showMsg('#diaryTxtMsg', 'Formato non supportato: allega file .txt.', true); return; }
+      if (file.size > 800 * 1024) { showMsg('#diaryTxtMsg', 'File troppo grande (max 800 KB).', true); return; }
+      var reader = new FileReader();
+      reader.onerror = function () { showMsg('#diaryTxtMsg', 'Impossibile leggere il file.', true); };
+      reader.onload = function () {
+        var text = String(reader.result || '');
+        var item = {
+          id: newId('t'), ts: Date.now(), kind: 'text',
+          name: file.name || 'appunto.txt', size: file.size || text.length,
+          data: text, date: keyOf(new Date())
+        };
+        STORE.items.push(item);
+        if (!save()) {
+          STORE.items.pop();
+          showMsg('#diaryTxtMsg', 'Memoria piena: il file non è stato salvato. Elimina qualche file vecchio.', true);
+        } else {
+          showMsg('#diaryTxtMsg', '', false);
+        }
+        renderTxt();
+      };
+      reader.readAsText(file);
+    });
+  }
+
+  /* ---------------- Viewer foto / testo ---------------- */
+
+  function ensureViewer() {
+    var el = $('#diaryViewer');
+    if (el) return el;
+    el = document.createElement('div');
+    el.id = 'diaryViewer';
+    el.className = 'diary-viewer';
+    el.hidden = true;
+    el.innerHTML = '<div class="diary-viewer-card" role="dialog" aria-modal="true" aria-label="Anteprima">' +
+      '<div class="diary-viewer-head"><span class="diary-viewer-title" id="diaryViewerTitle"></span>' +
+      '<button type="button" class="icon-close" id="diaryViewerClose" aria-label="Chiudi"><svg class="ic"><use href="#i-close"/></svg></button></div>' +
+      '<div class="diary-viewer-body" id="diaryViewerBody"></div></div>';
+    document.body.appendChild(el);
+    el.addEventListener('click', function (ev) {
+      if (ev.target === el || (ev.target.closest && ev.target.closest('#diaryViewerClose'))) closeViewer();
+    });
+    return el;
+  }
+  function closeViewer() {
+    var el = $('#diaryViewer');
+    if (el) el.hidden = true;
+    var body = $('#diaryViewerBody');
+    if (body) body.innerHTML = '';
+  }
+  function openViewer(item) {
+    var el = ensureViewer();
+    var title = $('#diaryViewerTitle');
+    var body = $('#diaryViewerBody');
+    if (title) title.textContent = item.name || '';
+    if (!body) return;
+    body.innerHTML = '';
+    if (item.kind === 'image') {
+      var img = document.createElement('img');
+      img.className = 'diary-viewer-img';
+      img.src = item.data;
+      img.alt = item.name || 'foto';
+      body.appendChild(img);
+    } else {
+      var pre = document.createElement('pre');
+      pre.className = 'diary-viewer-text';
+      pre.textContent = item.data;
+      body.appendChild(pre);
+      var dl = document.createElement('button');
+      dl.type = 'button';
+      dl.className = 'diary-btn';
+      dl.textContent = 'Scarica .txt';
+      dl.addEventListener('click', function () {
+        var blob = new Blob([item.data], { type: 'text/plain;charset=utf-8' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = item.name || 'appunto.txt';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+      });
+      body.appendChild(dl);
+    }
+    el.hidden = false;
+  }
+
+  /* ---------------- YouTube: preferiti + riproduzione ---------------- */
+
+  function parseVideoInput(raw) {
+    var s = String(raw || '').trim();
+    if (!s) return null;
+    var id = '';
+    if (/^[A-Za-z0-9_-]{11}$/.test(s)) {
+      id = s;
+    } else {
+      var m = s.match(/(?:youtu\.be\/|v=|\/embed\/|\/shorts\/|\/live\/|\/watch\/)([A-Za-z0-9_-]{11})/);
+      if (m) id = m[1];
+      else if (/youtu\.?be/i.test(s)) {
+        var m2 = s.match(/([A-Za-z0-9_-]{11})/);
+        if (m2) id = m2[1];
+      }
+    }
+    if (!id) return null;
+    var extra = s.replace(/https?:\/\/\S+/g, ' ').replace(/\s+/g, ' ').trim();
+    if (extra.length < 2) extra = '';
+    return { id: id, title: extra ? extra.slice(0, 90) : '' };
+  }
+
+  function thumbUrl(id) {
+    return 'https://i.ytimg.com/vi/' + encodeURIComponent(id) + '/mqdefault.jpg';
+  }
+
+  function renderFavs() {
+    var box = $('#diaryFavs');
+    if (!box) return;
+    var favs = STORE.favs.slice().sort(function (a, b) { return b.ts - a.ts; });
+    if (!favs.length) {
+      box.innerHTML = '<div class="diary-empty">Nessun preferito.<br>Incolla un link qui sopra.</div>';
       return;
     }
-    var del = ev.target.closest ? ev.target.closest('.note-del') : null;
-    if (del) {
-      var fol = del.closest('.notes-folder');
-      var s = fol.getAttribute('data-notes');
-      var item = del.closest('.note-item');
-      var id = item.getAttribute('data-id');
-      var note = list(s).find(function (n) { return n.id === id; });
-      if (!note) return;
-      if (!window.confirm('Rimuovere "' + note.name + '"?')) return;
-      STORE[s] = list(s).filter(function (n) { return n.id !== id; });
-      save();
-      render(fol);
+    box.innerHTML = favs.map(function (f) {
+      var on = active && active.videoId === f.videoId;
+      var cls = 'fav-item' + (on ? (active.playing ? ' playing' : ' paused') : '');
+      return '<div class="' + cls + '" data-id="' + esc(f.id) + '">' +
+        '<button type="button" class="fav-main" aria-label="Riproduci video" title="' + esc(f.title) + '">' +
+        '<span class="fav-thumb"><img src="' + thumbUrl(f.videoId) + '" alt="" loading="lazy">' +
+        '<span class="fav-play">' + (on && active.playing ? '❚❚' : '▶') + '</span></span>' +
+        '<span class="fav-title">' + esc(f.title || 'Video YouTube') + '</span>' +
+        (on ? '<span class="fav-state">' + (active.playing ? 'In ascolto' : 'In pausa') + '</span>' : '') +
+        '</button>' +
+        '<span class="fav-actions">' +
+        '<a class="fav-open" href="https://www.youtube.com/watch?v=' + encodeURIComponent(f.videoId) + '" target="_blank" rel="noopener" aria-label="Apri su YouTube" title="Apri su YouTube">↗</a>' +
+        '<button type="button" class="fav-del" aria-label="Rimuovi preferito" title="Rimuovi">✕</button></span></div>';
+    }).join('');
+  }
+
+  function embedUrl(id) {
+    return 'https://www.youtube.com/embed/' + encodeURIComponent(id) +
+      '?autoplay=1&playsinline=1&rel=0&enablejsapi=1&origin=' + encodeURIComponent(location.origin);
+  }
+
+  function updatePlayerUi() {
+    var dock = $('#ytDock');
+    var on = !!active;
+    if ($('#diaryNow')) $('#diaryNow').hidden = !on;
+    document.body.classList.toggle('yt-on', on);
+    if (!dock) return;
+    dock.hidden = !on;
+    if (!on) {
+      dock.classList.remove('expanded');
+      return;
     }
-  });
+    var label = active.title || 'Video YouTube';
+    if ($('#ytDockTitle')) $('#ytDockTitle').textContent = label;
+    if ($('#diaryNowTitle')) $('#diaryNowTitle').textContent = (active.playing ? 'In ascolto: ' : 'In pausa: ') + label;
+    if ($('#ytDockToggle')) $('#ytDockToggle').textContent = active.playing ? 'Pausa' : 'Riprendi';
+    if ($('#diaryNowToggle')) $('#diaryNowToggle').textContent = active.playing ? 'Pausa' : 'Riprendi';
+    if ($('#ytDockExpand')) $('#ytDockExpand').textContent = dock.classList.contains('expanded') ? 'Riduci' : 'Ingrandisci';
+  }
 
-  document.addEventListener('change', function (ev) {
-    var input = ev.target;
-    if (!input || !input.closest || !input.closest('.notes-add')) return;
-    var fol = input.closest('.notes-folder');
-    var sec = fol.getAttribute('data-notes');
-    var files = Array.prototype.slice.call(input.files || []);
-    files.forEach(function (f) { addFile(sec, f); });
-    input.value = '';
-  });
+  function ytCommand(func) {
+    var frame = $('#ytFrame');
+    if (!frame || !frame.contentWindow) return;
+    try {
+      frame.contentWindow.postMessage(JSON.stringify({ event: 'command', func: func, args: [] }), '*');
+    } catch (e) { /* iframe not ready */ }
+  }
 
-  // Clear notes together with "Reset all data" (only if the user confirms).
-  document.addEventListener('click', function (ev) {
-    var btn = ev.target.closest ? ev.target.closest('#resetData') : null;
-    if (!btn) return;
-    var orig = window.confirm;
-    window.confirm = function (m) {
-      var ok = orig.call(window, m);
-      window.confirm = orig;
-      if (ok) {
-        try { localStorage.removeItem(KEY); } catch (e) { /* blocked */ }
-        STORE = {};
-      }
-      return ok;
+  function playVideo(videoId, title, favId) {
+    var frame = $('#ytFrame');
+    if (!frame) return;
+    frame.src = embedUrl(videoId);
+    active = {
+      videoId: videoId,
+      title: title || 'Video YouTube',
+      favId: favId || '',
+      playing: true
     };
-  }, true);
+    updatePlayerUi();
+    renderFavs();
+  }
 
-  inject();
-  renderAll();
+  function togglePlay() {
+    if (!active) return;
+    active.playing = !active.playing;
+    ytCommand(active.playing ? 'playVideo' : 'pauseVideo');
+    updatePlayerUi();
+    renderFavs();
+  }
+
+  function stopPlayback() {
+    var frame = $('#ytFrame');
+    if (frame) frame.src = 'about:blank';
+    active = null;
+    updatePlayerUi();
+    renderFavs();
+  }
+
+  function toggleExpand() {
+    var dock = $('#ytDock');
+    if (!dock || !active) return;
+    dock.classList.toggle('expanded');
+    updatePlayerUi();
+  }
+
+  function selectFav(fav) {
+    if (active && active.videoId === fav.videoId) {
+      togglePlay();
+      return;
+    }
+    playVideo(fav.videoId, fav.title, fav.id);
+  }
+
+  /* ---------------- Eventi ---------------- */
+
+  function onDiaryClick(ev) {
+    var del = ev.target.closest ? ev.target.closest('.diary-del') : null;
+    if (del) {
+      var holder = del.closest('[data-id]');
+      var id = holder ? holder.getAttribute('data-id') : '';
+      var item = STORE.items.find(function (n) { return n.id === id; });
+      if (!item) return;
+      if (!window.confirm('Eliminare "' + item.name + '"?')) return;
+      STORE.items = STORE.items.filter(function (n) { return n.id !== id; });
+      save();
+      renderPhotos();
+      renderTxt();
+      return;
+    }
+    var photoOpen = ev.target.closest ? ev.target.closest('.diary-photo-open') : null;
+    if (photoOpen) {
+      var ph = photoOpen.closest('.diary-photo');
+      var pid = ph ? ph.getAttribute('data-id') : '';
+      var pitem = STORE.items.find(function (n) { return n.id === pid; });
+      if (pitem) openViewer(pitem);
+      return;
+    }
+    var fileOpen = ev.target.closest ? ev.target.closest('.diary-file-open') : null;
+    if (fileOpen) {
+      var fh = fileOpen.closest('.diary-file');
+      var fid = fh ? fh.getAttribute('data-id') : '';
+      var fitem = STORE.items.find(function (n) { return n.id === fid; });
+      if (fitem) openViewer(fitem);
+      return;
+    }
+    var favDel = ev.target.closest ? ev.target.closest('.fav-del') : null;
+    if (favDel) {
+      var fvh = favDel.closest('.fav-item');
+      var fvid = fvh ? fvh.getAttribute('data-id') : '';
+      var fav = STORE.favs.find(function (f) { return f.id === fvid; });
+      if (!fav) return;
+      if (!window.confirm('Rimuovere "' + fav.title + '" dai preferiti?')) return;
+      STORE.favs = STORE.favs.filter(function (f) { return f.id !== fvid; });
+      if (active && active.favId === fvid) active.favId = '';
+      save();
+      renderFavs();
+      return;
+    }
+    var favMain = ev.target.closest ? ev.target.closest('.fav-main') : null;
+    if (favMain) {
+      var card = favMain.closest('.fav-item');
+      var cid = card ? card.getAttribute('data-id') : '';
+      var f = STORE.favs.find(function (x) { return x.id === cid; });
+      if (f) selectFav(f);
+    }
+  }
+
+  function bind() {
+    renderFavs();
+    renderPhotos();
+    renderTxt();
+
+    var panel = $('#diaryPanel');
+    if (panel) {
+      panel.addEventListener('click', function (ev) {
+        if (ev.target.closest && ev.target.closest('.diary-viewer')) return;
+        onDiaryClick(ev);
+      });
+    }
+
+    document.addEventListener('change', function (ev) {
+      var input = ev.target;
+      if (!input || input.type !== 'file') return;
+      if (input.closest('.diary-add-photo')) {
+        addPhotos(input.files);
+        input.value = '';
+      } else if (input.closest('.diary-add-txt')) {
+        addTxt(input.files);
+        input.value = '';
+      }
+    });
+
+    /* Ricerca YouTube (apre i risultati in una nuova scheda) */
+    var searchForm = $('#diaryYtSearch');
+    var searchLink = $('#diaryYtSearchLink');
+    var queryInput = $('#diaryYtQuery');
+    function syncSearchLink() {
+      if (!searchLink) return;
+      var q = String(queryInput && queryInput.value || '').trim();
+      if (q) {
+        searchLink.href = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(q);
+        searchLink.hidden = false;
+      } else {
+        searchLink.hidden = true;
+      }
+    }
+    if (queryInput) queryInput.addEventListener('input', syncSearchLink);
+    if (searchForm) searchForm.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var q = String(queryInput && queryInput.value || '').trim();
+      if (!q) return;
+      var url = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(q);
+      syncSearchLink();
+      var win = null;
+      try { win = window.open(url, '_blank'); if (win) { try { win.opener = null; } catch (e2) { /* cross-origin */ } } } catch (e) { win = null; }
+      showMsg('#diaryYtMsg', win ? 'Ricerca YouTube aperta in una nuova scheda.' : 'Tocca «Apri ricerca su YouTube» qui sotto.', false);
+    });
+
+    /* Salva link nei preferiti e riproduci */
+    var saveForm = $('#diaryYtSave');
+    if (saveForm) saveForm.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var linkInput = $('#diaryYtLink');
+      var parsed = parseVideoInput(linkInput ? linkInput.value : '');
+      if (!parsed) {
+        showMsg('#diaryYtMsg', 'Link YouTube non valido. Incolla un link completo del video o un ID di 11 caratteri.', true);
+        return;
+      }
+      var fav = STORE.favs.find(function (f) { return f.videoId === parsed.id; });
+      if (!fav) {
+        fav = { id: newId('f'), ts: Date.now(), videoId: parsed.id, title: parsed.title || 'Video YouTube' };
+        STORE.favs.push(fav);
+        if (!save()) {
+          STORE.favs.pop();
+          showMsg('#diaryYtMsg', 'Memoria piena: preferito non salvato.', true);
+          return;
+        }
+        showMsg('#diaryYtMsg', 'Salvato nei preferiti · in riproduzione.', false);
+      } else {
+        if (parsed.title && (!fav.title || fav.title === 'Video YouTube')) {
+          fav.title = parsed.title;
+          save();
+        }
+        showMsg('#diaryYtMsg', 'Già nei preferiti · in riproduzione.', false);
+      }
+      if (linkInput) linkInput.value = '';
+      renderFavs();
+      if (!(active && active.videoId === fav.videoId && active.playing)) {
+        if (active && active.videoId === fav.videoId) togglePlay();
+        else playVideo(fav.videoId, fav.title, fav.id);
+      }
+    });
+
+    /* Comandi del mini player e del Diario */
+    var dockToggle = $('#ytDockToggle');
+    if (dockToggle) dockToggle.addEventListener('click', togglePlay);
+    var dockExpand = $('#ytDockExpand');
+    if (dockExpand) dockExpand.addEventListener('click', toggleExpand);
+    var dockClose = $('#ytDockClose');
+    if (dockClose) dockClose.addEventListener('click', stopPlayback);
+    var nowToggle = $('#diaryNowToggle');
+    if (nowToggle) nowToggle.addEventListener('click', togglePlay);
+    var nowStop = $('#diaryNowStop');
+    if (nowStop) nowStop.addEventListener('click', stopPlayback);
+
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key !== 'Escape') return;
+      var viewer = $('#diaryViewer');
+      if (viewer && !viewer.hidden) {
+        closeViewer();
+        if (ev.stopImmediatePropagation) ev.stopImmediatePropagation();
+      }
+    }, true);
+
+    /* Tiene i pulsanti Pausa/Riprendi allineati allo stato reale di YouTube. */
+    window.addEventListener('message', function (ev) {
+      if (!active || !ev.origin || !/youtube(-nocookie)?\.com$/.test(ev.origin)) return;
+      var data = ev.data;
+      if (typeof data === 'string') {
+        try { data = JSON.parse(data); } catch (e) { return; }
+      }
+      if (!data || !data.info || typeof data.info.playerState !== 'number') return;
+      var st = data.info.playerState;
+      if (st !== 1 && st !== 2 && st !== 0) return;
+      var playing = st === 1;
+      if (active.playing !== playing) {
+        active.playing = playing;
+        updatePlayerUi();
+        renderFavs();
+      }
+    });
+  }
+
+  bind();
 })();
