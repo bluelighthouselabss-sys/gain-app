@@ -1,0 +1,37 @@
+name: Apply Gain v14
+on:
+  push:
+    paths:
+      - 'update-v14.last'
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Applica patch v14
+        run: |
+          set -e
+          python3 - <<'PY'
+          import base64, gzip, pathlib, sys
+          parts = sorted(pathlib.Path('.').glob('update-v14.part*.b64'))
+          raw = b''.join([p.read_bytes() for p in parts])
+          clean = b''.join(raw.split())
+          try:
+              dec = base64.b64decode(clean, validate=False)
+          except Exception as exc:
+              sys.exit('base64 non valido: %s' % exc)
+          if dec[:2] != b'\x1f\x8b':
+              sys.exit('payload non gzip')
+          patch = gzip.decompress(dec)
+          pathlib.Path('/tmp/update-v14.patch').write_bytes(patch)
+          print('patch bytes', len(patch))
+          PY
+          git apply --whitespace=nowarn /tmp/update-v14.patch
+          git add app.js index.html style.css notes.js
+          git rm -q update-v14.part*.b64 update-v14.last .github/workflows/apply-gain-v14.yml
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Gain v14: contatore sigarette Minute5 espandibile con pacchetto, SOS e mezza sigaretta"
+          git push origin HEAD:main
