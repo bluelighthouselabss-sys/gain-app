@@ -64,7 +64,7 @@
 
   function defaultHabits() {
     return [
-      { id: 'h-sport', name: 'Sport', kind: 'good', link: 'sport', days: [], time: '', difficulty: 5, done: {} },
+      { id: 'h-sport', name: 'Fitness', kind: 'good', link: 'sport', days: [], time: '', difficulty: 5, done: {} },
       { id: 'h-zen', name: 'Zen', kind: 'good', link: 'zen', days: [], time: '', difficulty: 5, done: {} }
     ];
   }
@@ -77,6 +77,7 @@
     if (!h.done || typeof h.done !== 'object' || Array.isArray(h.done)) h.done = {};
     h.kind = h.kind === 'bad' ? 'bad' : 'good';
     h.link = (h.link === 'sport' || h.link === 'zen') ? h.link : null;
+    if (h.link === 'sport' && (h.name === 'Sport' || !h.name)) h.name = 'Fitness';
     if (h.link) h.kind = 'good';
     h.difficulty = (h.difficulty === undefined || h.difficulty === null) ? 5 : Math.max(0, Math.min(10, Number(h.difficulty) || 0));
     if (!h.smoke || typeof h.smoke !== 'object') delete h.smoke;
@@ -595,7 +596,7 @@
     if (n <= 6) return 'Media';
     return 'Difficile';
   }
-  function linkName(link) { return link === 'sport' ? 'Sport' : (link === 'zen' ? 'Zen' : ''); }
+  function linkName(link) { return link === 'sport' ? 'Fitness' : (link === 'zen' ? 'Zen' : ''); }
   function linkedHabit(link) {
     return state.habits.find(function (h) { return h.link === link; }) || null;
   }
@@ -832,6 +833,7 @@
   }
 
   var smokeOpen = {};
+  var smokeHalf = {};
   var smokeCtx = { id: '', key: '' };
   var smokeStashOpen = false;
   var smokeStashTilt = 0;
@@ -877,20 +879,25 @@
     var left = Math.round((allowed - count) * 100) / 100;
     var open = !!smokeOpen[h.id];
     var avoid = badModeOf(h) === 'avoid';
+    var halfKey = h.id + '|' + selKey;
+    var half = smokeHalf[halfKey] || { open: false, done: false };
+    var halfSpezzata = (half.open || half.done) ? 1 : 0;
+    var spezzateTotal = spezzate + halfSpezzata;
     var cig = allowed === 1 ? 'sigaretta' : 'sigarette';
     var limitLine = avoid
       ? (allowed > 0 ? 'Oggi: <strong>' + allowed + '</strong> ' + (allowed === 1 ? 'consentita' : 'consentite') : 'Oggi: <strong>nessuna</strong> consentita')
-      : 'Limite oggi: <strong>' + allowed + '</strong> ' + cig;
+      : 'Limite oggi: <strong>' + (half.done ? (allowed - 1) + ' (-1 ½)' : allowed) + '</strong> ' + cig;
     var finalLine = avoid
       ? 'Obiettivo: <strong>' + goal + '</strong> a settimana'
       : 'Finale: <strong>' + goal + '</strong> ' + (goal === 1 ? 'sigaretta' : 'sigarette');
+    var halfBarW = half.done ? '0%' : (half.open ? '50%' : '100%');
     return '<div class="bad-day smk' + (open ? ' smk-open' : '') + '" data-smoke-card="' + esc(h.id) + '">' +
       '<div class="smk-crow">' +
       '<button type="button" class="smk-bcir smk-minus" data-bad-step="-1" aria-label="Togli una sigaretta">−</button>' +
       '<div class="smk-ccnt">' +
       '<div class="smk-ccount" style="color:' + cInfo.col + ';text-shadow:' + cInfo.glow + '"><span>' + fmtCigCount(count) + '</span><span class="bad-count-ico smk-ico-wrap">' + smokeCigSvg(count, allowed, extraOver) + '</span></div>' +
       '<div class="smk-ctarg"><div>' + limitLine + '</div>' +
-      (spezzate > 0 ? '<div class="smk-stack"><span class="smk-stack-plus">+</span><strong>' + spezzate + '</strong> ' + BROKEN_CIG_SVG + ' spezzat' + (spezzate === 1 ? 'a' : 'e') + '</div>' : '') +
+      (spezzateTotal > 0 ? '<div class="smk-stack"><span class="smk-stack-plus">+</span><strong>' + spezzateTotal + '</strong> ' + BROKEN_CIG_SVG + ' spezzat' + (spezzateTotal === 1 ? 'a' : 'e') + '</div>' : '') +
       '</div></div>' +
       '<button type="button" class="smk-bcir smk-plus" data-bad-step="1" aria-label="Aggiungi una sigaretta">+</button>' +
       '</div>' +
@@ -898,17 +905,24 @@
       '<svg class="ic smk-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
       '<span>' + (open ? 'Mostra meno' : 'Mostra altro') + '</span></button>' +
       '<div class="smk-more">' +
-      '<div class="smk-ctarg smk-ctarg-more"><div>' + finalLine + '</div></div>' +
+      '<div class="smk-ctarg smk-ctarg-more"><div>' + limitLine + '</div><div>' + finalLine + '</div>' +
+      (spezzateTotal > 0 ? '<div class="smk-stack"><span class="smk-stack-plus">+</span><strong>' + spezzateTotal + '</strong> ' + BROKEN_CIG_SVG + ' spezzat' + (spezzateTotal === 1 ? 'a' : 'e') + '</div>' : '') +
+      '</div>' +
       '<div class="smk-ptrack"><div class="smk-pfill" style="width:' + Math.max(0, Math.min(100, ratio * 100)).toFixed(1) + '%;background:' + cInfo.col + ';box-shadow:' + cInfo.glow + '"></div></div>' +
-      '<div class="smk-salario"><span>💼 Salario settimanale</span><strong>+' + fmtEur(spezzate * unit * 7) + ' (+' + fmtEur(spezzate * unit) + '/gg)</strong></div>' +
+      '<div class="smk-salario"><span>💼 Salario settimanale</span><strong>+' + fmtEur(spezzateTotal * unit * 7) + ' (+' + fmtEur(spezzateTotal * unit) + '/gg)</strong></div>' +
       '<div class="smk-egrid">' +
-      '<div class="smk-ebox"><div class="smk-elbl">Guadagnato</div><div class="smk-eval' + (earned < 0 ? ' neg' : '') + '">' + fmtEurSigned(earned) + '</div><div class="smk-esub">' + (left > 0 ? fmtCigCount(left) + ' risp.' : (over ? fmtCigCount(count - allowed) + ' oltre!' : '0 risp.')) + '</div></div>' +
+      '<div class="smk-ebox"><div class="smk-elbl">Mezzanotte</div><div class="smk-eval' + (earned < 0 ? ' neg' : '') + '">' + fmtEurSigned(earned) + '</div><div class="smk-esub">' + (left > 0 ? fmtCigCount(left) + ' risp.' : (over ? fmtCigCount(count - allowed) + ' oltre!' : '0 risp.')) + '</div></div>' +
       '<button type="button" class="smk-pack-btn" data-smoke-pack="' + esc(h.id) + '" aria-label="Apri il pacchetto delle sigarette conservate"><svg id="smkPackMini_' + esc(h.id) + '" viewBox="0 0 140 160"></svg></button>' +
       '<div class="smk-ebox"><div class="smk-elbl">Max Oggi</div><div class="smk-eval">' + fmtEur(maxOggi) + '</div><div class="smk-esub">1 sigaretta = ' + fmtEur(unit) + '</div></div>' +
       '</div>' +
       '<div class="smk-mbar"><span>🌙 Conversione automatica tra:</span><strong data-smoke-countdown>--:--:--</strong></div>' +
       '<button type="button" class="smk-sos" data-smoke-sos="' + esc(h.id) + '">🆘 SOS Voglia</button>' +
-      '<div class="smk-perks"><button type="button" class="smk-perk" data-smoke-half="' + esc(h.id) + '"><strong>🚬½ Mezza Sigaretta</strong><span>Aggiungi mezza sigaretta (+0,5)</span><div class="smk-half-bar"><div class="smk-half-fill"></div></div></button></div>' +
+      '<div class="smk-perks">' +
+      '<button type="button" class="smk-perk" data-smoke-half="' + esc(h.id) + '"><strong>🚬½ Mezza Sigaretta</strong><span>Spezza una sigaretta</span><div class="smk-half-bar"><div class="smk-half-fill" style="width:' + halfBarW + ';background:#fbbf24;"></div></div></button>' +
+      '<button type="button" class="smk-perk" data-smoke-iceberg="' + esc(h.id) + '"><strong style="color:var(--cyan);">🧊 Carta Iceberg</strong><span>Sblocca al Lv.3 (Oro)</span></button>' +
+      '<button type="button" class="smk-perk" data-smoke-peak="' + esc(h.id) + '"><strong style="color:#f0abfc;">⏰ Ora di Punta AI</strong><span>Analisi AI</span></button>' +
+      '<button type="button" class="smk-perk" data-smoke-gadget="' + esc(h.id) + '"><strong style="color:#cbd5e1;">🔒 Gadget Bloccato</strong><span>Oggetto misterioso</span></button>' +
+      '</div>' +
       '</div></div>';
   }
 
@@ -1140,7 +1154,7 @@
     box.innerHTML = list.map(function (h) {
       var bad = h.kind === 'bad';
       var done = habitDone(h, state.selected);
-      var icon = bad ? '🚫 ' : (h.link === 'sport' ? '🏋️ ' : (h.link === 'zen' ? '🧘 ' : '✅ '));
+      var icon = bad ? '🚫 ' : (h.link === 'sport' ? '💪 ' : (h.link === 'zen' ? '🧘 ' : '✅ '));
       var badge = bad ? '<span class="habit-badge bad">Bad habit · ' + badModeLabel(h) + '</span>' : (h.link ? '<span class="habit-badge link">Collegato a ' + linkName(h.link) + '</span>' : '');
       var meta = bad ? ((h.time ? '🕒 ' + h.time + ' · ' : '') + habitDaysLabel(h)) : ('🕒 ' + habitTimeLabel(h) + ' · ' + habitDaysLabel(h));
       var body = '';
@@ -1172,7 +1186,7 @@
     }
     box.innerHTML = state.habits.map(function (h) {
       var bad = h.kind === 'bad';
-      var icon = bad ? '🚫 ' : (h.link === 'sport' ? '🏋️ ' : (h.link === 'zen' ? '🧘 ' : '✅ '));
+      var icon = bad ? '🚫 ' : (h.link === 'sport' ? '💪 ' : (h.link === 'zen' ? '🧘 ' : '✅ '));
       var meta = bad ? ((h.time ? '🕒 ' + h.time + ' · ' : '') + habitDaysLabel(h) + ' · ' + badShortSummary(h)) : ('🕒 ' + habitTimeLabel(h) + ' · ' + habitDaysLabel(h));
       if (bad && h.smoke) meta += ' · ' + fmtEur(smokeUnit(h.smoke)) + '/sigaretta';
       var badge = bad ? '<span class="habit-badge bad">Bad habit · ' + badModeLabel(h) + '</span>' : (h.link ? '<span class="habit-badge link">Collegato a ' + linkName(h.link) + '</span>' : '');
@@ -1562,16 +1576,25 @@
       if (btn.closest('[data-smoke-pack]') && h) { openSmokePack(h.id); return; }
       if (btn.closest('[data-smoke-sos]') && h) { openSmokeSos(); return; }
       if (btn.closest('[data-smoke-half]') && h && h.kind === 'bad' && h.smoke) {
-        var halfKey = state.selected || TODAY_KEY;
+        var halfKey2 = state.selected || TODAY_KEY;
+        var halfStateKey = h.id + '|' + halfKey2;
+        var hs = smokeHalf[halfStateKey] || { open: false, done: false };
+        if (hs.done) { if (typeof toast === 'function') toast('Mezza sigaretta già usata oggi.'); return; }
         h.counts = h.counts && typeof h.counts === 'object' ? h.counts : {};
-        var halfNext = Math.round((badCountOf(h, halfKey) + 0.5) * 100) / 100;
-        h.counts[halfKey] = halfNext;
+        var halfCur = badCountOf(h, halfKey2);
+        var halfNext2 = Math.round((halfCur + 0.5) * 100) / 100;
+        h.counts[halfKey2] = halfNext2;
+        if (!hs.open) { hs.open = true; } else { hs.done = true; }
+        smokeHalf[halfStateKey] = hs;
         saveJSON(KEY_HABITS, state.habits);
-        var halfAllowed = badAllowedForDate(h, parseDayKey(halfKey));
+        var halfAllowed2 = badAllowedForDate(h, parseDayKey(halfKey2));
         renderAll();
-        badCounterFx(h.id, halfNext > halfAllowed);
+        badCounterFx(h.id, halfNext2 > halfAllowed2);
         return;
       }
+      if (btn.closest('[data-smoke-iceberg]') && h) { if (typeof toast === 'function') toast('🧊 Carta Iceberg: prossimamente in Gain.'); return; }
+      if (btn.closest('[data-smoke-peak]') && h) { if (typeof toast === 'function') toast('⏰ Ora di Punta AI: prossimamente in Gain.'); return; }
+      if (btn.closest('[data-smoke-gadget]') && h) { if (typeof toast === 'function') toast('🔒 Gadget: prossimamente in Gain.'); return; }
       var stepBtn = btn.closest('[data-bad-step]');
       if (stepBtn && h && h.kind === 'bad') {
         var delta = Number(stepBtn.getAttribute('data-bad-step')) || 0;
@@ -4727,6 +4750,21 @@
   if (smokePackModal) {
     $('#smokePackClose').addEventListener('click', closeSmokePack);
     $('#smokePackToggle').addEventListener('click', function () { smokeStashOpen = !smokeStashOpen; renderSmokePackModal(); });
+    var conserveBtn = $('#smokePackConserve');
+    if (conserveBtn) conserveBtn.addEventListener('click', function () {
+      var h = smokeCtxHabit();
+      if (!h || !h.smoke) return;
+      var key = smokeCtx.key || state.selected || TODAY_KEY;
+      h.counts = h.counts && typeof h.counts === 'object' ? h.counts : {};
+      var cur = badCountOf(h, key);
+      if (cur <= 0) { if (typeof toast === 'function') toast('Nessuna sigaretta da conservare oggi.'); return; }
+      var next = Math.max(0, Math.round((cur - 1) * 100) / 100);
+      if (next > 0) h.counts[key] = next; else delete h.counts[key];
+      saveJSON(KEY_HABITS, state.habits);
+      renderAll();
+      if (smokePackModal && smokePackModal.classList.contains('on')) renderSmokePackModal();
+      if (typeof toast === 'function') toast('📥 1 sigaretta conservata nel pacchetto.');
+    });
     $('#smokePackBig').addEventListener('click', function () { smokeStashOpen = !smokeStashOpen; renderSmokePackModal(); });
     $('#smokePackSensor').addEventListener('click', enableSmokeSensor);
     smokePackModal.addEventListener('click', function (ev) { if (ev.target === smokePackModal) closeSmokePack(); });
