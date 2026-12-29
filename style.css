@@ -2066,6 +2066,7 @@ body.yt-on .app { padding-bottom: calc(300px + env(safe-area-inset-bottom)); }
 }
 .bad-step:active { transform: scale(.94); }
 .bad-count-box { display: flex; flex-direction: column; align-items: center; min-width: 76px; }
+.fit-count-box { flex-direction: row; align-items: center; gap: 8px; min-width: auto; }
 .bad-count { font-size: 42px; font-weight: 900; line-height: 1; color: #22c55e; font-variant-numeric: tabular-nums; transition: color .25s ease, text-shadow .25s ease; }
 .bad-count-ico { position: relative; display: inline-flex; align-items: center; justify-content: center; transition: transform .18s ease; }
 .bad-count-ico.ico-pop { transform: scale(1.24); }
