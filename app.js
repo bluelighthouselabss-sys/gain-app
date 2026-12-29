@@ -1332,7 +1332,7 @@
         body = '<div class="habit-actions">' +
           '<div class="bad-counter fit-counter">' +
           '<button type="button" class="bad-step bad-minus" data-bad-step="-1" aria-label="Togli sessione">−</button>' +
-          '<div class="bad-count-box fit-count-box"><span class="bad-count" style="color:' + (done ? '#22c55e' : '#94a3b8') + ';text-shadow:' + (done ? '0 0 8px rgba(34,197,94,.45)' : 'none') + '">' + doneNum + '</span><span class="bad-count-ico" id="fitZenIco_' + esc(h.id) + '">' + (isFit ? PEBBLE_SVG_GAIN : SHELL_SVG_GAIN) + '</span></div>' +
+          '<div class="bad-count-box fit-count-box"><span class="bad-count" style="color:' + (done ? '#22c55e' : '#9f1239') + ';text-shadow:' + (done ? '0 0 8px rgba(34,197,94,.45)' : 'none') + '">' + doneNum + '</span><span class="bad-count-ico" id="fitZenIco_' + esc(h.id) + '">' + (isFit ? PEBBLE_SVG_GAIN : SHELL_SVG_GAIN) + '</span></div>' +
           '<button type="button" class="bad-step bad-plus" data-bad-step="1" aria-label="Aggiungi sessione">+</button>' +
           '</div></div>' +
           '<div class="fx ' + (isFit ? 'fitx' : 'zenx') + (openFx ? ' fx-open' : '') + '" data-' + (isFit ? 'fit' : 'zen') + '-card="' + esc(h.id) + '">' +
