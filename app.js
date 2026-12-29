@@ -760,17 +760,64 @@
     }
     return html + '</div>';
   }
-  function habitBadCardHtml(h) {
-    var html = '';
-    if (h.smoke) {
-      var unit = smokeUnit(h.smoke), day = smokePerDay(h.smoke), month = day * 30;
-      html += '<div class="habit-calc habit-calc-card">' +
-        '<div><span>Sigaretta</span><strong>' + fmtEur(unit) + '</strong></div>' +
-        '<div><span>Al giorno</span><strong>' + fmtEur(day) + '</strong></div>' +
-        '<div><span>Al mese</span><strong>' + fmtEur(month) + '</strong></div>' +
-        '</div>' +
-        '<p class="habit-calc-note">Risparmi ' + fmtEur(unit) + ' per ogni sigaretta non fumata.</p>';
+  function fmtEurSigned(v) {
+    var n = Math.round((Number(v) || 0) * 100) / 100;
+    var abs = Math.abs(n).toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return (n < 0 ? '-' : '') + abs + ' €';
+  }
+  /* Colori contatore come Minute5: verde, giallo, arancione, rosso acceso al limite, rosso spento oltre. */
+  function badCounterColor(count, allowed) {
+    var ratio = allowed > 0 ? (count / allowed) : (count > 0 ? 1.5 : 0);
+    if (count > allowed) return { col: '#9f1239', glow: 'none' };
+    if (count === allowed && allowed > 0) return { col: '#ff2d55', glow: '0 0 16px #ff2d55' };
+    if (ratio >= 0.70) return { col: '#f97316', glow: '0 0 12px rgba(249,115,22,0.55)' };
+    if (ratio >= 0.40) return { col: '#eab308', glow: '0 0 12px rgba(234,179,8,0.55)' };
+    return { col: '#22c55e', glow: '0 0 12px rgba(34,197,94,0.55)' };
+  }
+  /* Esplosione del contatore al tocco di + (scintille; fumo se il limite è già superato). */
+  function badCounterFx(id, over) {
+    var cards = document.querySelectorAll('#habitDayList .habit-card.bad');
+    var card = null;
+    for (var c = 0; c < cards.length; c++) {
+      if (cards[c].getAttribute('data-id') === id) { card = cards[c]; break; }
     }
+    var wrap = card ? card.querySelector('.bad-count-ico') : null;
+    if (!wrap) return;
+    wrap.classList.remove('ico-pop');
+    void wrap.offsetWidth;
+    wrap.classList.add('ico-pop');
+    setTimeout(function () { wrap.classList.remove('ico-pop'); }, 220);
+    var burst = document.createElement('div');
+    burst.className = 'ico-burst';
+    if (over) {
+      for (var i = 0; i < 12; i++) {
+        var sm = document.createElement('div');
+        sm.className = 'bad-smoke-p';
+        sm.style.animationDelay = ((i % 4) * 0.06) + 's';
+        sm.style.setProperty('--tx', Math.round((Math.random() - 0.5) * 48) + 'px');
+        sm.style.setProperty('--ty', Math.round(-16 - Math.random() * 36) + 'px');
+        burst.appendChild(sm);
+      }
+      wrap.appendChild(burst);
+      setTimeout(function () { burst.remove(); }, 980);
+      return;
+    }
+    var cols = ['#fde047', '#fb923c', '#facc15', '#ffffff', '#f97316'];
+    for (var j = 0; j < 16; j++) {
+      var a = (Math.PI * 2 / 16) * j + (Math.random() - 0.5) * 0.25;
+      var dist = 22 + Math.random() * 24;
+      var sp = document.createElement('div');
+      sp.className = 'bad-spark-p';
+      sp.style.background = cols[j % cols.length];
+      sp.style.setProperty('--tx', Math.round(Math.cos(a) * dist) + 'px');
+      sp.style.setProperty('--ty', Math.round(Math.sin(a) * dist) + 'px');
+      sp.style.setProperty('--ang', Math.round((a * 180) / Math.PI) + 'deg');
+      burst.appendChild(sp);
+    }
+    wrap.appendChild(burst);
+    setTimeout(function () { burst.remove(); }, 750);
+  }
+  function habitBadCardHtml(h) {
     var avoid = badModeOf(h) === 'avoid';
     var selKey = state.selected || TODAY_KEY;
     var allowed = badAllowedForDate(h, parseDayKey(selKey));
@@ -780,11 +827,22 @@
     var count = h.counts && typeof h.counts === 'object'
       ? Math.max(0, Math.round(Number(h.counts[selKey]) || 0)) : 0;
     var over = count > allowed;
+    var cInfo = badCounterColor(count, allowed);
+    var html = '';
+    if (h.smoke) {
+      var unit = smokeUnit(h.smoke), day = smokePerDay(h.smoke);
+      var earned = Math.round((day - count * unit) * 100) / 100;
+      html += '<div class="habit-calc habit-calc-card habit-calc-2">' +
+        '<div><span>Sigaretta</span><strong>' + fmtEur(unit) + '</strong></div>' +
+        '<div class="bad-earn' + (earned < 0 ? ' neg' : (earned === 0 ? ' zero' : '')) + '"><span>Guadagnato</span><strong>' + fmtEurSigned(earned) + '</strong></div>' +
+        '</div>' +
+        '<p class="habit-calc-note">Risparmi ' + fmtEur(unit) + ' per ogni sigaretta non fumata.</p>';
+    }
     html += '<div class="bad-day">' +
       '<div class="bad-day-top"><span>' + esc(dayLabel(selKey)) + '</span><strong>' + esc(allowedTxt) + '</strong></div>' +
       '<div class="bad-counter">' +
       '<button type="button" class="bad-step bad-minus" data-bad-step="-1" aria-label="Togli una volta">−</button>' +
-      '<div class="bad-count-box"><span class="bad-count' + (over ? ' over' : '') + '">' + count + '</span>' +
+      '<div class="bad-count-box"><span class="bad-count-ico"><span class="bad-count' + (over ? ' over' : '') + '" style="color:' + cInfo.col + ';text-shadow:' + cInfo.glow + '">' + count + '</span></span>' +
       '<span class="bad-count-lbl">' + (count === 1 ? 'volta' : 'volte') + '</span></div>' +
       '<button type="button" class="bad-step bad-plus" data-bad-step="1" aria-label="Aggiungi una volta">+</button>' +
       '</div>' +
@@ -1220,12 +1278,15 @@
       var stepBtn = btn.closest('.bad-step');
       if (stepBtn && h && h.kind === 'bad') {
         var delta = Number(stepBtn.getAttribute('data-bad-step')) || 0;
+        var selKey = state.selected || TODAY_KEY;
         h.counts = h.counts && typeof h.counts === 'object' ? h.counts : {};
-        var curCount = Math.max(0, Math.round(Number(h.counts[state.selected]) || 0));
+        var curCount = Math.max(0, Math.round(Number(h.counts[selKey]) || 0));
         var nextCount = Math.max(0, curCount + delta);
-        if (nextCount > 0) h.counts[state.selected] = nextCount; else delete h.counts[state.selected];
+        if (nextCount > 0) h.counts[selKey] = nextCount; else delete h.counts[selKey];
         saveJSON(KEY_HABITS, state.habits);
+        var nextOver = delta > 0 ? nextCount > badAllowedForDate(h, parseDayKey(selKey)) : false;
         renderAll();
+        if (delta > 0) badCounterFx(h.id, nextOver);
         return;
       }
       if (btn.classList.contains('habit-toggle') && h) {

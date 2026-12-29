@@ -442,8 +442,12 @@
   }
 
   function embedUrl(id) {
+    var origin = '';
+    try {
+      if (location.origin && /^https?:/i.test(location.origin)) origin = '&origin=' + encodeURIComponent(location.origin);
+    } catch (e) { origin = ''; }
     return 'https://www.youtube.com/embed/' + encodeURIComponent(id) +
-      '?autoplay=1&playsinline=1&rel=0&enablejsapi=1&origin=' + encodeURIComponent(location.origin);
+      '?autoplay=1&mute=0&playsinline=1&rel=0&enablejsapi=1' + origin;
   }
 
   function updatePlayerUi() {
@@ -465,24 +469,58 @@
     if ($('#ytDockExpand')) $('#ytDockExpand').textContent = dock.classList.contains('expanded') ? 'Riduci' : 'Ingrandisci';
   }
 
-  function ytCommand(func) {
+  function ytCommand(func, args) {
     var frame = $('#ytFrame');
     if (!frame || !frame.contentWindow) return;
     try {
-      frame.contentWindow.postMessage(JSON.stringify({ event: 'command', func: func, args: [] }), '*');
+      frame.contentWindow.postMessage(JSON.stringify({ event: 'command', func: func, args: args || [] }), '*');
     } catch (e) { /* iframe not ready */ }
+  }
+
+  /* Sblocca l'audio: molti browser avviano il video muto in autoplay. */
+  function ytSound() {
+    if (active) {
+      var now = Date.now();
+      if (active.lastSound && now - active.lastSound < 600) return;
+      active.lastSound = now;
+    }
+    ytCommand('unMute');
+    ytCommand('setVolume', [100]);
+  }
+
+  /* Chiede al player di inviare gli eventi (stato, mute, ecc.). */
+  function ytListen() {
+    var frame = $('#ytFrame');
+    if (!frame || !frame.contentWindow) return;
+    try {
+      frame.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: frame.id || 'ytFrame', channel: 'widget' }), '*');
+    } catch (e) { /* iframe not ready */ }
+  }
+
+  function ytKick(token, tries) {
+    if (!active || active.token !== token || !active.playing) return;
+    ytSound();
+    if (tries > 0) setTimeout(function () { ytKick(token, tries - 1); }, 700);
   }
 
   function playVideo(videoId, title, favId) {
     var frame = $('#ytFrame');
     if (!frame) return;
-    frame.src = embedUrl(videoId);
+    var token = ((active && active.token) || 0) + 1;
     active = {
       videoId: videoId,
       title: title || 'Video YouTube',
       favId: favId || '',
-      playing: true
+      playing: true,
+      token: token
     };
+    frame.onload = function () {
+      if (!active || active.token !== token) return;
+      ytListen();
+      ytKick(token, 3);
+      if (active.playing) ytCommand('playVideo');
+    };
+    frame.src = embedUrl(videoId);
     updatePlayerUi();
     renderFavs();
   }
@@ -491,6 +529,7 @@
     if (!active) return;
     active.playing = !active.playing;
     ytCommand(active.playing ? 'playVideo' : 'pauseVideo');
+    if (active.playing) ytSound();
     updatePlayerUi();
     renderFavs();
   }
@@ -691,14 +730,23 @@
       }
     }, true);
 
-    /* Tiene i pulsanti Pausa/Riprendi allineati allo stato reale di YouTube. */
+    /* Tiene i pulsanti Pausa/Riprendi allineati allo stato reale di YouTube
+       e riattiva l'audio se il browser avvia il video muto. */
     window.addEventListener('message', function (ev) {
       if (!active || !ev.origin || !/youtube(-nocookie)?\.com$/.test(ev.origin)) return;
       var data = ev.data;
       if (typeof data === 'string') {
         try { data = JSON.parse(data); } catch (e) { return; }
       }
-      if (!data || !data.info || typeof data.info.playerState !== 'number') return;
+      if (!data || typeof data !== 'object') return;
+      if (data.event === 'onReady') {
+        ytListen();
+        if (active.playing) { ytSound(); ytCommand('playVideo'); }
+        return;
+      }
+      if (!data.info) return;
+      if (data.info.muted === true && active.playing) ytSound();
+      if (typeof data.info.playerState !== 'number') return;
       var st = data.info.playerState;
       if (st !== 1 && st !== 2 && st !== 0) return;
       var playing = st === 1;
