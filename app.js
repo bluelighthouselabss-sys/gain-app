@@ -22,6 +22,7 @@
   var KEY_PRESETS = 'gain.presets.v1';
   var KEY_CHAT = 'gain.chat.v1';
   var KEY_HABITS = 'gain.habits.v1';
+  var KEY_ACTIVE_ROUTINES = 'gain.activeRoutine.v1';
   var DAY_ABBR = ['Do', 'Lu', 'Ma', 'Me', 'Gi', 'Ve', 'Sa'];
   var DAY_FULL = ['Domenica', 'Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato'];
   var MONTHS = ['Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu', 'Lug', 'Ago', 'Set', 'Ott', 'Nov', 'Dic'];
@@ -149,6 +150,10 @@
     if (state.profile[k] === undefined) state.profile[k] = S.DEFAULT_PROFILE[k];
   });
   if (!state.ai || typeof state.ai !== 'object') state.ai = { base: '', model: '', key: '' };
+  var activeRoutineIds = loadJSON(KEY_ACTIVE_ROUTINES, { sport: '', zen: '' });
+  if (!activeRoutineIds || typeof activeRoutineIds !== 'object') activeRoutineIds = { sport: '', zen: '' };
+  if (typeof activeRoutineIds.sport !== 'string') activeRoutineIds.sport = '';
+  if (typeof activeRoutineIds.zen !== 'string') activeRoutineIds.zen = '';
 
   /* ---------------- Calculations ---------------- */
 
@@ -451,11 +456,71 @@
     wrap.innerHTML = html;
   };
 
+  /* Routine attiva Sport/Zen: dati e helper. */
+  function routinesOf(link) { return link === 'sport' ? state.workouts : (link === 'zen' ? state.zen : []); }
+  function saveActiveRoutines() { saveJSON(KEY_ACTIVE_ROUTINES, activeRoutineIds); }
+  function activeRoutineId(link) { return activeRoutineIds && typeof activeRoutineIds[link] === 'string' ? activeRoutineIds[link] : ''; }
+  function activeRoutineOf(link) {
+    var id = activeRoutineId(link);
+    if (!id) return null;
+    var r = routinesOf(link).find(function (x) { return x.id === id; });
+    if (!r) { activeRoutineIds[link] = ''; saveActiveRoutines(); return null; }
+    return r;
+  }
+  function setActiveRoutine(link, id) {
+    activeRoutineIds[link] = id || '';
+    saveActiveRoutines();
+  }
+  function activateRoutine(link, r) {
+    if (!r) return;
+    setActiveRoutine(link, r.id);
+    if (link === 'sport') renderWorkouts(); else renderZen();
+    renderHabits();
+    toast((link === 'sport' ? '💪' : '🧘') + ' Routine «' + r.name + '» attivata');
+  }
+  function routineIsOnDay(r, dow) { return !!r && (r.days || []).indexOf(dow) !== -1; }
+  function linkedHabitFor(link) {
+    return linkedHabit(link) || { id: link === 'sport' ? 'h-sport' : 'h-zen', name: linkName(link), kind: 'good', link: link, days: [], time: '', difficulty: 5, done: {} };
+  }
+  function routineItemMeta(link, item) {
+    if (link === 'zen') return asanaSec(item) + ' s';
+    return exMeta(item) || ((Number(item && item.reps) || 0) + ' reps');
+  }
+  function activeRoutinePanelHtml(link, r) {
+    var isFit = link !== 'zen';
+    var all = isFit ? (r.exercises || []) : (r.asanas || []);
+    var shown = all.slice(0, 6);
+    var items = shown.map(function (it) {
+      return '<div class="ar-item"><span>' + esc(it.name || (isFit ? 'Esercizio' : 'Asana')) + '</span><b>' + esc(routineItemMeta(link, it)) + '</b></div>';
+    }).join('');
+    if (all.length > shown.length) items += '<div class="ar-more">… e ' + (all.length - shown.length) + ' ' + (isFit ? 'esercizi' : 'asana') + ' in più</div>';
+    return '<div class="day-sess active-routine' + (isFit ? '' : ' zen') + '">' +
+      '<div class="day-sess-head"><span class="meal-name">' + esc(r.name) + '<span class="routine-active-badge">Routine attiva</span></span>' +
+      '<div class="meal-kcal">🗓️ ' + esc(routineDaysLabel(r)) + '</div></div>' +
+      '<div class="ar-list">' + (items || '<div class="empty">Nessun ' + (isFit ? 'esercizio' : 'asana') + ' nella routine</div>') + '</div>' +
+      '<button type="button" class="ar-start" data-start-active="' + link + '">▶ Avvia sessione</button>' +
+      '</div>';
+  }
+  function restScreenHtml(link) {
+    var isToday = state.selected === TODAY_KEY;
+    return '<div class="rest-screen' + (link === 'zen' ? ' zen' : '') + '">' +
+      '<div class="rest-ico">🛌</div>' +
+      '<strong>Giorno di riposo</strong>' +
+      '<span>' + (isToday ? 'Oggi non è prevista una sessione in programma.' : 'In questo giorno non è prevista una sessione in programma.') + '</span>' +
+      '<button type="button" class="rest-anticipate" data-start-active="' + link + '">' + (isToday ? '⏩ Anticipa sessione oggi' : '⏩ Avvia sessione') + '</button>' +
+      '</div>';
+  }
+  function plannedOrActiveHtml(link, sessions, dow) {
+    var act = activeRoutineOf(link);
+    if (act) return routineIsOnDay(act, dow) ? activeRoutinePanelHtml(link, act) : restScreenHtml(link);
+    return plannedRoutinesHtml(link, sessions, dow);
+  }
+
   function renderSportDaySessions() {
     var box = $('#sportDaySessions');
     if (!box) return;
     var sess = state.sessions.filter(function (s) { return keyOf(new Date(s.ts)) === state.selected; });
-    var html = plannedRoutinesHtml('sport', sess, isoDow(state.selected));
+    var html = plannedOrActiveHtml('sport', sess, isoDow(state.selected));
     if (!sess.length) { box.innerHTML = html || '<div class="empty">Nessuna sessione</div>'; return; }
     sess.forEach(function (s) {
       var rows = (s.exercises || []).map(function (ex, i) {
@@ -477,7 +542,7 @@
     var box = $('#zenDaySessions');
     if (!box) return;
     var sess = state.zenSessions.filter(function (s) { return keyOf(new Date(s.ts)) === state.selected; });
-    var html = plannedRoutinesHtml('zen', sess, isoDow(state.selected));
+    var html = plannedOrActiveHtml('zen', sess, isoDow(state.selected));
     if (!sess.length) { box.innerHTML = html || '<div class="empty">Nessuna sessione</div>'; return; }
     sess.forEach(function (s) {
       var rows = (s.asanas || []).map(function (a, i) {
@@ -646,12 +711,22 @@
     if (h.link === 'zen') return state.zenSessions.some(function (s) { return keyOf(new Date(s.ts)) === key; }) || !!(h.done && h.done[key]);
     return !!(h.done && h.done[key]);
   }
+  function habitTimeMinutes(h) {
+    var m = /^(\d{1,2}):(\d{2})/.exec(String(h && h.time || ''));
+    if (!m) return 24 * 60 + 1;
+    return Math.min(23, Number(m[1])) * 60 + Math.min(59, Number(m[2]));
+  }
   function habitsForDay(key) {
     var wd = isoDow(key);
-    return state.habits.filter(function (h) { return effectiveHabitDays(h).indexOf(wd) !== -1; });
+    return state.habits.filter(function (h) { return effectiveHabitDays(h).indexOf(wd) !== -1; })
+      .sort(function (a, b) {
+        var ta = habitTimeMinutes(a), tb = habitTimeMinutes(b);
+        if (ta !== tb) return ta - tb;
+        return String(a.name || '').localeCompare(String(b.name || ''));
+      });
   }
   function habitDayStatus(key) {
-    var list = habitsForDay(key).filter(function (h) { return h.kind !== 'bad'; });
+    var list = habitsForDay(key).filter(function (h) { return h.kind !== 'bad' && !h.link; });
     if (!list.length) return '';
     var done = list.filter(function (h) { return habitDone(h, key); }).length;
     if (done === list.length) return 'green';
@@ -1425,26 +1500,14 @@
     var st = fitZenStats(h);
     var isFit = st.isFit;
     var mCol = isFit ? '#fb7185' : '#38bdf8';
-    var cInfo = st.weekMin > 0 ? fxTimeColor(st.weekMin, st.weekGoalMin) : fxTimeColor(st.weekDone, st.weekTarget);
     var pInfo = fxTimeColor(st.weekMin, st.weekGoalMin);
     var weekRatio = st.weekGoalMin > 0 ? st.weekMin / st.weekGoalMin : 0;
-    var extra = st.weekDone > st.weekTarget ? st.weekDone - st.weekTarget : 0;
     var todayRem = Math.max(0, st.planMin - st.todayMin);
     var hid = esc(h.id);
     var html = '<div class="fzc" data-fzc-card="' + (isFit ? 'sport' : 'zen') + '" data-fzc-id="' + hid + '">';
-    html += '<div class="fzc-crow">' +
-        '<button type="button" class="fzc-bcir fzc-minus" data-bad-step="-1" aria-label="Togli sessione">−</button>' +
-        '<div class="fzc-ccnt">' +
-          '<div class="fzc-ccount" style="color:' + cInfo.col + ';text-shadow:' + cInfo.glow + '"><span>' + st.weekDone + '</span><span class="fzc-ico-wrap" id="fitZenIco_' + hid + '">' + (isFit ? PEBBLE_SVG_GAIN : SHELL_SVG_GAIN) + '</span>' +
-          (extra > 0 ? '<span style="font-size:1.05rem;font-weight:900;color:#38bdf8;">+' + extra + '</span>' : '') + '</div>' +
-          '<div class="fzc-ctarg">' +
-            '<div>Settimana: <strong>' + fmtFxMin(st.weekMin) + '/' + st.weekGoalMin + ' min</strong></div>' +
-            '<div>Oggi: <strong>' + fmtFxMin(st.todayMin) + '/' + st.planMin + ' min</strong></div>' +
-            (todayRem > 0 ? '<div>Mancano: <strong>' + fmtFxMin(todayRem) + ' min</strong></div>' : '<div>✓ Completata</div>') +
-          '</div>' +
-        '</div>' +
-        '<button type="button" class="fzc-bcir fzc-plus" data-bad-step="1" aria-label="Aggiungi sessione">+</button>' +
-      '</div>';
+    html += activeRoutineCardHtml(h.link);
+    html += '<div class="fzc-wk"><span>Settimana: <b>' + fmtFxMin(st.weekMin) + '/' + st.weekGoalMin + ' min</b></span><span>Oggi: <b>' + fmtFxMin(st.todayMin) + '/' + st.planMin + ' min</b></span>' +
+      (todayRem > 0 ? '<span>Mancano: <b>' + fmtFxMin(todayRem) + ' min</b></span>' : '<span>✓ Completata</span>') + '</div>';
     html += '<div class="fzc-ptrack"><div class="fzc-pfill" style="width:' + Math.max(0, Math.min(100, weekRatio * 100)).toFixed(1) + '%;background:' + pInfo.col + ';box-shadow:' + pInfo.glow + '"></div></div>';
     html += '<div class="fzc-egrid">' +
         '<div class="fzc-ebox"><div class="fzc-elbl">Accredito Convalida</div><div class="fzc-eval" style="color:' + mCol + '">+' + fmtFxMin(st.todayMin) + ' min</div><div class="fzc-esub">' + (st.todayMin >= st.planMin ? '✓ Fatta (+ per +5m)' : '+ per +' + st.planMin + 'm') + '</div></div>' +
@@ -1469,9 +1532,28 @@
         '<button type="button" class="fzc-perk locked" data-fzc-clessidra="' + hid + '"><strong style="color:#67e8f9;">🔄 Gira la Clessidra</strong><span>Sblocca al Lv.5 (Supremo)</span></button>' +
         '<button type="button" class="fzc-perk fzc-full locked" data-fzc-gadget="' + hid + '"><strong style="color:#cbd5e1;">🔒 Gadget Bloccato</strong><span>Oggetto misterioso (???)</span></button>' +
       '</div>';
-    html += '<button type="button" class="habit-goto" data-link="' + h.link + '" style="margin-top:10px;">Apri ' + linkName(h.link) + '</button>';
     html += '</div>';
     return html;
+  }
+  function activeRoutineCardHtml(link) {
+    var r = activeRoutineOf(link);
+    if (!r) {
+      return '<div class="fzc-ar fzc-ar-empty"><strong>Nessuna routine attiva</strong><span>Tocca «Attiva» su una scheda qui sotto per scegliere la routine del giorno.</span></div>';
+    }
+    var all = link === 'sport' ? (r.exercises || []) : (r.asanas || []);
+    var shown = all.slice(0, 6);
+    var items = shown.map(function (it) {
+      return '<div class="fzc-ar-item"><span>' + esc(it.name || '') + '</span><b>' + esc(routineItemMeta(link, it)) + '</b></div>';
+    }).join('');
+    if (all.length > shown.length) items += '<div class="fzc-ar-more">… e ' + (all.length - shown.length) + ' ' + (link === 'sport' ? 'esercizi' : 'asana') + ' in più</div>';
+    var lh = linkedHabitFor(link);
+    return '<div class="fzc-ar">' +
+      '<div class="fzc-ar-head"><span class="fzc-ar-lbl">Routine attiva</span><span class="fzc-ar-days">🗓️ ' + esc(routineDaysLabel(r)) + '</span></div>' +
+      '<div class="fzc-ar-name">' + esc(r.name) + '</div>' +
+      '<button type="button" class="fzc-ar-edit" data-edit-linked="' + link + '">🕒 ' + (lh.time ? 'Orario ' + esc(lh.time) : 'Imposta orario') + '</button>' +
+      (items ? '<div class="fzc-ar-list">' + items + '</div>' : '') +
+      '<button type="button" class="fzc-ar-go" data-start-active="' + link + '">▶ Avvia sessione</button>' +
+      '</div>';
   }
   function renderZenRadioGain() {
     var cards = document.querySelectorAll('[data-zen-card]');
@@ -1520,51 +1602,114 @@
     });
   }
 
+  /* Comandi della scheda Fitness/Zen (radio, pausa relax, perk). */
+  function handleFzcButton(btn) {
+    if (!btn || !btn.closest) return false;
+    if (btn.closest('[data-zen-play]')) {
+      toggleZenAudioGain();
+      return true;
+    }
+    if (btn.closest('[data-zen-knob]')) {
+      if ((zenRadioGainState.mode || 'binaural') === 'binaural') zenRadioGainState.band = ((Number(zenRadioGainState.band) || 0) + 1) % BINAURAL_BANDS_GAIN.length;
+      else zenRadioGainState.song = ((Number(zenRadioGainState.song) || 0) + 1) % ZEN_SONGS_GAIN.length;
+      saveZenRadioGain();
+      if (zenAudioPlayingGain) startZenAudioGain();
+      renderZenRadioGain();
+      return true;
+    }
+    if (btn.closest('[data-zen-lever]')) {
+      zenRadioGainState.mode = (zenRadioGainState.mode || 'binaural') === 'binaural' ? 'music' : 'binaural';
+      saveZenRadioGain();
+      if (zenAudioPlayingGain) startZenAudioGain();
+      renderZenRadioGain();
+      return true;
+    }
+    var fzcSub = btn.closest('[data-zen-subidx]');
+    if (fzcSub) {
+      var subIdx = Number(fzcSub.getAttribute('data-zen-subidx')) || 0;
+      if ((zenRadioGainState.mode || 'binaural') === 'binaural') zenRadioGainState.band = Math.max(0, Math.min(4, subIdx));
+      else zenRadioGainState.song = Math.max(0, Math.min(6, subIdx));
+      saveZenRadioGain();
+      if (zenAudioPlayingGain) startZenAudioGain();
+      renderZenRadioGain();
+      return true;
+    }
+    if (btn.closest('[data-fzc-relax]')) { openSmokeSos('🧘 Pausa Relax'); return true; }
+    if (btn.closest('[data-fzc-postpone]')) { toast('⏭️ Posticipa sessione: prossimamente in Gain.'); return true; }
+    if (btn.closest('[data-fzc-quick15]')) { toast('⚡ 15 Minuti Rapidi: prossimamente in Gain.'); return true; }
+    if (btn.closest('[data-fzc-iceberg]')) { toast('🧊 Carta Iceberg: prossimamente in Gain.'); return true; }
+    if (btn.closest('[data-fzc-peak]')) { toast('⏰ Ora di Punta AI: prossimamente in Gain.'); return true; }
+    if (btn.closest('[data-fzc-clessidra]')) { toast('🔄 Gira la Clessidra: prossimamente in Gain.'); return true; }
+    if (btn.closest('[data-fzc-gadget]')) { toast('🔒 Gadget: prossimamente in Gain.'); return true; }
+    return false;
+  }
+
+  function habitGoodCardHtml() {
+    var sel = state.selected || TODAY_KEY;
+    var list = habitsForDay(sel).filter(function (h) { return h.kind !== 'bad' && !h.link; });
+    var done = list.filter(function (h) { return habitDone(h, sel); }).length;
+    var allDone = list.length > 0 && done === list.length;
+    var rows = list.map(function (h) {
+      var on = habitDone(h, sel);
+      return '<button type="button" class="ghc-item' + (on ? ' done' : '') + '" data-ghc-toggle="' + esc(h.id) + '">' +
+        '<span class="ghc-box">✓</span><span class="ghc-name">' + esc(h.name || 'Habit') + '</span>' +
+        '<span class="ghc-time">' + (h.time ? '🕒 ' + esc(h.time) : (on ? 'Fatto ✓' : 'Da fare')) + '</span></button>';
+    }).join('');
+    var html = '<div class="habit-card ghc-card" data-ghc-card><div class="fzc ghc">';
+    html += '<div class="ghc-head"><div class="ghc-title">🌟 Good Habit <span>· ' + esc(dayLabel(sel)) + '</span></div><div class="ghc-count">' + done + '/' + list.length + '</div></div>';
+    html += '<div class="ghc-list">' + (rows || '<div class="ghc-empty">Nessun good habit da spuntare in questo giorno.</div>') + '</div>';
+    html += '<div class="fzc-mbar"><span>🌙 Conversione automatica tra:</span><strong data-smoke-countdown>--:--:--</strong></div>';
+    html += '<button type="button" class="fzc-validate" data-ghc-validate' + (allDone || !list.length ? ' disabled' : '') + '>' + (allDone ? '✅ Giornata Good Habit convalidata' : '✅ Convalida giornata Good Habit') + '</button>';
+    html += '<button type="button" class="fzc-sos" data-ghc-sos>🆘 SOS Voglia</button>';
+    html += '<div class="fzc-perks">' +
+        '<button type="button" class="fzc-perk locked" data-ghc-perk="half"><strong style="color:#fbbf24;">🌟½ Mezza Unità</strong><span>Sblocca al Lv.2 (Argento)</span><div class="fzc-half-bar"><div class="fzc-half-fill" style="background:#fbbf24"></div></div></button>' +
+        '<button type="button" class="fzc-perk locked" data-ghc-perk="iceberg"><strong style="color:#00fff9;">🧊 Carta Iceberg</strong><span>Sblocca al Lv.3 (Oro)</span></button>' +
+        '<button type="button" class="fzc-perk locked" data-ghc-perk="postpone"><strong style="color:#f0abfc;">⏭️ Rimanda</strong><span>Sblocca al Lv.4 (Diamante)</span></button>' +
+        '<button type="button" class="fzc-perk locked" data-ghc-perk="clessidra"><strong style="color:#67e8f9;">🔄 Gira la Clessidra</strong><span>Sblocca al Lv.5 (Supremo)</span></button>' +
+        '<button type="button" class="fzc-perk fzc-full locked" data-ghc-perk="gadget"><strong style="color:#cbd5e1;">🔒 Gadget Bloccato</strong><span>Oggetto misterioso (???)</span></button>' +
+      '</div>';
+    html += '</div></div>';
+    return html;
+  }
+
   function renderHabitDay() {
     var box = $('#habitDayList');
     if (!box) return;
     var title = $('#habitDayTitle');
     if (title) title.textContent = dayLabel(state.selected);
-    var list = habitsForDay(state.selected);
+    var list = habitsForDay(state.selected).filter(function (h) { return !h.link; });
     if (!list.length) {
-      var linked = state.habits.filter(function (h) { return !!h.link; }).map(function (h) { return h.name; });
-      var hint = linked.length ? 'Gli habit ' + linked.join(' e ') + ' compaiono nei giorni scelti nella modifica delle routine.' : 'Tocca “Aggiungi habit” per crearne uno.';
-      box.innerHTML = '<div class="empty">Nessun habit per questo giorno.<br>' + esc(hint) + '</div>';
-      return;
+      box.innerHTML = '<div class="empty">Nessun habit per questo giorno.<br>Tocca “Aggiungi habit” per crearne uno.</div>';
+    } else {
+      box.innerHTML = list.map(function (h) {
+        var bad = h.kind === 'bad';
+        var done = habitDone(h, state.selected);
+        var icon = bad ? '🚫 ' : '✅ ';
+        var badge = bad ? '<span class="habit-badge bad">Bad habit · ' + badModeLabel(h) + '</span>' : '';
+        var meta = bad ? ((h.time ? '🕒 ' + h.time + ' · ' : '') + habitDaysLabel(h)) : ('🕒 ' + habitTimeLabel(h) + ' · ' + habitDaysLabel(h));
+        var body = bad ? habitBadCardHtml(h) : '<div class="habit-actions"><button type="button" class="habit-check' + (done ? ' on' : '') + ' habit-toggle" data-id="' + esc(h.id) + '">' + (done ? 'Fatto ✓' : 'Segna fatto') + '</button></div>';
+        return '<div class="habit-card' + (bad ? ' bad' : '') + (done ? ' done' : '') + '" data-id="' + esc(h.id) + '">' +
+          '<div class="habit-head"><div class="habit-info">' +
+          '<div class="habit-name">' + icon + esc(h.name) + badge + '</div>' +
+          '<div class="habit-meta">' + esc(meta) + '</div>' +
+          '</div><button type="button" class="habit-edit habit-edit-btn" aria-label="Modifica habit" title="Modifica"><svg class="ic"><use href="#i-edit"/></svg></button></div>' +
+          body + '</div>';
+      }).join('');
     }
-    box.innerHTML = list.map(function (h) {
-      var bad = h.kind === 'bad';
-      var done = habitDone(h, state.selected);
-      var icon = bad ? '🚫 ' : (h.link === 'sport' ? '💪 ' : (h.link === 'zen' ? '🧘 ' : '✅ '));
-      var badge = bad ? '<span class="habit-badge bad">Bad habit · ' + badModeLabel(h) + '</span>' : (h.link ? '<span class="habit-badge link">Collegato a ' + linkName(h.link) + '</span>' : '');
-      var meta = bad ? ((h.time ? '🕒 ' + h.time + ' · ' : '') + habitDaysLabel(h)) : ('🕒 ' + habitTimeLabel(h) + ' · ' + habitDaysLabel(h));
-      var body = '';
-      if (bad) {
-        body = habitBadCardHtml(h);
-      } else if (h.link) {
-        body = fitZenCardHtml(h);
-      } else {
-        body = '<div class="habit-actions"><button type="button" class="habit-check' + (done ? ' on' : '') + ' habit-toggle" data-id="' + esc(h.id) + '">' + (done ? 'Fatto ✓' : 'Segna fatto') + '</button></div>';
-      }
-      return '<div class="habit-card' + (bad ? ' bad' : '') + (done ? ' done' : '') + '" data-id="' + esc(h.id) + '">' +
-        '<div class="habit-head"><div class="habit-info">' +
-        '<div class="habit-name">' + icon + esc(h.name) + badge + '</div>' +
-        '<div class="habit-meta">' + esc(meta) + '</div>' +
-        '</div><button type="button" class="habit-edit habit-edit-btn" aria-label="Modifica habit" title="Modifica"><svg class="ic"><use href="#i-edit"/></svg></button></div>' +
-        body + '</div>';
-    }).join('');
+    var gbox = $('#habitGoodCard');
+    if (gbox) gbox.innerHTML = habitGoodCardHtml();
     smokeAfterRender();
-    if (typeof renderZenRadioGain === 'function') renderZenRadioGain();
   }
 
   function renderHabitAll() {
     var box = $('#habitAllList');
     if (!box) return;
-    if (!state.habits.length) {
+    var manList = state.habits.filter(function (h) { return !h.link; });
+    if (!manList.length) {
       box.innerHTML = '<div class="empty">Nessun habit salvato.</div>';
       return;
     }
-    box.innerHTML = state.habits.map(function (h) {
+    box.innerHTML = manList.map(function (h) {
       var bad = h.kind === 'bad';
       var icon = bad ? '🚫 ' : (h.link === 'sport' ? '💪 ' : (h.link === 'zen' ? '🧘 ' : '✅ '));
       var meta = bad ? ((h.time ? '🕒 ' + h.time + ' · ' : '') + habitDaysLabel(h) + ' · ' + badShortSummary(h)) : ('🕒 ' + habitTimeLabel(h) + ' · ' + habitDaysLabel(h));
@@ -1962,42 +2107,7 @@
         if (zenLbl) zenLbl.textContent = zenOpen[h.id] ? 'Mostra meno' : 'Mostra altro';
         return;
       }
-      if (btn.closest('[data-zen-play]')) {
-        toggleZenAudioGain();
-        return;
-      }
-      if (btn.closest('[data-zen-knob]')) {
-        if ((zenRadioGainState.mode || 'binaural') === 'binaural') zenRadioGainState.band = ((Number(zenRadioGainState.band) || 0) + 1) % BINAURAL_BANDS_GAIN.length;
-        else zenRadioGainState.song = ((Number(zenRadioGainState.song) || 0) + 1) % ZEN_SONGS_GAIN.length;
-        saveZenRadioGain();
-        if (zenAudioPlayingGain) startZenAudioGain();
-        renderZenRadioGain();
-        return;
-      }
-      if (btn.closest('[data-zen-lever]')) {
-        zenRadioGainState.mode = (zenRadioGainState.mode || 'binaural') === 'binaural' ? 'music' : 'binaural';
-        saveZenRadioGain();
-        if (zenAudioPlayingGain) startZenAudioGain();
-        renderZenRadioGain();
-        return;
-      }
-      var fzcSub = btn.closest('[data-zen-subidx]');
-      if (fzcSub) {
-        var subIdx = Number(fzcSub.getAttribute('data-zen-subidx')) || 0;
-        if ((zenRadioGainState.mode || 'binaural') === 'binaural') zenRadioGainState.band = Math.max(0, Math.min(4, subIdx));
-        else zenRadioGainState.song = Math.max(0, Math.min(6, subIdx));
-        saveZenRadioGain();
-        if (zenAudioPlayingGain) startZenAudioGain();
-        renderZenRadioGain();
-        return;
-      }
-      if (btn.closest('[data-fzc-relax]')) { openSmokeSos('🧘 Pausa Relax'); return; }
-      if (btn.closest('[data-fzc-postpone]')) { toast('⏭️ Posticipa sessione: prossimamente in Gain.'); return; }
-      if (btn.closest('[data-fzc-quick15]')) { toast('⚡ 15 Minuti Rapidi: prossimamente in Gain.'); return; }
-      if (btn.closest('[data-fzc-iceberg]')) { toast('🧊 Carta Iceberg: prossimamente in Gain.'); return; }
-      if (btn.closest('[data-fzc-peak]')) { toast('⏰ Ora di Punta AI: prossimamente in Gain.'); return; }
-      if (btn.closest('[data-fzc-clessidra]')) { toast('🔄 Gira la Clessidra: prossimamente in Gain.'); return; }
-      if (btn.closest('[data-fzc-gadget]')) { toast('🔒 Gadget: prossimamente in Gain.'); return; }
+      if (handleFzcButton(btn)) return;
       var smokeToggle = btn.closest('[data-smoke-toggle]');
       if (smokeToggle && h) {
         smokeOpen[h.id] = !smokeOpen[h.id];
@@ -2062,6 +2172,34 @@
         if (h.done[state.selected]) delete h.done[state.selected]; else h.done[state.selected] = true;
         saveJSON(KEY_HABITS, state.habits);
         renderAll();
+        return;
+      }
+      if (btn.closest('[data-ghc-toggle]')) {
+        var ghId = btn.getAttribute('data-ghc-toggle');
+        var gh = state.habits.find(function (x) { return x.id === ghId; });
+        if (!gh) return;
+        gh.done = gh.done && typeof gh.done === 'object' ? gh.done : {};
+        if (gh.done[state.selected]) delete gh.done[state.selected]; else gh.done[state.selected] = true;
+        saveJSON(KEY_HABITS, state.habits);
+        renderAll();
+        return;
+      }
+      if (btn.closest('[data-ghc-validate]')) {
+        var selV = state.selected || TODAY_KEY;
+        var gl = habitsForDay(selV).filter(function (x) { return x.kind !== 'bad' && !x.link; });
+        if (!gl.length) { toast('Nessun good habit da convalidare.'); return; }
+        gl.forEach(function (x) { x.done = x.done && typeof x.done === 'object' ? x.done : {}; x.done[selV] = true; });
+        saveJSON(KEY_HABITS, state.habits);
+        renderAll();
+        toast('✅ Giornata Good Habit convalidata!');
+        return;
+      }
+      if (btn.closest('[data-ghc-sos]')) { openSmokeSos('🆘 Supera la Voglia'); return; }
+      var ghPerk = btn.closest('[data-ghc-perk]');
+      if (ghPerk) {
+        var pk = ghPerk.getAttribute('data-ghc-perk');
+        var pkNames = { half: '🌟½ Mezza Unità', iceberg: '🧊 Carta Iceberg', postpone: '⏭️ Rimanda', clessidra: '🔄 Gira la Clessidra', gadget: '🔒 Gadget' };
+        toast((pkNames[pk] || 'Perk') + ': prossimamente in Gain.');
       }
     });
   }
@@ -3458,11 +3596,27 @@
     return tot;
   }
 
+  function renderSportFitCard() {
+    var box = $('#sportFitCard');
+    if (!box) return;
+    box.innerHTML = fitZenCardHtml(linkedHabitFor('sport'));
+    updateSmokeCountdowns();
+  }
+  function renderZenFitCard() {
+    var box = $('#zenFitCard');
+    if (!box) return;
+    box.innerHTML = fitZenCardHtml(linkedHabitFor('zen'));
+    updateSmokeCountdowns();
+    if (typeof renderZenRadioGain === 'function') renderZenRadioGain();
+    updateZenAudioGainUI();
+  }
+
   function renderWorkouts() {
     renderSportWeek();
     renderSportDaySessions();
     renderSportCharts();
     renderRoutineList();
+    renderSportFitCard();
   }
 
   function renderSportCharts() {
@@ -3513,19 +3667,23 @@
     var box = $('#routineList');
     if (!box) return;
     if (!state.workouts.length) {
-             box.innerHTML = '<div class="empty">Nessuna routine.<br>Tocca “Nuova routine” per crearne una.</div>';
+      box.innerHTML = '<div class="empty">Nessuna routine.<br>Tocca “Nuova routine” per crearne una.</div>';
       return;
     }
+    var act = activeRoutineOf('sport');
     box.innerHTML = state.workouts.map(function (r) {
       var rows = (r.exercises || []).map(function (ex) {
         return '<div class="ex-row"><span>' + esc(ex.name) + '</span><b>' + esc(exMeta(ex)) + '</b></div>';
       }).join('');
       var n = (r.exercises || []).length, ns = 0;
       (r.exercises || []).forEach(function (ex) { ns += (ex.sets || []).length; });
-      return '<div class="routine" data-id="' + esc(r.id) + '">' +
-        '<div class="routine-head"><div class="routine-info"><div class="routine-name">' + esc(r.name) + '</div>' +
+      var isActive = !!act && act.id === r.id;
+      var cls = 'routine' + (isActive ? ' active-routine' : '') + (act && !isActive ? ' dimmed' : '');
+      var name = esc(r.name) + (isActive ? '<span class="routine-active-badge">Attiva</span>' : '');
+      return '<div class="' + cls + '" data-id="' + esc(r.id) + '">' +
+        '<div class="routine-head"><div class="routine-info"><div class="routine-name">' + name + '</div>' +
         '<div class="routine-count">' + n + ' exercise' + (n === 1 ? '' : 's') + ' · ' + ns + ' sets · 🗓️ ' + esc(routineDaysLabel(r)) + '</div></div>' +
-        '<div class="routine-actions"><button class="routine-edit" aria-label="Modifica routine" title="Modifica"><svg class="ic"><use href="#i-edit"/></svg></button><button class="routine-go">Start</button><button class="routine-skip">Salta</button><button class="routine-del">Delete</button></div></div>' +
+        '<div class="routine-actions"><button class="routine-edit" aria-label="Modifica routine" title="Modifica"><svg class="ic"><use href="#i-edit"/></svg></button><button class="routine-go' + (isActive ? ' on' : '') + '">' + (isActive ? '✓ Attiva' : 'Attiva') + '</button><button class="routine-skip">Salta</button><button class="routine-del">Delete</button></div></div>' +
         '<div class="ex-list">' + rows + '</div></div>';
     }).join('');
   }
@@ -3841,6 +3999,7 @@
     renderZenDaySessions();
     renderZenCharts();
     renderZenList();
+    renderZenFitCard();
   }
 
   function renderZenCharts() {
@@ -3867,16 +4026,20 @@
              box.innerHTML = '<div class="empty">Nessuna routine yoga.<br>Tocca “Nuova routine yoga” per crearne una.</div>';
       return;
     }
+    var act = activeRoutineOf('zen');
     box.innerHTML = state.zen.map(function (r) {
       var rows = (r.asanas || []).map(function (a) {
         return '<div class="ex-row"><span>' + esc(a.name) + '</span><b>' + esc(asanaSec(a)) + ' s</b></div>';
       }).join('');
       var n = (r.asanas || []).length, secs = 0;
       (r.asanas || []).forEach(function (a) { secs += asanaSec(a); });
-      return '<div class="routine zen" data-id="' + esc(r.id) + '">' +
-        '<div class="routine-head"><div class="routine-info"><div class="routine-name">' + esc(r.name) + '</div>' +
+      var isActive = !!act && act.id === r.id;
+      var cls = 'routine zen' + (isActive ? ' active-routine' : '') + (act && !isActive ? ' dimmed' : '');
+      var name = esc(r.name) + (isActive ? '<span class="routine-active-badge">Attiva</span>' : '');
+      return '<div class="' + cls + '" data-id="' + esc(r.id) + '">' +
+        '<div class="routine-head"><div class="routine-info"><div class="routine-name">' + name + '</div>' +
         '<div class="routine-count">' + n + ' asana' + (n === 1 ? '' : 's') + ' · ' + fmtTotalSec(secs) + ' · 🗓️ ' + esc(routineDaysLabel(r)) + '</div></div>' +
-        '<div class="routine-actions"><button class="routine-edit" aria-label="Modifica routine" title="Modifica"><svg class="ic"><use href="#i-edit"/></svg></button><button class="routine-go">Start</button><button class="routine-skip">Salta</button><button class="routine-del">Delete</button></div></div>' +
+        '<div class="routine-actions"><button class="routine-edit" aria-label="Modifica routine" title="Modifica"><svg class="ic"><use href="#i-edit"/></svg></button><button class="routine-go' + (isActive ? ' on' : '') + '">' + (isActive ? '✓ Attiva' : 'Attiva') + '</button><button class="routine-skip">Salta</button><button class="routine-del">Delete</button></div></div>' +
         '<div class="ex-list">' + rows + '</div></div>';
     }).join('');
   }
@@ -4076,6 +4239,34 @@
   /* ---------------- Sport & Zen: events ---------------- */
 
   function bindSportZen() {
+    ['#sportDaySessions', '#zenDaySessions', '#sportFitCard', '#zenFitCard'].forEach(function (sel) {
+      var el = $(sel);
+      if (!el) return;
+      el.addEventListener('click', function (ev) {
+        var startBtn = ev.target.closest ? ev.target.closest('[data-start-active]') : null;
+        if (startBtn) {
+          var lk = startBtn.getAttribute('data-start-active') === 'zen' ? 'zen' : 'sport';
+          var ar = activeRoutineOf(lk);
+          if (!ar) { toast('Attiva prima una routine.'); return; }
+          if (lk === 'sport') startWorkout(ar); else startZen(ar);
+          return;
+        }
+        var editBtn2 = ev.target.closest ? ev.target.closest('[data-edit-linked]') : null;
+        if (editBtn2) {
+          var lk2 = editBtn2.getAttribute('data-edit-linked') === 'zen' ? 'zen' : 'sport';
+          var lh2 = linkedHabit(lk2);
+          if (lh2) openHabit(lh2);
+        }
+      });
+    });
+    ['#tabWorkout', '#tabZen'].forEach(function (sel) {
+      var page = $(sel);
+      if (!page) return;
+      page.addEventListener('click', function (ev) {
+        var b = ev.target.closest ? ev.target.closest('button') : null;
+        if (b && handleFzcButton(b)) return;
+      });
+    });
     $('#newRoutine').addEventListener('click', function () { openRoutine(); });
     $('#routineClose').addEventListener('click', closeRoutine);
     $('#exAdd').addEventListener('click', addExercise);
@@ -4143,12 +4334,13 @@
       var r = state.workouts.find(function (x) { return x.id === id; });
       if (!r) return;
       if (ev.target.closest('.routine-edit')) { openRoutine(r); return; }
-      if (ev.target.closest('.routine-go')) { startWorkout(r); return; }
+      if (ev.target.closest('.routine-go')) { activateRoutine('sport', r); return; }
       if (ev.target.closest('.routine-skip')) { skipWorkout(r); return; }
       if (!ev.target.closest('.routine-del')) return;
       if (!window.confirm('Delete routine "' + r.name + '"? This cannot be undone.')) return;
       state.workouts = state.workouts.filter(function (x) { return x.id !== id; });
       saveJSON(KEY_WORKOUTS, state.workouts);
+      if (activeRoutineId('sport') === id) setActiveRoutine('sport', '');
       syncLinkedHabitDays('sport');
       renderWorkouts();
       renderHabits();
@@ -4270,12 +4462,13 @@
       var r = state.zen.find(function (x) { return x.id === id; });
       if (!r) return;
       if (ev.target.closest('.routine-edit')) { openZen(r); return; }
-      if (ev.target.closest('.routine-go')) { startZen(r); return; }
+      if (ev.target.closest('.routine-go')) { activateRoutine('zen', r); return; }
       if (ev.target.closest('.routine-skip')) { skipZen(r); return; }
       if (!ev.target.closest('.routine-del')) return;
       if (!window.confirm('Delete yoga routine "' + r.name + '"? This cannot be undone.')) return;
       state.zen = state.zen.filter(function (x) { return x.id !== id; });
       saveJSON(KEY_ZEN, state.zen);
+      if (activeRoutineId('zen') === id) setActiveRoutine('zen', '');
       syncLinkedHabitDays('zen');
       renderZen();
       renderHabits();

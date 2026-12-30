@@ -467,6 +467,10 @@
     if ($('#ytDockToggle')) $('#ytDockToggle').textContent = active.playing ? 'Pausa' : 'Riprendi';
     if ($('#diaryNowToggle')) $('#diaryNowToggle').textContent = active.playing ? 'Pausa' : 'Riprendi';
     if ($('#ytDockExpand')) $('#ytDockExpand').textContent = dock.classList.contains('expanded') ? 'Riduci' : 'Ingrandisci';
+    dock.classList.toggle('yt-muted', !!active.muted);
+    var aTxt = active.muted ? '🔇 Audio' : '🔊 Audio';
+    if ($('#ytDockAudio')) $('#ytDockAudio').textContent = aTxt;
+    if ($('#diaryNowAudio')) $('#diaryNowAudio').textContent = aTxt;
   }
 
   function ytCommand(func, args) {
@@ -478,6 +482,11 @@
   }
 
   /* Sblocca l'audio: molti browser avviano il video muto in autoplay. */
+  function ytSoundForce() {
+    if (active) { active.lastSound = Date.now(); active.muted = false; }
+    ytCommand('unMute');
+    ytCommand('setVolume', [100]);
+  }
   function ytSound() {
     if (active) {
       var now = Date.now();
@@ -499,6 +508,7 @@
 
   function ytKick(token, tries) {
     if (!active || active.token !== token || !active.playing) return;
+    ytListen();
     ytSound();
     if (tries > 0) setTimeout(function () { ytKick(token, tries - 1); }, 700);
   }
@@ -512,12 +522,13 @@
       title: title || 'Video YouTube',
       favId: favId || '',
       playing: true,
+      muted: false,
       token: token
     };
     frame.onload = function () {
       if (!active || active.token !== token) return;
       ytListen();
-      ytKick(token, 3);
+      ytKick(token, 12);
       if (active.playing) ytCommand('playVideo');
     };
     frame.src = embedUrl(videoId);
@@ -713,6 +724,32 @@
     if (nowToggle) nowToggle.addEventListener('click', togglePlay);
     var nowStop = $('#diaryNowStop');
     if (nowStop) nowStop.addEventListener('click', stopPlayback);
+    function ytForceAudio(ev) {
+      if (ev && ev.stopPropagation) ev.stopPropagation();
+      if (!active) return;
+      active.playing = true;
+      ytListen();
+      ytSoundForce();
+      ytCommand('playVideo');
+      updatePlayerUi();
+      renderFavs();
+    }
+    var dockAudio = $('#ytDockAudio');
+    if (dockAudio) dockAudio.addEventListener('click', ytForceAudio);
+    var nowAudio = $('#diaryNowAudio');
+    if (nowAudio) nowAudio.addEventListener('click', ytForceAudio);
+    /* Sblocca l'audio al primo tocco: i browser mobili lo consentono solo dentro un gesto utente. */
+    function ytGestureUnlock() {
+      if (active && active.playing) { ytSoundForce(); updatePlayerUi(); }
+    }
+    document.addEventListener('pointerdown', ytGestureUnlock, true);
+    document.addEventListener('touchstart', ytGestureUnlock, true);
+    document.addEventListener('click', ytGestureUnlock, true);
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState !== 'visible' || !active) return;
+      ytListen();
+      if (active.playing) { ytSoundForce(); ytCommand('playVideo'); updatePlayerUi(); }
+    });
 
     /* Cambio sezione: il pulsante Diario mostra il logo della sezione attiva. */
     document.addEventListener('gain:tab', function (ev) {
@@ -741,11 +778,22 @@
       if (!data || typeof data !== 'object') return;
       if (data.event === 'onReady') {
         ytListen();
-        if (active.playing) { ytSound(); ytCommand('playVideo'); }
+        if (active.playing) { ytSoundForce(); ytCommand('playVideo'); updatePlayerUi(); }
+        return;
+      }
+      if (data.event === 'onAutoplayBlocked') {
+        if (active) { active.muted = true; updatePlayerUi(); }
         return;
       }
       if (!data.info) return;
-      if (data.info.muted === true && active.playing) ytSound();
+      if (data.info.muted === true && active.playing) {
+        active.muted = true;
+        ytSound();
+        updatePlayerUi();
+      } else if (data.info.muted === false && active.muted) {
+        active.muted = false;
+        updatePlayerUi();
+      }
       if (typeof data.info.playerState !== 'number') return;
       var st = data.info.playerState;
       if (st !== 1 && st !== 2 && st !== 0) return;

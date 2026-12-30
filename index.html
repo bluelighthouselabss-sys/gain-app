@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#05060a">
   <title>Gain control</title>
-  <link rel="stylesheet" href="style.css?v=20261229-24">
+  <link rel="stylesheet" href="style.css?v=20261230-25">
 </head>
 <body>
 
@@ -157,6 +157,7 @@
     <nav class="week" id="sportWeek" aria-label="Giorni"></nav>
     <h2 class="section-title">Sessioni del giorno</h2>
     <div id="sportDaySessions"></div>
+    <div id="sportFitCard"></div>
 
     <section class="chart-card card">
       <div class="chart-head">
@@ -185,7 +186,7 @@
     <h2 class="section-title" id="routinesTitle">Le tue routine</h2>
     <div id="routineList"></div>
 
-    <button class="add-btn add-sport" id="newRoutine">
+    <button class="add-btn add-sport inline-add" id="newRoutine">
       <svg class="ic"><use href="#i-plus"/></svg>Nuova routine
     </button>
   </div>
@@ -198,6 +199,7 @@
     <nav class="week" id="zenWeek" aria-label="Giorni"></nav>
     <h2 class="section-title">Sessioni del giorno</h2>
     <div id="zenDaySessions"></div>
+    <div id="zenFitCard"></div>
 
     <section class="chart-card card zen-card">
       <div class="chart-head">
@@ -226,7 +228,7 @@
     <h2 class="section-title">Le tue routine yoga</h2>
     <div id="zenList"></div>
 
-    <button class="add-btn add-zen" id="newZen">
+    <button class="add-btn add-zen inline-add" id="newZen">
       <svg class="ic"><use href="#i-plus"/></svg>Nuova routine yoga
     </button>
   </div>
@@ -239,6 +241,7 @@
     <nav class="week" id="habitWeek" aria-label="Giorni"></nav>
     <h2 class="section-title" id="habitDayTitle">Oggi</h2>
     <div id="habitDayList"></div>
+    <div id="habitGoodCard"></div>
 
     <h2 class="section-title">Tutti gli habit</h2>
     <div id="habitAllList"></div>
@@ -588,6 +591,7 @@
     <div class="diary-now" id="diaryNow" hidden>
       <div class="diary-now-title" id="diaryNowTitle">In ascolto</div>
       <div class="diary-now-btns">
+        <button type="button" id="diaryNowAudio">🔊 Audio</button>
         <button type="button" id="diaryNowToggle">Pausa</button>
         <button type="button" id="diaryNowStop">Ferma</button>
       </div>
@@ -628,6 +632,7 @@
   <div class="yt-dock-main">
     <div class="yt-dock-title" id="ytDockTitle">Video</div>
     <div class="yt-dock-btns">
+      <button type="button" id="ytDockAudio">🔊 Audio</button>
       <button type="button" id="ytDockToggle">Pausa</button>
       <button type="button" id="ytDockExpand">Ingrandisci</button>
       <button type="button" id="ytDockClose">Chiudi</button>
@@ -881,8 +886,8 @@
 </div>
 
 <script src="scenes.js"></script>
-<script src="app.js?v=20261229-24"></script>
-<script src="notes.js?v=20261229-13"></script>
+<script src="app.js?v=20261230-25"></script>
+<script src="notes.js?v=20261230-25"></script>
 <script>
 // Reset button: clear profile, meals, workouts, yoga, sleep and habits in this browser, keep AI settings, then reload.
 document.getElementById('resetData').addEventListener('click', function () {
