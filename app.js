@@ -17,6 +17,7 @@
   var KEY_AIMAP = 'gain.aimap.v1';
   var KEY_SLEEP = 'gain.sleep.v1';
   var KEY_SLEEP_ACTIVE = 'gain.sleep.active.v1';
+  var KEY_WSESSION_ACTIVE = 'gain.wsession.active.v1';
   var KEY_SKIPPED_WORKOUTS = 'gain.wskipped.v1';
   var KEY_SKIPPED_ZEN = 'gain.zskipped.v1';
   var KEY_PRESETS = 'gain.presets.v1';
@@ -621,7 +622,8 @@
         if (!exs[exs.length - 1].sets.length) exs[exs.length - 1].sets = [{ kg: 0, reps: 0, sec: 0, done: false }];
       });
     }
-    wActive = { routineId: s.routineId, name: s.name, start: Date.now(), editId: sid, originalTs: s.ts, originalMinutes: s.minutes, exercises: exs };
+    wActive = { routineId: s.routineId, name: s.name, start: Date.now(), manualSeconds: null, editId: sid, originalTs: s.ts, originalMinutes: s.minutes, exercises: exs };
+    saveWActive();
     $('#wSessName').textContent = s.name || 'Allenamento';
     $('#wSessErr').hidden = true;
     renderWSession();
@@ -630,7 +632,8 @@
     document.body.style.overflow = 'hidden';
     if (wClockInt) clearInterval(wClockInt);
     updateWClock();
-    wClockInt = setInterval(updateWClock, 1000);
+    if (wActive.manualSeconds == null) wClockInt = setInterval(updateWClock, 1000);
+    saveWActive();
   }
 
   function editZenSession(sid) {
@@ -4054,8 +4057,13 @@
   /* Workout session */
 
   var wSessionScreen = $('#wSession');
-  var wActive = null;
+  var wActive = loadJSON(KEY_WSESSION_ACTIVE, null);
+  if (!wActive || typeof wActive !== 'object' || !Array.isArray(wActive.exercises)) wActive = null;
   var wClockInt = null;
+  function saveWActive() {
+    if (wActive) saveJSON(KEY_WSESSION_ACTIVE, wActive);
+    else { try { localStorage.removeItem(KEY_WSESSION_ACTIVE); } catch (e) { /* blocked */ } }
+  }
 
   function lastSetsMap() {
     var map = {};
@@ -4074,7 +4082,19 @@
   }
 
   function startWorkout(r) {
-    wActive = { routineId: r.id, name: r.name, start: Date.now(), exercises: [] };
+    if (wActive) {
+      $('#wSessName').textContent = wActive.name || 'Allenamento';
+      $('#wSessErr').hidden = true;
+      renderWSession();
+      wSessionScreen.classList.add('on');
+      wSessionScreen.setAttribute('aria-hidden', 'false');
+      document.body.style.overflow = 'hidden';
+      if (wClockInt) clearInterval(wClockInt);
+      updateWClock();
+      if (wActive.manualSeconds == null) wClockInt = setInterval(updateWClock, 1000);
+      return;
+    }
+    wActive = { routineId: r.id, name: r.name, start: Date.now(), exercises: [], manualSeconds: null };
     (r.exercises || []).forEach(function (ex) {
       wActive.exercises.push({
         name: ex.name, rest: ex.rest || 0, note: ex.note || '',
@@ -4090,18 +4110,27 @@
     if (wClockInt) clearInterval(wClockInt);
     updateWClock();
     wClockInt = setInterval(updateWClock, 1000);
+    saveWActive();
   }
 
   function updateWClock() {
     if (!wActive) return;
-    var s = Math.max(0, Math.floor((Date.now() - wActive.start) / 1000));
+    var s;
+    if (wActive.manualSeconds != null) s = Math.max(0, Number(wActive.manualSeconds) || 0);
+    else s = Math.max(0, Math.floor((Date.now() - wActive.start) / 1000));
     var m = Math.floor(s / 60);
     $('#wSessTimer').textContent = pad(m) + ':' + pad(s % 60);
   }
 
+  function hideWSession() {
+    wSessionScreen.classList.remove('on');
+    wSessionScreen.setAttribute('aria-hidden', 'true');
+    document.body.style.overflow = '';
+  }
   function closeWSession() {
     wActive = null;
     if (wClockInt) { clearInterval(wClockInt); wClockInt = null; }
+    try { localStorage.removeItem(KEY_WSESSION_ACTIVE); } catch (e) { /* blocked */ }
     wSessionScreen.classList.remove('on');
     wSessionScreen.setAttribute('aria-hidden', 'true');
     document.body.style.overflow = '';
@@ -4135,6 +4164,7 @@
         '<button class="add-set" data-ex="' + ei + '">+ Add set</button>' +
         '</div>';
     }).join('');
+    if (wActive) saveWActive();
   }
 
   function finishWorkout() {
@@ -4173,14 +4203,14 @@
         es.sets = totalSets;
         es.reps = totalReps;
         es.volume = Math.round(totalVol);
-        es.minutes = (wActive.originalMinutes != null) ? wActive.originalMinutes : Math.max(1, Math.round((now - wActive.start) / 60000));
+        es.minutes = (wActive.originalMinutes != null) ? wActive.originalMinutes : (wActive.manualSeconds != null ? Math.max(1, Math.round((Number(wActive.manualSeconds) || 0) / 60)) : Math.max(1, Math.round((now - wActive.start) / 60000)));
         es.full = full;
       }
     } else {
       state.sessions.push({
         id: 'w' + now, ts: now, routineId: wActive.routineId, name: wActive.name,
         exercises: exercises, sets: totalSets, reps: totalReps, volume: Math.round(totalVol),
-        minutes: Math.max(1, Math.round((now - wActive.start) / 60000)), full: full
+        minutes: (wActive.manualSeconds != null ? Math.max(1, Math.round((Number(wActive.manualSeconds) || 0) / 60)) : Math.max(1, Math.round((now - wActive.start) / 60000))), full: full
       });
     }
     saveJSON(KEY_SESSIONS, state.sessions);
@@ -4354,6 +4384,7 @@
 
   var zSessionScreen = $('#zSession');
   var zActive = null;
+  var zClockInt = null;
 
   function startZen(r) {
     zActive = {
@@ -4640,7 +4671,21 @@
       renderHabits();
     });
 
-    $('#wSessClose').addEventListener('click', closeWSession);
+    $('#wSessClose').addEventListener('click', hideWSession);
+    var wManualBtn = $('#wSessManual');
+    if (wManualBtn) wManualBtn.addEventListener('click', function () {
+      if (!wActive) return;
+      var cur = (wActive.manualSeconds != null) ? Number(wActive.manualSeconds) : Math.max(0, Math.floor((Date.now() - wActive.start) / 1000));
+      var val = window.prompt('Secondi totali della sessione (manuale):', String(cur));
+      if (val === null) return;
+      var n = Math.round(Number(String(val).trim().replace(',', '.')));
+      if (!isFinite(n) || n < 0) { toast('Valore non valido.'); return; }
+      wActive.manualSeconds = n;
+      if (wClockInt) { clearInterval(wClockInt); wClockInt = null; }
+      updateWClock();
+      saveWActive();
+      toast('Tempo impostato manualmente: ' + n + ' s');
+    });
     $('#wSessFinish').addEventListener('click', finishWorkout);
 
     $('#wSessList').addEventListener('input', function (ev) {
@@ -5391,19 +5436,24 @@
   }
 
   function loadSleepAudio(id, cb) {
-    var open = window.indexedDB ? window.indexedDB.open('gain-sleep-audio', 1) : null;
-    if (!open) { cb(null); return; }
-    open.onupgradeneeded = function () { open.result.createObjectStore('clips'); };
+    if (!window.indexedDB) { cb(null); return; }
+    var open = window.indexedDB.open('gain-sleep-audio', 1);
+    open.onupgradeneeded = function () { try { open.result.createObjectStore('clips'); } catch (e) { /* exists */ } };
     open.onsuccess = function () {
+      var db = open.result;
+      if (!db.objectStoreNames.contains('clips')) { cb(null); return; }
       try {
-        var tx = open.result.transaction('clips', 'readonly');
+        var tx = db.transaction('clips', 'readonly');
         var req = tx.objectStore('clips').get(id);
         req.onsuccess = function () {
           var raw = req.result;
           if (!raw) { cb(null); return; }
+          if (raw instanceof Blob) { cb(raw); return; }
           try {
-            var parts = String(raw).split(',');
-            var bin = atob(parts[1] || '');
+            var str = String(raw);
+            var idx = str.indexOf('base64,');
+            if (idx === -1) { cb(null); return; }
+            var bin = atob(str.slice(idx + 7));
             var arr = new Uint8Array(bin.length);
             for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
             cb(new Blob([arr], { type: 'audio/webm' }));
@@ -6211,6 +6261,11 @@
   });
 
   bindSportZen();
+  if (wActive) {
+    if (wClockInt) clearInterval(wClockInt);
+    updateWClock();
+    if (wActive.manualSeconds == null) wClockInt = setInterval(updateWClock, 1000);
+  }
 
   $('#sleepBtn').addEventListener('click', toggleSleep);
 
@@ -6222,9 +6277,24 @@
       loadSleepAudio(aid, function (blob) {
         if (!blob) { window.alert('Nessun audio registrato per questa notte.'); return; }
         var url = URL.createObjectURL(blob);
-        var a = new Audio(url);
-        a.play().catch(function () { /* blocked */ });
-        a.onended = function () { URL.revokeObjectURL(url); };
+        var old = document.getElementById('sleepAudioPlayer');
+        if (old) old.remove();
+        var wrap = document.createElement('div');
+        wrap.id = 'sleepAudioPlayer';
+        wrap.style.cssText = 'position:fixed;left:12px;right:12px;bottom:92px;z-index:999;background:rgba(12,16,20,.96);border:1px solid #2a3440;padding:10px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.55);';
+        var audio = document.createElement('audio');
+        audio.controls = true;
+        audio.autoplay = true;
+        audio.src = url;
+        audio.style.width = '100%';
+        audio.onended = function () { URL.revokeObjectURL(url); };
+        wrap.appendChild(audio);
+        var close = document.createElement('button');
+        close.textContent = '✕';
+        close.style.cssText = 'position:absolute;top:6px;right:8px;background:none;border:none;color:#e8eef4;font-size:16px;cursor:pointer;';
+        close.addEventListener('click', function () { wrap.remove(); URL.revokeObjectURL(url); });
+        wrap.appendChild(close);
+        document.body.appendChild(wrap);
       });
       return;
     }
@@ -6306,7 +6376,7 @@
     else if ($('#aiChat').classList.contains('on')) closeAiChat();
     else if (habitScreen.classList.contains('on')) closeHabit();
     else if (profileScreen.classList.contains('on')) closeProfile();
-    else if (wSessionScreen.classList.contains('on')) closeWSession();
+    else if (wSessionScreen.classList.contains('on')) hideWSession();
     else if (zSessionScreen.classList.contains('on')) closeZSession();
     else if (routineScreen.classList.contains('on')) closeRoutine();
     else if (zenScreen.classList.contains('on')) closeZen();

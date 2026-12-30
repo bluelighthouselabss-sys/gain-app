@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#05060a">
   <title>Gain control</title>
-  <link rel="stylesheet" href="style.css?v=20261230-31">
+  <link rel="stylesheet" href="style.css?v=20261230-32">
 </head>
 <body>
 
@@ -513,6 +513,7 @@
     <div class="sess-bar">
       <span class="sess-dot"></span>
       <span class="sess-clock" id="wSessTimer">00:00</span>
+      <button type="button" class="sess-manual" id="wSessManual">Imposta</button>
       <span class="sess-hint">Tocca ✓ sulle serie completate</span>
     </div>
     <div id="wSessList"></div>
@@ -989,8 +990,8 @@
 </div>
 
 <script src="scenes.js"></script>
-<script src="app.js?v=20261230-31"></script>
-<script src="notes.js?v=20261230-31"></script>
+<script src="app.js?v=20261230-32"></script>
+<script src="notes.js?v=20261230-32"></script>
 <script>
 // Reset button: clear profile, meals, workouts, yoga, sleep and habits in this browser, keep AI settings, then reload.
 document.getElementById('resetData').addEventListener('click', function () {
