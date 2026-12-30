@@ -837,6 +837,26 @@
   var SHELL_SVG_GAIN = '<svg width="26" height="26" viewBox="0 0 26 26" style="vertical-align:-0.18em;display:inline-block;"><path d="M3 13 C3 6.5,8 4.2,13 4.2 C18 4.2,23 6.5,23 13 Z" fill="#ffffff" stroke="#94a3b8" stroke-width="1.1"/><path d="M3 13 C3 19.5,8 21.8,13 21.8 C18 21.8,23 19.5,23 13 Z" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.1"/><path d="M3 13 Q6.5 11.4 9.5 13 T16.5 13 T23 13" fill="none" stroke="#64748b" stroke-width="1.2" stroke-linecap="round"/></svg>';
   var fitOpen = {};
   var zenOpen = {};
+  var zenRadioGainState = loadJSON('gain.zenradio.v1', { mode: 'binaural', band: 1, song: 0 });
+  if (!zenRadioGainState || typeof zenRadioGainState !== 'object') zenRadioGainState = { mode: 'binaural', band: 1, song: 0 };
+  if (zenRadioGainState.mode !== 'music') zenRadioGainState.mode = 'binaural';
+  zenRadioGainState.band = Math.max(0, Math.min(4, Number(zenRadioGainState.band) || 0));
+  zenRadioGainState.song = Math.max(0, Math.min(6, Number(zenRadioGainState.song) || 0));
+  function saveZenRadioGain() { saveJSON('gain.zenradio.v1', zenRadioGainState); }
+  var gainToastT = null;
+  function toast(msg) {
+    var el = document.getElementById('gainToast');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'gainToast';
+      el.style.cssText = 'position:fixed;left:50%;bottom:86px;transform:translateX(-50%);background:rgba(12,16,20,.96);border:1px solid #2a3440;color:#e8eef4;padding:10px 14px;border-radius:12px;font-size:12.5px;font-weight:700;z-index:99;max-width:88vw;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.55);';
+      document.body.appendChild(el);
+    }
+    el.textContent = msg;
+    el.style.display = 'block';
+    if (gainToastT) clearTimeout(gainToastT);
+    gainToastT = setTimeout(function () { el.style.display = 'none'; }, 2200);
+  }
   var zenAudioPlayingGain = false;
   var zenAudioCtxGain = null;
   var zenNodesGain = [];
@@ -1092,8 +1112,10 @@
     }, 1000);
     renderSmokeBreath();
   }
-  function openSmokeSos() {
+  function openSmokeSos(title) {
     if (!smokeSosModal) return;
+    var tt = smokeSosModal.querySelector('.smk-mtitle');
+    if (tt) tt.textContent = title || '🆘 Supera la Voglia';
     smokeSosModal.classList.add('on');
     smokeSosModal.setAttribute('aria-hidden', 'false');
     resetSmokeBreath();
@@ -1171,9 +1193,25 @@
 
   /* Audio Zen semplificato per Gain (portato da Minute5). */
   var DAY_FREQ_MAP_GAIN = { 1: { freq: 396, idx: 0 }, 2: { freq: 417, idx: 1 }, 3: { freq: 528, idx: 2 }, 4: { freq: 639, idx: 3 }, 5: { freq: 741, idx: 4 }, 6: { freq: 852, idx: 5 }, 0: { freq: 963, idx: 6 } };
-  var BINAURAL_BANDS_GAIN = [{ name: 'Delta', hz: 2.5 }, { name: 'Theta', hz: 6 }, { name: 'Alpha', hz: 10 }, { name: 'Beta', hz: 18 }, { name: 'Gamma', hz: 40 }];
+  var BINAURAL_BANDS_GAIN = [
+    { name: 'Delta', hz: 2.5, desc: 'Sonno profondo' },
+    { name: 'Theta', hz: 6, desc: 'Meditazione' },
+    { name: 'Alpha', hz: 10, desc: 'Calma vigile' },
+    { name: 'Beta', hz: 18, desc: 'Focus attivo' },
+    { name: 'Gamma', hz: 40, desc: 'Chiarezza' }
+  ];
+  var ZEN_SONGS_GAIN = [
+    { name: 'Alba sul Tibet', ms: 1850, ratios: [1, 9/8, 5/4, 3/2, 5/3, 2, 5/4], pat: [0, 2, 3, 5, 4, 3, 1, 2] },
+    { name: 'Pioggia sui Ciliegi', ms: 1650, ratios: [1, 9/8, 5/4, 45/32, 3/2, 15/8, 2], pat: [0, 3, 4, 6, 5, 4, 2, 1] },
+    { name: 'Respiro Profondo', ms: 2150, ratios: [1, 9/8, 4/3, 3/2, 16/9, 2], pat: [0, 2, 3, 5, 3, 2, 1, 0] },
+    { name: 'Bosco di Bambù', ms: 1750, ratios: [1, 6/5, 4/3, 3/2, 9/5, 2], pat: [0, 1, 3, 4, 5, 3, 2, 1] },
+    { name: "Campane d'Oro", ms: 2350, ratios: [0.5, 1, 3/2, 2, 9/4, 3], pat: [1, 2, 3, 5, 4, 2, 1, 0] },
+    { name: "Onde dell'Oceano", ms: 1900, ratios: [1, 9/8, 6/5, 4/3, 3/2, 5/3, 2], pat: [0, 2, 4, 6, 5, 3, 2, 1] },
+    { name: 'Notte Stellata', ms: 2450, ratios: [0.5, 1, 5/4, 3/2, 2, 5/2], pat: [0, 1, 2, 3, 4, 5, 3, 2] }
+  ];
   function zenWeekdayGain(k) { var d = new Date(String(k || TODAY_KEY) + 'T12:00:00'); return isNaN(d.getTime()) ? 1 : d.getDay(); }
   function getZenFreqGain(k) { return (DAY_FREQ_MAP_GAIN[zenWeekdayGain(k)] || DAY_FREQ_MAP_GAIN[1]).freq; }
+  function getZenFreqInfoGain(k) { return DAY_FREQ_MAP_GAIN[zenWeekdayGain(k)] || DAY_FREQ_MAP_GAIN[1]; }
   function triggerHangNoteGain(ctx, dest, freq, dur, amp) {
     try {
       var now = ctx.currentTime, o1 = ctx.createOscillator(), o2 = ctx.createOscillator(), ng = ctx.createGain(), g2 = ctx.createGain();
@@ -1209,17 +1247,33 @@
       masterGain.gain.linearRampToValueAtTime(0.11, zenAudioCtxGain.currentTime + 1.8);
       warmFilter.connect(masterGain); masterGain.connect(zenAudioCtxGain.destination);
       zenNodesGain.push(warmFilter, masterGain);
-      var hangBus = zenAudioCtxGain.createGain();
-      hangBus.gain.value = 0.78; hangBus.connect(masterGain);
-      zenNodesGain.push(hangBus); zenStepCounterGain = 0;
-      var song = { ms: 1850, ratios: [1, 9/8, 5/4, 3/2, 5/3, 2, 5/4], pat: [0, 2, 3, 5, 4, 3, 1, 2] };
-      var playStep = function () {
-        if (!zenAudioPlayingGain || !zenAudioCtxGain) return;
-        var idx = song.pat[zenStepCounterGain % song.pat.length];
-        triggerHangNoteGain(zenAudioCtxGain, hangBus, root * song.ratios[idx % song.ratios.length], 2.8, 0.065);
-        zenStepCounterGain++;
-      };
-      playStep(); zenSongTimerGain = setInterval(playStep, song.ms);
+      if ((zenRadioGainState.mode || 'binaural') === 'binaural') {
+        var band = BINAURAL_BANDS_GAIN[zenRadioGainState.band] || BINAURAL_BANDS_GAIN[1];
+        var merger = zenAudioCtxGain.createChannelMerger(2);
+        merger.connect(warmFilter); zenNodesGain.push(merger);
+        [{ mult: 0.5, gain: 0.34, type: 'sine', bin: 0 }, { mult: 1.0, gain: 0.45, type: 'sine', bin: band.hz }, { mult: 1.5, gain: 0.22, type: 'triangle', bin: 0 }].forEach(function (ly) {
+          var oL = zenAudioCtxGain.createOscillator(), oR = zenAudioCtxGain.createOscillator();
+          var gL = zenAudioCtxGain.createGain(), gR = zenAudioCtxGain.createGain();
+          oL.type = ly.type; oR.type = ly.type;
+          oL.frequency.value = root * ly.mult; oR.frequency.value = root * ly.mult + ly.bin;
+          gL.gain.value = ly.gain; gR.gain.value = ly.gain;
+          oL.connect(gL); gL.connect(merger, 0, 0);
+          oR.connect(gR); gR.connect(merger, 0, 1);
+          oL.start(); oR.start(); zenNodesGain.push(oL, oR, gL, gR);
+        });
+      } else {
+        var song = ZEN_SONGS_GAIN[zenRadioGainState.song] || ZEN_SONGS_GAIN[0];
+        var hangBus = zenAudioCtxGain.createGain();
+        hangBus.gain.value = 0.78; hangBus.connect(masterGain);
+        zenNodesGain.push(hangBus); zenStepCounterGain = 0;
+        var playStep = function () {
+          if (!zenAudioPlayingGain || !zenAudioCtxGain) return;
+          var idx = song.pat[zenStepCounterGain % song.pat.length];
+          triggerHangNoteGain(zenAudioCtxGain, hangBus, root * song.ratios[idx % song.ratios.length], 2.8, 0.065);
+          zenStepCounterGain++;
+        };
+        playStep(); zenSongTimerGain = setInterval(playStep, song.ms);
+      }
       zenAudioPlayingGain = true;
       if (zenAudioTimerGain) clearInterval(zenAudioTimerGain);
       zenAudioTimerGain = setInterval(function () {
@@ -1248,11 +1302,10 @@
       var stEl = document.getElementById('zenAudioState_' + id);
       var duEl = document.getElementById('zenAudioDur_' + id);
       var eaEl = document.getElementById('zenAudioEarned_' + id);
-      var btn = card.querySelector('[data-zen-play]');
       if (stEl) stEl.textContent = stateTxt;
       if (duEl) duEl.textContent = durTxt;
       if (eaEl) eaEl.textContent = earnedTxt;
-      if (btn) btn.textContent = zenAudioPlayingGain ? '⏸ Pausa' : '▶ Avvia';
+      card.classList.toggle('fzc-playing', zenAudioPlayingGain);
     });
   }
 
@@ -1284,6 +1337,189 @@
 
   function renderHabitWeek() { renderWeekStripGeneric('#habitWeek', habitDayStatus); }
 
+  /* Scheda Fitness/Zen stile Minute5 (time-mode) per gli habit collegati. */
+  function fmtFxMin(v) {
+    v = Math.round((Number(v) || 0) * 10) / 10;
+    if (!isFinite(v) || v < 0) v = 0;
+    return Number.isInteger(v) ? String(v) : v.toFixed(1).replace('.', ',');
+  }
+  function fxTimeColor(done, target) {
+    if (done <= 0) return { col: '#9f1239', glow: 'none' };
+    var ratio = target > 0 ? done / target : 0;
+    if (ratio > 1) return { col: '#38bdf8', glow: '0 0 14px rgba(56,189,248,0.65)' };
+    if (ratio >= 1) return { col: '#22c55e', glow: '0 0 14px rgba(34,197,94,0.55)' };
+    if (ratio >= 0.70) return { col: '#eab308', glow: '0 0 12px rgba(234,179,8,0.55)' };
+    if (ratio >= 0.45) return { col: '#f97316', glow: '0 0 12px rgba(249,115,22,0.55)' };
+    return { col: '#ff2d55', glow: '0 0 14px rgba(255,45,85,0.6)' };
+  }
+  function fitZenStats(h) {
+    var isFit = h.link === 'sport';
+    var sel = state.selected || TODAY_KEY;
+    var sd = parseDayKey(sel);
+    var wd = isoDow(sel);
+    var monday = addDays(sd, -(wd - 1));
+    var weekKeys = [];
+    for (var i = 0; i < 7; i++) weekKeys.push(keyOf(addDays(monday, i)));
+    var monthPrefix = sel.slice(0, 7);
+    var list = isFit ? state.sessions : state.zenSessions;
+    var todayMin = 0, weekMin = 0, monthMin = 0;
+    list.forEach(function (s) {
+      var k = keyOf(new Date(s.ts));
+      var m = isFit ? (Number(s.minutes) || 0) : (sessionSec(s) / 60);
+      if (k === sel) todayMin += m;
+      if (weekKeys.indexOf(k) !== -1) weekMin += m;
+      if (k.slice(0, 7) === monthPrefix) monthMin += m;
+    });
+    var schedDays = effectiveHabitDays(h);
+    var planMin = isFit ? 45 : 20;
+    var weekTarget = Math.max(1, schedDays.length || 3);
+    var weekGoalMin = planMin * weekTarget;
+    var weekDone = 0;
+    weekKeys.forEach(function (k) { if (habitDone(h, k)) weekDone++; });
+    var dim = new Date(sd.getFullYear(), sd.getMonth() + 1, 0).getDate();
+    var monthDone = 0, monthGoal = 0;
+    for (var d = 1; d <= dim; d++) {
+      var kk = monthPrefix + '-' + pad(d);
+      if (schedDays.indexOf(isoDow(kk)) !== -1) monthGoal++;
+      if (habitDone(h, kk)) monthDone++;
+    }
+    return {
+      isFit: isFit, sel: sel, planMin: planMin, weekTarget: weekTarget, weekGoalMin: weekGoalMin,
+      todayMin: Math.round(todayMin * 10) / 10, weekMin: Math.round(weekMin * 10) / 10, monthMin: Math.round(monthMin * 10) / 10,
+      weekDone: weekDone, monthDone: monthDone, monthGoal: Math.max(1, monthGoal)
+    };
+  }
+  function zenRadioHtml(h) {
+    var hid = esc(h.id);
+    return '<div class="fzc-zenbox" data-zen-card="' + hid + '">' +
+      '<button type="button" class="fzc-lbanner fzc-zenbanner" data-zen-play="' + hid + '">' +
+        '<div><span>Frequenze</span><strong id="zenAudioState_' + hid + '" style="color:#fff;">▶ Avvia</strong></div>' +
+        '<div><span>Durata</span><strong id="zenAudioDur_' + hid + '" style="color:#00fff9;">00:00</strong></div>' +
+        '<div><span>Guadagno</span><strong id="zenAudioEarned_' + hid + '" style="color:#00ff88;">+0 min</strong></div>' +
+      '</button>' +
+      '<div class="fzc-deck">' +
+        '<div class="fzc-face">' +
+          '<div class="fzc-row fzc-topscale">' +
+            '<span class="fzc-band">SOLF</span>' +
+            '<div class="fzc-ticks" data-fzc-solf>' +
+              '<span data-day="1">396</span><span data-day="2">417</span><span data-day="3">528</span><span data-day="4">639</span><span data-day="5">741</span><span data-day="6">852</span><span data-day="0">963</span>' +
+            '</div>' +
+            '<span class="fzc-unit">Hz</span>' +
+          '</div>' +
+          '<div class="fzc-axis"><div class="fzc-line"></div><div class="fzc-needle" data-fzc-needle></div></div>' +
+          '<div class="fzc-row fzc-botscale">' +
+            '<span class="fzc-band" data-fzc-bandlbl>BIN</span>' +
+            '<div class="fzc-ticks fzc-botticks" data-fzc-sub></div>' +
+            '<span class="fzc-unit" data-fzc-unitlbl>Hz</span>' +
+          '</div>' +
+        '</div>' +
+        '<div class="fzc-ctrl">' +
+          '<button type="button" class="fzc-knob" data-zen-knob="' + hid + '" title="Gira manopola"><span class="fzc-knobptr" data-fzc-knobptr></span></button>' +
+          '<button type="button" class="fzc-lever" data-zen-lever="' + hid + '" title="Cambia Binaurali / Musica"><span class="fzc-levertrack"><span class="fzc-leverthumb"></span></span><span class="fzc-leverlbl" data-fzc-leverlbl>🎧 Bin.</span></button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="fzc-readout" data-fzc-readout></div>' +
+    '</div>';
+  }
+  function fitZenCardHtml(h) {
+    var st = fitZenStats(h);
+    var isFit = st.isFit;
+    var mCol = isFit ? '#fb7185' : '#38bdf8';
+    var cInfo = st.weekMin > 0 ? fxTimeColor(st.weekMin, st.weekGoalMin) : fxTimeColor(st.weekDone, st.weekTarget);
+    var pInfo = fxTimeColor(st.weekMin, st.weekGoalMin);
+    var weekRatio = st.weekGoalMin > 0 ? st.weekMin / st.weekGoalMin : 0;
+    var extra = st.weekDone > st.weekTarget ? st.weekDone - st.weekTarget : 0;
+    var todayRem = Math.max(0, st.planMin - st.todayMin);
+    var hid = esc(h.id);
+    var html = '<div class="fzc" data-fzc-card="' + (isFit ? 'sport' : 'zen') + '" data-fzc-id="' + hid + '">';
+    html += '<div class="fzc-crow">' +
+        '<button type="button" class="fzc-bcir fzc-minus" data-bad-step="-1" aria-label="Togli sessione">−</button>' +
+        '<div class="fzc-ccnt">' +
+          '<div class="fzc-ccount" style="color:' + cInfo.col + ';text-shadow:' + cInfo.glow + '"><span>' + st.weekDone + '</span><span class="fzc-ico-wrap" id="fitZenIco_' + hid + '">' + (isFit ? PEBBLE_SVG_GAIN : SHELL_SVG_GAIN) + '</span>' +
+          (extra > 0 ? '<span style="font-size:1.05rem;font-weight:900;color:#38bdf8;">+' + extra + '</span>' : '') + '</div>' +
+          '<div class="fzc-ctarg">' +
+            '<div>Settimana: <strong>' + fmtFxMin(st.weekMin) + '/' + st.weekGoalMin + ' min</strong></div>' +
+            '<div>Oggi: <strong>' + fmtFxMin(st.todayMin) + '/' + st.planMin + ' min</strong></div>' +
+            (todayRem > 0 ? '<div>Mancano: <strong>' + fmtFxMin(todayRem) + ' min</strong></div>' : '<div>✓ Completata</div>') +
+          '</div>' +
+        '</div>' +
+        '<button type="button" class="fzc-bcir fzc-plus" data-bad-step="1" aria-label="Aggiungi sessione">+</button>' +
+      '</div>';
+    html += '<div class="fzc-ptrack"><div class="fzc-pfill" style="width:' + Math.max(0, Math.min(100, weekRatio * 100)).toFixed(1) + '%;background:' + pInfo.col + ';box-shadow:' + pInfo.glow + '"></div></div>';
+    html += '<div class="fzc-egrid">' +
+        '<div class="fzc-ebox"><div class="fzc-elbl">Accredito Convalida</div><div class="fzc-eval" style="color:' + mCol + '">+' + fmtFxMin(st.todayMin) + ' min</div><div class="fzc-esub">' + (st.todayMin >= st.planMin ? '✓ Fatta (+ per +5m)' : '+ per +' + st.planMin + 'm') + '</div></div>' +
+        '<div class="fzc-ebox"><div class="fzc-elbl">Sessioni Mese</div><div class="fzc-eval" style="color:' + mCol + '">' + st.monthDone + ' / ' + st.monthGoal + '</div><div class="fzc-esub">' + fmtFxMin(st.monthMin) + ' min mese</div></div>' +
+      '</div>';
+    if (isFit) {
+      html += '<div class="fzc-lbanner">' +
+          '<div><span>Passi</span><strong style="color:#fff;">0</strong></div>' +
+          '<div><span>Durata</span><strong style="color:#00fff9;">' + Math.round(st.todayMin) + ' min</strong></div>' +
+          '<div><span>Guadagno</span><strong style="color:#00ff88;">+' + Math.floor(st.todayMin) + ' min</strong></div>' +
+        '</div>';
+    } else {
+      html += zenRadioHtml(h);
+    }
+    html += '<div class="fzc-mbar"><span>🌙 Conversione automatica tra:</span><strong data-smoke-countdown>--:--:--</strong></div>';
+    html += '<button type="button" class="fzc-postpone" data-fzc-postpone="' + hid + '">⏭️ Posticipa sessione di oggi</button>';
+    html += '<button type="button" class="fzc-sos" data-fzc-relax="' + hid + '">🧘 Pausa Relax</button>';
+    html += '<div class="fzc-perks">' +
+        '<button type="button" class="fzc-perk locked" data-fzc-quick15="' + hid + '"><strong style="color:' + mCol + '">⚡ 15 Minuti Rapidi</strong><span>Sblocca al Lv.2 (Argento)</span><div class="fzc-half-bar"><div class="fzc-half-fill" style="background:' + mCol + '"></div></div></button>' +
+        '<button type="button" class="fzc-perk locked" data-fzc-iceberg="' + hid + '"><strong style="color:#00fff9;">🧊 Carta Iceberg</strong><span>Sblocca al Lv.3 (Oro)</span></button>' +
+        '<button type="button" class="fzc-perk locked" data-fzc-peak="' + hid + '"><strong style="color:#f0abfc;">⏰ Ora di Punta AI</strong><span>Sblocca al Lv.4 (Diamante)</span></button>' +
+        '<button type="button" class="fzc-perk locked" data-fzc-clessidra="' + hid + '"><strong style="color:#67e8f9;">🔄 Gira la Clessidra</strong><span>Sblocca al Lv.5 (Supremo)</span></button>' +
+        '<button type="button" class="fzc-perk fzc-full locked" data-fzc-gadget="' + hid + '"><strong style="color:#cbd5e1;">🔒 Gadget Bloccato</strong><span>Oggetto misterioso (???)</span></button>' +
+      '</div>';
+    html += '<button type="button" class="habit-goto" data-link="' + h.link + '" style="margin-top:10px;">Apri ' + linkName(h.link) + '</button>';
+    html += '</div>';
+    return html;
+  }
+  function renderZenRadioGain() {
+    var cards = document.querySelectorAll('[data-zen-card]');
+    if (!cards.length) return;
+    var dk = state.selected || TODAY_KEY;
+    var info = getZenFreqInfoGain(dk);
+    var wd = zenWeekdayGain(dk);
+    var isMusic = (zenRadioGainState.mode || 'binaural') === 'music';
+    cards.forEach(function (card) {
+      card.querySelectorAll('[data-fzc-solf] span').forEach(function (sp) {
+        sp.classList.toggle('active', Number(sp.getAttribute('data-day')) === wd);
+      });
+      var needle = card.querySelector('[data-fzc-needle]');
+      if (needle) needle.style.left = (((info.idx + 0.5) / 7) * 100) + '%';
+      var sub = card.querySelector('[data-fzc-sub]');
+      var bandLbl = card.querySelector('[data-fzc-bandlbl]');
+      var unitLbl = card.querySelector('[data-fzc-unitlbl]');
+      var leverLbl = card.querySelector('[data-fzc-leverlbl]');
+      var lever = card.querySelector('[data-zen-lever]');
+      var kptr = card.querySelector('[data-fzc-knobptr]');
+      var readout = card.querySelector('[data-fzc-readout]');
+      if (lever) lever.classList.toggle('music', isMusic);
+      if (bandLbl) bandLbl.textContent = isMusic ? 'SONG' : 'BIN';
+      if (unitLbl) unitLbl.textContent = isMusic ? '1-7' : 'Hz';
+      if (leverLbl) leverLbl.textContent = isMusic ? '🎵 Musica' : '🎧 Bin.';
+      if (sub) {
+        if (!isMusic) {
+          sub.classList.remove('fzc-music-7');
+          var curB = Math.max(0, Math.min(4, Number(zenRadioGainState.band) || 0));
+          sub.innerHTML = BINAURAL_BANDS_GAIN.map(function (b, i) {
+            return '<button type="button" data-zen-subidx="' + i + '" class="fzc-subbtn' + (i === curB ? ' active' : '') + '">' + b.name + '</button>';
+          }).join('');
+          if (kptr) kptr.style.transform = 'rotate(' + (-100 + curB * 50) + 'deg)';
+          var band = BINAURAL_BANDS_GAIN[curB];
+          if (readout) readout.textContent = info.freq + ' Hz • ' + band.name + ' (' + band.hz + ' Hz • ' + band.desc + ' • Auricolari)';
+        } else {
+          sub.classList.add('fzc-music-7');
+          var curS = Math.max(0, Math.min(6, Number(zenRadioGainState.song) || 0));
+          sub.innerHTML = ZEN_SONGS_GAIN.map(function (s, i) {
+            return '<button type="button" data-zen-subidx="' + i + '" class="fzc-subbtn' + (i === curS ? ' active' : '') + '">' + (i + 1) + '</button>';
+          }).join('');
+          if (kptr) kptr.style.transform = 'rotate(' + (-108 + curS * 36) + 'deg)';
+          if (readout) readout.textContent = info.freq + ' Hz • Traccia ' + (curS + 1) + '/7: ' + ZEN_SONGS_GAIN[curS].name;
+        }
+      }
+    });
+  }
+
   function renderHabitDay() {
     var box = $('#habitDayList');
     if (!box) return;
@@ -1306,42 +1542,7 @@
       if (bad) {
         body = habitBadCardHtml(h);
       } else if (h.link) {
-        var isFit = h.link === 'sport';
-        var openFx = isFit ? !!fitOpen[h.id] : !!zenOpen[h.id];
-        var todaySessions = state.sessions.filter(function (s) { return keyOf(new Date(s.ts)) === state.selected; });
-        var totMin = todaySessions.reduce(function (a, s) { return a + (Number(s.minutes) || 0); }, 0);
-        var doneNum = done ? 1 : 0;
-        var lbl = done ? 'fatto' : 'da fare';
-        var stepsHtml = '';
-        if (isFit) {
-          stepsHtml =
-            '<div class="fx-steps">' +
-            '<div><span>Sessioni</span><strong>' + todaySessions.length + '</strong></div>' +
-            '<div><span>Durata</span><strong style="color:var(--cyan);">' + totMin + ' min</strong></div>' +
-            '<div><span>Guadagno</span><strong style="color:var(--green);">+' + totMin + ' min</strong></div>' +
-            '</div>';
-        } else {
-          stepsHtml =
-            '<div class="fx-radio">' +
-            '<div class="fx-radio-row"><span>Frequenze</span><strong id="zenAudioState_' + esc(h.id) + '" style="color:#fff;">▶ Avvia</strong></div>' +
-            '<div class="fx-radio-row"><span>Durata</span><strong id="zenAudioDur_' + esc(h.id) + '" style="color:var(--cyan);">00:00</strong></div>' +
-            '<div class="fx-radio-row"><span>Guadagno</span><strong id="zenAudioEarned_' + esc(h.id) + '" style="color:var(--green);">+0 min</strong></div>' +
-            '<button type="button" class="fx-radio-play" data-zen-play="' + esc(h.id) + '">▶ Avvia</button>' +
-            '</div>';
-        }
-        body = '<div class="habit-actions">' +
-          '<div class="bad-counter fit-counter">' +
-          '<button type="button" class="bad-step bad-minus" data-bad-step="-1" aria-label="Togli sessione">−</button>' +
-          '<div class="bad-count-box fit-count-box"><span class="bad-count" style="color:' + (done ? '#22c55e' : '#9f1239') + ';text-shadow:' + (done ? '0 0 8px rgba(34,197,94,.45)' : 'none') + '">' + doneNum + '</span><span class="bad-count-ico" id="fitZenIco_' + esc(h.id) + '">' + (isFit ? PEBBLE_SVG_GAIN : SHELL_SVG_GAIN) + '</span></div>' +
-          '<button type="button" class="bad-step bad-plus" data-bad-step="1" aria-label="Aggiungi sessione">+</button>' +
-          '</div></div>' +
-          '<div class="fx ' + (isFit ? 'fitx' : 'zenx') + (openFx ? ' fx-open' : '') + '" data-' + (isFit ? 'fit' : 'zen') + '-card="' + esc(h.id) + '">' +
-          '<button type="button" class="fx-toggle" data-' + (isFit ? 'fit' : 'zen') + '-toggle="' + esc(h.id) + '" aria-expanded="' + (openFx ? 'true' : 'false') + '">' +
-          '<svg class="ic fx-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
-          '<span>' + (openFx ? 'Mostra meno' : 'Mostra altro') + '</span></button>' +
-          '<div class="fx-more">' + stepsHtml +
-          '<button type="button" class="habit-goto" data-link="' + h.link + '" style="margin-top:8px;">Apri ' + linkName(h.link) + '</button>' +
-          '</div></div>';
+        body = fitZenCardHtml(h);
       } else {
         body = '<div class="habit-actions"><button type="button" class="habit-check' + (done ? ' on' : '') + ' habit-toggle" data-id="' + esc(h.id) + '">' + (done ? 'Fatto ✓' : 'Segna fatto') + '</button></div>';
       }
@@ -1353,6 +1554,7 @@
         body + '</div>';
     }).join('');
     smokeAfterRender();
+    if (typeof renderZenRadioGain === 'function') renderZenRadioGain();
   }
 
   function renderHabitAll() {
@@ -1764,6 +1966,38 @@
         toggleZenAudioGain();
         return;
       }
+      if (btn.closest('[data-zen-knob]')) {
+        if ((zenRadioGainState.mode || 'binaural') === 'binaural') zenRadioGainState.band = ((Number(zenRadioGainState.band) || 0) + 1) % BINAURAL_BANDS_GAIN.length;
+        else zenRadioGainState.song = ((Number(zenRadioGainState.song) || 0) + 1) % ZEN_SONGS_GAIN.length;
+        saveZenRadioGain();
+        if (zenAudioPlayingGain) startZenAudioGain();
+        renderZenRadioGain();
+        return;
+      }
+      if (btn.closest('[data-zen-lever]')) {
+        zenRadioGainState.mode = (zenRadioGainState.mode || 'binaural') === 'binaural' ? 'music' : 'binaural';
+        saveZenRadioGain();
+        if (zenAudioPlayingGain) startZenAudioGain();
+        renderZenRadioGain();
+        return;
+      }
+      var fzcSub = btn.closest('[data-zen-subidx]');
+      if (fzcSub) {
+        var subIdx = Number(fzcSub.getAttribute('data-zen-subidx')) || 0;
+        if ((zenRadioGainState.mode || 'binaural') === 'binaural') zenRadioGainState.band = Math.max(0, Math.min(4, subIdx));
+        else zenRadioGainState.song = Math.max(0, Math.min(6, subIdx));
+        saveZenRadioGain();
+        if (zenAudioPlayingGain) startZenAudioGain();
+        renderZenRadioGain();
+        return;
+      }
+      if (btn.closest('[data-fzc-relax]')) { openSmokeSos('🧘 Pausa Relax'); return; }
+      if (btn.closest('[data-fzc-postpone]')) { toast('⏭️ Posticipa sessione: prossimamente in Gain.'); return; }
+      if (btn.closest('[data-fzc-quick15]')) { toast('⚡ 15 Minuti Rapidi: prossimamente in Gain.'); return; }
+      if (btn.closest('[data-fzc-iceberg]')) { toast('🧊 Carta Iceberg: prossimamente in Gain.'); return; }
+      if (btn.closest('[data-fzc-peak]')) { toast('⏰ Ora di Punta AI: prossimamente in Gain.'); return; }
+      if (btn.closest('[data-fzc-clessidra]')) { toast('🔄 Gira la Clessidra: prossimamente in Gain.'); return; }
+      if (btn.closest('[data-fzc-gadget]')) { toast('🔒 Gadget: prossimamente in Gain.'); return; }
       var smokeToggle = btn.closest('[data-smoke-toggle]');
       if (smokeToggle && h) {
         smokeOpen[h.id] = !smokeOpen[h.id];
