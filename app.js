@@ -429,14 +429,18 @@
   function renderWeekStripGeneric(stripId, statusFn) {
     var wrap = $(stripId);
     if (!wrap) return;
+    var monday = new Date(TODAY);
+    var dow = monday.getDay();
+    monday.setDate(monday.getDate() + (dow === 0 ? -6 : 1 - dow));
+    monday.setHours(0, 0, 0, 0);
     var html = '';
-    for (var i = -3; i <= 3; i++) {
-      var d = addDays(TODAY, i);
+    for (var i = 0; i < 7; i++) {
+      var d = addDays(monday, i);
       var k = keyOf(d);
       var future = k > TODAY_KEY;
       var status = future ? '' : (statusFn ? statusFn(k) : '');
-      html += '<button class="day' + (k === state.selected ? ' sel' : '') + (status ? ' ' + status : '') + (future ? ' future' : '') + '"' +
-        (future ? ' disabled' : '') + ' data-key="' + k + '" aria-label="' + DAY_FULL[d.getDay()] + ' ' + d.getDate() + '">' +
+      html += '<button class="day' + (k === state.selected ? ' sel' : '') + (status ? ' ' + status : '') + (k === TODAY_KEY ? ' today' : '') + (future ? ' future' : '') + '"' +
+        ' data-key="' + k + '" aria-label="' + DAY_FULL[d.getDay()] + ' ' + d.getDate() + '">' +
         '<span class="dnum">' + d.getDate() + '</span>' +
         '<span class="dow">' + DAY_ABBR[d.getDay()] + '</span></button>';
     }
@@ -451,14 +455,18 @@
   var _origRenderWeek = renderWeek;
   renderWeek = function () {
     var wrap = $('#weekStrip');
+    var monday = new Date(TODAY);
+    var dow = monday.getDay();
+    monday.setDate(monday.getDate() + (dow === 0 ? -6 : 1 - dow));
+    monday.setHours(0, 0, 0, 0);
     var html = '';
-    for (var i = -3; i <= 3; i++) {
-      var d = addDays(TODAY, i);
+    for (var i = 0; i < 7; i++) {
+      var d = addDays(monday, i);
       var k = keyOf(d);
       var future = k > TODAY_KEY;
       var status = future ? '' : foodDayStatus(k);
-      html += '<button class="day' + (k === state.selected ? ' sel' : '') + (status ? ' ' + status : '') + (future ? ' future' : '') + '"' +
-        (future ? ' disabled' : '') + ' data-key="' + k + '" aria-label="' + DAY_FULL[d.getDay()] + ' ' + d.getDate() + '">' +
+      html += '<button class="day' + (k === state.selected ? ' sel' : '') + (status ? ' ' + status : '') + (k === TODAY_KEY ? ' today' : '') + (future ? ' future' : '') + '"' +
+        ' data-key="' + k + '" aria-label="' + DAY_FULL[d.getDay()] + ' ' + d.getDate() + '">' +
         '<span class="dnum">' + d.getDate() + '</span>' +
         '<span class="dow">' + DAY_ABBR[d.getDay()] + '</span></button>';
     }
@@ -1726,7 +1734,7 @@
       var stCls = '';
       if (!future && dayList.length) stCls = doneN === dayList.length ? ' all' : (doneN > 0 ? ' some' : ' none');
       var cls = 'ghc-cal-cell' + stCls + (k === sel ? ' sel' : '') + (k === TODAY_KEY ? ' today' : '') + (future ? ' future' : '');
-      html += '<button type="button" class="' + cls + '" data-ghc-day="' + k + '"' + (future ? ' disabled' : '') + ' aria-label="' + esc(dayLabel(k)) + '">' + d + '</button>';
+      html += '<button type="button" class="' + cls + '" data-ghc-day="' + k + '" aria-label="' + esc(dayLabel(k)) + '">' + d + '</button>';
     }
     html += '</div></div>';
     return html;
@@ -4675,16 +4683,16 @@
     var wManualBtn = $('#wSessManual');
     if (wManualBtn) wManualBtn.addEventListener('click', function () {
       if (!wActive) return;
-      var cur = (wActive.manualSeconds != null) ? Number(wActive.manualSeconds) : Math.max(0, Math.floor((Date.now() - wActive.start) / 1000));
-      var val = window.prompt('Secondi totali della sessione (manuale):', String(cur));
+      var curMin = (wActive.manualSeconds != null) ? Math.max(1, Math.round(Number(wActive.manualSeconds) / 60)) : Math.max(0, Math.floor((Date.now() - wActive.start) / 60000));
+      var val = window.prompt('Minuti totali della sessione (manuale):', String(curMin));
       if (val === null) return;
       var n = Math.round(Number(String(val).trim().replace(',', '.')));
-      if (!isFinite(n) || n < 0) { toast('Valore non valido.'); return; }
-      wActive.manualSeconds = n;
+      if (!isFinite(n) || n < 1) { toast('Valore non valido.'); return; }
+      wActive.manualSeconds = n * 60;
       if (wClockInt) { clearInterval(wClockInt); wClockInt = null; }
       updateWClock();
       saveWActive();
-      toast('Tempo impostato manualmente: ' + n + ' s');
+      toast('Durata impostata: ' + n + ' min');
     });
     $('#wSessFinish').addEventListener('click', finishWorkout);
 
@@ -5475,6 +5483,7 @@
       stopSleepMic(function (rec) {
         var entry = { id: entryId, start: start, end: end, minutes: minutes };
         if (rec && rec.audioId) entry.audioId = rec.audioId;
+        if (rec && rec.startedAt) entry.audioStart = rec.startedAt;
         if (rec && rec.onsetTs) entry.onset = rec.onsetTs;
         if (rec && rec.noiseCount) entry.noiseCount = rec.noiseCount;
         state.sleep.push(entry);
@@ -6274,27 +6283,37 @@
     if (audioBtn) {
       ev.stopPropagation();
       var aid = audioBtn.getAttribute('data-audio');
+      var entry = state.sleep.find(function (x) { return (x.audioId || x.id) === aid; });
       loadSleepAudio(aid, function (blob) {
         if (!blob) { window.alert('Nessun audio registrato per questa notte.'); return; }
         var url = URL.createObjectURL(blob);
-        var old = document.getElementById('sleepAudioPlayer');
-        if (old) old.remove();
-        var wrap = document.createElement('div');
-        wrap.id = 'sleepAudioPlayer';
-        wrap.style.cssText = 'position:fixed;left:12px;right:12px;bottom:92px;z-index:999;background:rgba(12,16,20,.96);border:1px solid #2a3440;padding:10px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.55);';
-        var audio = document.createElement('audio');
-        audio.controls = true;
-        audio.autoplay = true;
-        audio.src = url;
-        audio.style.width = '100%';
-        audio.onended = function () { URL.revokeObjectURL(url); };
-        wrap.appendChild(audio);
-        var close = document.createElement('button');
-        close.textContent = '✕';
-        close.style.cssText = 'position:absolute;top:6px;right:8px;background:none;border:none;color:#e8eef4;font-size:16px;cursor:pointer;';
-        close.addEventListener('click', function () { wrap.remove(); URL.revokeObjectURL(url); });
-        wrap.appendChild(close);
-        document.body.appendChild(wrap);
+        var screen = $('#sleepAudioScreen');
+        if (screen) {
+          screen.classList.add('on');
+          screen.setAttribute('aria-hidden', 'false');
+          document.body.style.overflow = 'hidden';
+        }
+        var meta = $('#sleepAudioMeta');
+        if (meta) {
+          var startTs = entry && (entry.audioStart || entry.start);
+          meta.textContent = startTs ? 'Registrazione avviata alle ' + fmtClock(startTs) : 'Clip audio';
+        }
+        var audio = $('#sleepAudioPlayerEl');
+        if (audio) {
+          try { audio.pause(); } catch (e) { /* blocked */ }
+          audio.src = url;
+          audio.onended = function () { URL.revokeObjectURL(url); };
+          try { audio.play(); } catch (e) { /* blocked */ }
+        }
+        var closeBtn = $('#sleepAudioClose');
+        if (closeBtn) {
+          closeBtn.onclick = function () {
+            try { if (audio) { audio.pause(); audio.src = ''; } } catch (e) { /* blocked */ }
+            URL.revokeObjectURL(url);
+            if (screen) { screen.classList.remove('on'); screen.setAttribute('aria-hidden', 'true'); }
+            document.body.style.overflow = '';
+          };
+        }
       });
       return;
     }

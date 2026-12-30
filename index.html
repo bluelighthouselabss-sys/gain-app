@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#05060a">
   <title>Gain control</title>
-  <link rel="stylesheet" href="style.css?v=20261230-32">
+  <link rel="stylesheet" href="style.css?v=20261230-33">
 </head>
 <body>
 
@@ -373,6 +373,21 @@
     <div id="sleepList"></div>
     <div id="sleepScore" class="score-slot" hidden></div>
   </div>
+
+<section class="full" id="sleepAudioScreen" aria-hidden="true">
+  <div class="full-inner sleep-audio-screen">
+    <header class="fs-head">
+      <span class="spacer"></span>
+      <h2>Clip sonno</h2>
+      <button class="icon-close" id="sleepAudioClose" aria-label="Chiudi"><svg class="ic"><use href="#i-close"/></svg></button>
+    </header>
+    <div class="sleep-audio-meta" id="sleepAudioMeta">Clip audio</div>
+    <div class="sleep-audio-player">
+      <audio id="sleepAudioPlayerEl" controls preload="auto"></audio>
+    </div>
+    <p class="sleep-audio-note">Registrazione avviata solo quando viene rilevato un rumore (es. russamento).</p>
+  </div>
+</section>
 </div>
 
 <!-- Bottom navigation -->
@@ -990,7 +1005,7 @@
 </div>
 
 <script src="scenes.js"></script>
-<script src="app.js?v=20261230-32"></script>
+<script src="app.js?v=20261230-33"></script>
 <script src="notes.js?v=20261230-32"></script>
 <script>
 // Reset button: clear profile, meals, workouts, yoga, sleep and habits in this browser, keep AI settings, then reload.

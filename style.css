@@ -161,7 +161,9 @@ button { color: inherit; }
   pointer-events: none;
 }
 .day.sel .dow { color: #fff; font-weight: 800; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
-.day.future { opacity: .32; cursor: default; }
+.day.future { opacity: .32; cursor: pointer; }
+.day.today .dnum { border: 2px solid #fbbf24; box-shadow: 0 0 0 3px rgba(251,191,36,.25); }
+.day.today .dow { color: #fbbf24; font-weight: 800; }
 .day.green .dnum { border-color: #5ee08a; box-shadow: 0 0 0 3px rgba(94,224,138,.18); }
 .day.orange .dnum { border-color: #ffa14a; box-shadow: 0 0 0 3px rgba(255,161,74,.18); }
 .day.red .dnum { border-color: #ff5d7a; box-shadow: 0 0 0 3px rgba(255,93,122,.18); }
@@ -2729,3 +2731,10 @@ body.yt-on .app { padding-bottom: calc(300px + env(safe-area-inset-bottom)); }
 }
 .score-slot .score-num { font-size: 58px; }
 .score-slot .score-ico { width: 66px; height: 66px; font-size: 34px; }
+
+/* Sleep audio screen */
+.sleep-audio-screen { background: #0a0e14; min-height: 100vh; }
+.sleep-audio-meta { color: #cbd5e1; font-size: 15px; font-weight: 700; margin: 12px 0; text-align: center; }
+.sleep-audio-player { padding: 12px; border-radius: 14px; background: #111827; border: 1px solid #1f2937; }
+.sleep-audio-player audio { width: 100%; }
+.sleep-audio-note { color: #94a3b8; font-size: 12.5px; text-align: center; margin-top: 12px; }
