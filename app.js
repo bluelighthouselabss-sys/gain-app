@@ -1764,7 +1764,6 @@
     var html = '<div class="habit-card ghc-card" data-ghc-card><div class="fzc ghc">';
     html += '<div class="ghc-head"><div class="ghc-title">🌟 Good Habit <span>· ' + esc(dayLabel(sel)) + '</span></div><div class="ghc-count">' + done + '/' + list.length + '</div></div>';
     html += '<div class="ghc-progress"><div class="ghc-pfill" style="width:' + pct + '%"></div></div>';
-    html += ghcCalendarHtml();
     html += '<div class="ghc-hint">' + (allDone ? '🎉 Giornata Good Habit completa!' : (list.length ? 'Spunta il cerchietto quando completi un habit · ' + pct + '% fatto' : '')) + '</div>';
     html += '<div class="ghc-list">' + (rows || '<div class="ghc-empty">Nessun good habit da spuntare in questo giorno.</div>') + '</div>';
     html += '<div class="fzc-mbar"><span>🌙 Conversione automatica tra:</span><strong data-smoke-countdown>--:--:--</strong></div>';
@@ -5180,6 +5179,25 @@
     drawHypnogram(box.querySelector('.hypno'), model, night);
   }
 
+  function renderSleepStock() {
+    var days = {};
+    (state.sleep || []).forEach(function (s) {
+      var k = keyOf(new Date(Number(s.start) || Number(s.ts) || Date.now()));
+      if (!days[k]) days[k] = 0;
+      days[k] += Number(s.minutes) || 0;
+    });
+    var keys = Object.keys(days).sort();
+    var series = keys.map(function (k) {
+      var d = new Date(k + 'T12:00:00');
+      return { label: d.getDate() + ' ' + MONTHS[d.getMonth()], v: days[k] };
+    });
+    drawStock($('#sleepStockChart'), series, { id: 'sleep', c1: '#8b5cf6', c2: '#ffffff', empty: 'Registra una notte per vedere l\'andamento', fmt: function (v) { return fmtDurShort(v); } });
+    var total = $('#sleepStockTotal');
+    if (total) total.textContent = keys.length ? fmtDurShort(keys.reduce(function (a, k) { return a + days[k]; }, 0) / keys.length) + ' media' : '0h';
+    var sub = $('#sleepStockSub');
+    if (sub) sub.textContent = keys.length + ' notte' + (keys.length === 1 ? '' : 'i') + ' registrate';
+  }
+
   /* ---------------- Sleep timer ---------------- */
 
   var sleepTick = null;
@@ -5234,6 +5252,7 @@
     renderSleepWeek();
     renderSleepScore();
     renderSleepPhases();
+    renderSleepStock();
     var card = $('#sleepCard');
     if (!card) return;
     var active = sleepRunning();
@@ -5259,11 +5278,143 @@
     box.innerHTML = list.map(function (s) {
       var sameDay = new Date(s.start).getDate() === new Date(s.end).getDate();
       var range = fmtClock(s.start) + ' → ' + (sameDay ? '' : 'next day ') + fmtClock(s.end);
-      return '<div class="sleep-row" data-id="' + esc(s.id) + '" title="Tocca per rimuovere">' +
+      var onsetTxt = s.onset ? ' · addormentato ~' + fmtClock(s.onset) : '';
+      return '<div class="sleep-row" data-id="' + esc(s.id) + '">' +
         '<div><div class="sl-day">' + fmtDay(s.start) + '</div>' +
-        '<div class="sl-time">' + range + '</div></div>' +
-        '<div class="sl-dur">' + fmtDurShort(s.minutes) + '</div></div>';
+        '<div class="sl-time">' + range + onsetTxt + '</div></div>' +
+        '<div class="sl-dur">' + fmtDurShort(s.minutes) + '</div>' +
+        '<button type="button" class="sl-audio" data-audio="' + esc(s.audioId || s.id) + '" aria-label="Ascolta rumori">🔊</button>' +
+        '</div>';
     }).join('');
+  }
+
+  /* ---------------- Microfono sonno: rumori, russamenti e addormentamento ---------------- */
+
+  var sleepRec = null; // { stream, ctx, analyser, data, buf, timer, quietSince, onsetTs, noiseCount, startedAt }
+  var sleepAudioId = null;
+
+  function sleepAudioDb() {
+    if (!sleepRec) return -100;
+    try {
+      sleepRec.analyser.getByteTimeDomainData(sleepRec.data);
+      var sum = 0;
+      for (var i = 0; i < sleepRec.data.length; i++) {
+        var v = (sleepRec.data[i] - 128) / 128;
+        sum += v * v;
+      }
+      var rms = Math.sqrt(sum / sleepRec.data.length);
+      return 20 * Math.log10(Math.max(rms, 0.00001));
+    } catch (e) { return -100; }
+  }
+
+  function startSleepMic() {
+    sleepAudioId = 's' + Date.now();
+    sleepRec = null;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+      var Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      var ctx = new Ctx();
+      var src = ctx.createMediaStreamSource(stream);
+      var analyser = ctx.createAnalyser();
+      analyser.fftSize = 2048;
+      src.connect(analyser);
+      var rec = { stream: stream, ctx: ctx, analyser: analyser, data: new Uint8Array(analyser.fftSize), chunks: [], noiseCount: 0, quietSince: 0, onsetTs: 0, startedAt: Date.now() };
+      sleepRec = rec;
+      function stopTracks() { try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) { /* blocked */ } }
+      var mime = (window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported('audio/webm')) ? 'audio/webm' : '';
+      if (window.MediaRecorder) {
+        try {
+          var mr = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+          rec.mr = mr;
+          mr.ondataavailable = function (ev) { if (ev.data && ev.data.size) rec.chunks.push(ev.data); };
+          mr.start(2000);
+        } catch (e) { rec.mr = null; }
+      }
+      rec.timer = setInterval(function () {
+        if (!sleepRec || sleepRec !== rec) return;
+        var db = sleepAudioDb();
+        if (db > -38) {
+          rec.noiseCount++;
+          rec.quietSince = 0;
+        } else {
+          if (!rec.quietSince) rec.quietSince = Date.now();
+          else if (!rec.onsetTs && Date.now() - rec.quietSince > 120000) rec.onsetTs = rec.quietSince;
+        }
+      }, 1000);
+      window._sleepRecStopTracks = stopTracks;
+    }).catch(function () { /* microfono negato o non disponibile */ });
+  }
+
+  function stopSleepMic(cb) {
+    var rec = sleepRec;
+    if (!rec) { if (cb) cb({}); return; }
+    if (rec.timer) clearInterval(rec.timer);
+    var out = { audioId: sleepAudioId, onsetTs: rec.onsetTs, noiseCount: rec.noiseCount };
+    sleepRec = null;
+    function finish() {
+      try { rec.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) { /* blocked */ }
+      try { rec.ctx.close(); } catch (e) { /* blocked */ }
+      if (cb) cb(out);
+    }
+    if (rec.mr && rec.mr.state !== 'inactive') {
+      rec.mr.onstop = function () {
+        if (rec.chunks.length) {
+          try {
+            var blob = new Blob(rec.chunks, { type: 'audio/webm' });
+            var reader = new FileReader();
+            reader.onload = function () {
+              out.audioData = String(reader.result || '');
+              finish();
+            };
+            reader.onerror = finish;
+            reader.readAsDataURL(blob);
+          } catch (e) { finish(); }
+        } else finish();
+      };
+      try { rec.mr.stop(); } catch (e) { finish(); }
+    } else finish();
+  }
+
+  function saveSleepAudio(id, dataUrl, cb) {
+    if (!id || !dataUrl) { if (cb) cb(); return; }
+    var open = window.indexedDB ? window.indexedDB.open('gain-sleep-audio', 1) : null;
+    if (!open) { if (cb) cb(); return; }
+    open.onupgradeneeded = function () { open.result.createObjectStore('clips'); };
+    open.onsuccess = function () {
+      try {
+        var tx = open.result.transaction('clips', 'readwrite');
+        tx.objectStore('clips').put(dataUrl, id);
+        tx.oncomplete = function () { if (cb) cb(); };
+        tx.onerror = function () { if (cb) cb(); };
+      } catch (e) { if (cb) cb(); }
+    };
+    open.onerror = function () { if (cb) cb(); };
+  }
+
+  function loadSleepAudio(id, cb) {
+    var open = window.indexedDB ? window.indexedDB.open('gain-sleep-audio', 1) : null;
+    if (!open) { cb(null); return; }
+    open.onupgradeneeded = function () { open.result.createObjectStore('clips'); };
+    open.onsuccess = function () {
+      try {
+        var tx = open.result.transaction('clips', 'readonly');
+        var req = tx.objectStore('clips').get(id);
+        req.onsuccess = function () {
+          var raw = req.result;
+          if (!raw) { cb(null); return; }
+          try {
+            var parts = String(raw).split(',');
+            var bin = atob(parts[1] || '');
+            var arr = new Uint8Array(bin.length);
+            for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+            cb(new Blob([arr], { type: 'audio/webm' }));
+          } catch (e) { cb(null); }
+        };
+        req.onerror = function () { cb(null); };
+      } catch (e) { cb(null); }
+    };
+    open.onerror = function () { cb(null); };
   }
 
   function toggleSleep() {
@@ -5272,16 +5423,25 @@
       var end = Date.now();
       if (end < start) end = start;
       var minutes = Math.max(1, Math.round((end - start) / 60000));
-      state.sleep.push({ id: 's' + Date.now(), start: start, end: end, minutes: minutes });
-      saveJSON(KEY_SLEEP, state.sleep);
-      state.sleepActive = null;
-      try { localStorage.removeItem(KEY_SLEEP_ACTIVE); } catch (e) { /* blocked */ }
-      startSleepTick();
-      renderSleep();
+      var entryId = 's' + Date.now();
+      stopSleepMic(function (rec) {
+        var entry = { id: entryId, start: start, end: end, minutes: minutes };
+        if (rec && rec.audioId) entry.audioId = rec.audioId;
+        if (rec && rec.onsetTs) entry.onset = rec.onsetTs;
+        if (rec && rec.noiseCount) entry.noiseCount = rec.noiseCount;
+        state.sleep.push(entry);
+        saveJSON(KEY_SLEEP, state.sleep);
+        if (rec && rec.audioData) saveSleepAudio(rec.audioId, rec.audioData, function () { renderSleep(); });
+        state.sleepActive = null;
+        try { localStorage.removeItem(KEY_SLEEP_ACTIVE); } catch (e) { /* blocked */ }
+        startSleepTick();
+        renderSleep();
+      });
       return;
     }
     state.sleepActive = { start: Date.now() };
     saveJSON(KEY_SLEEP_ACTIVE, state.sleepActive);
+    startSleepMic();
     startSleepTick();
     renderSleep();
   }
@@ -6037,12 +6197,39 @@
     var b = ev.target.closest('.tab-btn');
     if (b) switchTab(b.getAttribute('data-tab'));
   });
+  $('#tabbar').addEventListener('dblclick', function (ev) {
+    var b = ev.target.closest('.tab-btn');
+    if (!b) return;
+    var tab = b.getAttribute('data-tab');
+    var map = { workout: '#sportScore', zen: '#zenScore', habit: '#habitScore', food: '#foodScore', sleep: '#sleepScore' };
+    var sel = map[tab];
+    if (!sel) return;
+    var el = $(sel);
+    if (!el) return;
+    el.hidden = !el.hidden;
+    if (!el.hidden) {
+      try { el.scrollIntoView({ behavior: 'smooth', block: 'end' }); } catch (e) { /* no scroll */ }
+    }
+  });
 
   bindSportZen();
 
   $('#sleepBtn').addEventListener('click', toggleSleep);
 
   $('#sleepList').addEventListener('click', function (ev) {
+    var audioBtn = ev.target.closest('.sl-audio');
+    if (audioBtn) {
+      ev.stopPropagation();
+      var aid = audioBtn.getAttribute('data-audio');
+      loadSleepAudio(aid, function (blob) {
+        if (!blob) { window.alert('Nessun audio registrato per questa notte.'); return; }
+        var url = URL.createObjectURL(blob);
+        var a = new Audio(url);
+        a.play().catch(function () { /* blocked */ });
+        a.onended = function () { URL.revokeObjectURL(url); };
+      });
+      return;
+    }
     var row = ev.target.closest('.sleep-row');
     if (!row) return;
     var id = row.getAttribute('data-id');

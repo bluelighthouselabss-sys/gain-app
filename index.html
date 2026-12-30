@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#05060a">
   <title>Gain control</title>
-  <link rel="stylesheet" href="style.css?v=20261230-29">
+  <link rel="stylesheet" href="style.css?v=20261230-30">
 </head>
 <body>
 
@@ -155,7 +155,6 @@
     <p class="log-hint tab-hint">Conferma ogni serie in un allenamento: l'AI aggiorna la mappa muscolare e la linea di progresso.</p>
 
     <nav class="week" id="sportWeek" aria-label="Giorni"></nav>
-    <div id="sportScore"></div>
     <h2 class="section-title" id="sportDayTitle">Sessioni del giorno</h2>
     <div id="sportDaySessions"></div>
     <div id="sportFitCard"></div>
@@ -190,6 +189,7 @@
     <button class="add-btn add-sport inline-add" id="newRoutine">
       <svg class="ic"><use href="#i-plus"/></svg>Nuova routine
     </button>
+    <div id="sportScore" class="score-slot" hidden></div>
   </div>
 
   <!-- ZEN TAB -->
@@ -198,7 +198,6 @@
     <p class="log-hint tab-hint">Conferma ogni asana: l'AI aggiorna l'equilibrio dei chakra e il tempo di pratica.</p>
 
     <nav class="week" id="zenWeek" aria-label="Giorni"></nav>
-    <div id="zenScore"></div>
     <h2 class="section-title" id="zenDayTitle">Sessioni del giorno</h2>
     <div id="zenDaySessions"></div>
     <div id="zenFitCard"></div>
@@ -233,6 +232,7 @@
     <button class="add-btn add-zen inline-add" id="newZen">
       <svg class="ic"><use href="#i-plus"/></svg>Nuova routine yoga
     </button>
+    <div id="zenScore" class="score-slot" hidden></div>
   </div>
 
   <!-- HABIT TAB -->
@@ -241,7 +241,6 @@
     <p class="log-hint tab-hint">Scegli un giorno in alto: vedi solo gli habit previsti per quel giorno.</p>
 
     <nav class="week" id="habitWeek" aria-label="Giorni"></nav>
-    <div id="habitScore"></div>
     <div id="habitGoodCard"></div>
     <h2 class="section-title" id="habitDayTitle">Oggi</h2>
     <div id="habitDayList"></div>
@@ -253,6 +252,7 @@
       <svg class="ic"><use href="#i-plus"/></svg>Aggiungi habit
     </button>
     <button class="ai-btn" id="newBadHabit" style="margin-top:10px">Aggiungi bad habit</button>
+    <div id="habitScore" class="score-slot" hidden></div>
   </div>
 
   <!-- FOOD TAB -->
@@ -264,7 +264,6 @@
     </div>
 
     <nav class="week" id="weekStrip" aria-label="Giorni"></nav>
-    <div id="foodScore"></div>
 
     <section class="summary card">
       <div class="summary-top">
@@ -334,13 +333,13 @@
     <button class="add-btn" id="addBtn">
       <svg class="ic"><use href="#i-plus"/></svg>Aggiungi piatto
     </button>
+    <div id="foodScore" class="score-slot" hidden></div>
   </div>
 
   <!-- SLEEP TAB -->
   <div class="tabpage" id="tabSleep" hidden>
     <h2 class="section-title page-title">Sonno</h2>
     <nav class="week" id="sleepWeek" aria-label="Giorni"></nav>
-    <div id="sleepScore"></div>
     <section class="sleep-card card" id="sleepCard">
       <div class="sleep-ico"><svg class="ic"><use href="#i-moon"/></svg></div>
       <div class="sleep-state" id="sleepState">Non in sonno</div>
@@ -358,8 +357,21 @@
       </div>
       <div id="sleepPhases"></div>
     </section>
+    <section class="chart-card card">
+      <div class="chart-head">
+        <div>
+          <div class="chart-title">Andamento sonno</div>
+          <div class="chart-sub" id="sleepStockSub">0 notti registrate</div>
+        </div>
+        <div class="stock-val" id="sleepStockTotal">0h</div>
+      </div>
+      <div class="stock-wrap">
+        <svg id="sleepStockChart" class="stock" viewBox="0 0 320 170" role="img" aria-label="Andamento sonno"></svg>
+      </div>
+    </section>
     <h2 class="section-title">Cronologia sonno</h2>
     <div id="sleepList"></div>
+    <div id="sleepScore" class="score-slot" hidden></div>
   </div>
 </div>
 
@@ -658,6 +670,10 @@
       <section class="diary-col diary-col-txt" aria-label="File TXT">
         <div class="diary-col-title"><svg class="ic"><use href="#i-doc"/></svg>File TXT</div>
         <div class="diary-txt" id="diaryTxt"></div>
+        <div class="diary-note-add">
+          <textarea id="diaryNoteInput" class="diary-input" placeholder="Scrivi una nota..." rows="2" spellcheck="false"></textarea>
+          <button class="diary-btn primary" id="diaryNoteSave" type="button">Salva nota</button>
+        </div>
         <p class="diary-msg" id="diaryTxtMsg" hidden></p>
       </section>
     </div>
@@ -953,8 +969,8 @@
 </div>
 
 <script src="scenes.js"></script>
-<script src="app.js?v=20261230-29"></script>
-<script src="notes.js?v=20261230-29"></script>
+<script src="app.js?v=20261230-30"></script>
+<script src="notes.js?v=20261230-30"></script>
 <script>
 // Reset button: clear profile, meals, workouts, yoga, sleep and habits in this browser, keep AI settings, then reload.
 document.getElementById('resetData').addEventListener('click', function () {

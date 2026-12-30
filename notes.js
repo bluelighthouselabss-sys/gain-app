@@ -902,6 +902,27 @@
       if (active.playing) { ytSoundForce(); ytCommand('playVideo'); updatePlayerUi(); }
     });
 
+    /* Scrittura nota rapida nel Diario. */
+    var noteSave = $('#diaryNoteSave');
+    var noteInput = $('#diaryNoteInput');
+    if (noteSave) {
+      noteSave.addEventListener('click', function () {
+        var text = noteInput ? String(noteInput.value || '').trim() : '';
+        if (!text) { showMsg('#diaryTxtMsg', 'Scrivi una nota prima di salvare.', true); return; }
+        var item = { id: newId('t'), ts: Date.now(), kind: 'text', name: 'nota.txt', size: text.length, data: text, date: keyOf(new Date()) };
+        var c = cur();
+        c.items.push(item);
+        if (!save()) {
+          c.items.pop();
+          showMsg('#diaryTxtMsg', 'Memoria piena: nota non salvata.', true);
+          return;
+        }
+        if (noteInput) noteInput.value = '';
+        showMsg('#diaryTxtMsg', 'Nota salvata.', false);
+        renderTxt();
+      });
+    }
+
     /* Cambio sezione: il pulsante Diario mostra il logo della sezione attiva. */
     document.addEventListener('gain:tab', function (ev) {
       var tab = ev && ev.detail && ev.detail.tab;

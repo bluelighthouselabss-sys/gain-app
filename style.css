@@ -105,20 +105,30 @@ button { color: inherit; }
 .week {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
   margin: 20px 0 14px;
+  padding: 8px;
+  background: rgba(255, 255, 255, .04);
+  border: 1px solid rgba(255, 255, 255, .08);
+  border-radius: 16px;
 }
 
 .day {
   position: relative;
-  background: none;
-  border: 0;
-  padding: 0;
+  background: rgba(255, 255, 255, .05);
+  border: 1px solid rgba(255, 255, 255, .08);
+  border-radius: 12px;
+  padding: 6px 2px;
   cursor: pointer;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 3px;
+  gap: 2px;
+  color: #eef2f5;
+  transition: background .15s, border-color .15s, transform .15s;
 }
+.day:hover { background: rgba(255, 255, 255, .08); }
+.day:active { transform: scale(.96); }
 
 .day .dnum {
   width: 44px;
@@ -2679,3 +2689,24 @@ body.yt-on .app { padding-bottom: calc(300px + env(safe-area-inset-bottom)); }
 }
 .yt-dock.yt-muted .yt-frame-unmute { display: flex; }
 .yt-frame-unmute:active { transform: scale(.97); }
+
+/* Diary swipeable pages */
+.diary-grid {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  gap: 0;
+  padding-bottom: 8px;
+}
+.diary-grid::-webkit-scrollbar { height: 6px; }
+.diary-col {
+  min-width: 100%;
+  scroll-snap-align: start;
+  box-sizing: border-box;
+}
+.diary-note-add { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+.diary-note-add textarea { min-height: 64px; resize: vertical; }
+
+/* Score slot (hidden until double-click on tab icon) */
+.score-slot { margin-top: 12px; }
+.score-slot[hidden] { display: none; }
