@@ -161,7 +161,7 @@ button { color: inherit; }
   pointer-events: none;
 }
 .day.sel .dow { color: #fff; font-weight: 800; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
-.day.future { opacity: .32; cursor: pointer; }
+.day.future { opacity: 1; cursor: pointer; }
 .day.today .dnum { border: 2px solid #fbbf24; box-shadow: 0 0 0 3px rgba(251,191,36,.25); }
 .day.today .dow { color: #fbbf24; font-weight: 800; }
 .day.green .dnum { border-color: #5ee08a; box-shadow: 0 0 0 3px rgba(94,224,138,.18); }
@@ -2636,7 +2636,7 @@ body.yt-on .app { padding-bottom: calc(300px + env(safe-area-inset-bottom)); }
 .ghc-cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
 .ghc-cal-cell { position: relative; aspect-ratio: 1; border-radius: 50%; border: 1.6px solid rgba(255, 255, 255, .10); background: rgba(255, 255, 255, .03); color: #dfe9f2; font-size: .74rem; font-weight: 800; display: grid; place-items: center; cursor: pointer; padding: 0; transition: transform .15s ease, border-color .15s ease, background .15s ease; font-variant-numeric: tabular-nums; }
 .ghc-cal-cell.empty { border-color: transparent; background: transparent; pointer-events: none; }
-.ghc-cal-cell.future { opacity: .28; cursor: default; }
+.ghc-cal-cell.future { opacity: 1; cursor: pointer; }
 .ghc-cal-cell.all { border-color: #2fe08a; background: rgba(47, 224, 138, .18); color: #eafff3; }
 .ghc-cal-cell.all::after { content: '✓'; position: absolute; right: -3px; bottom: -3px; width: 15px; height: 15px; border-radius: 50%; background: #0c1a14; border: 1px solid rgba(47, 224, 138, .7); color: #7bf0b0; font-size: 8px; font-weight: 900; display: grid; place-items: center; line-height: 1; }
 .ghc-cal-cell.some { border-color: #fbbf24; background: rgba(251, 191, 36, .14); color: #fff7df; }

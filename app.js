@@ -1599,21 +1599,27 @@
     var doneMin = 0;
     sessSel.forEach(function (s) { doneMin += link === 'zen' ? sessionSec(s) / 60 : (Number(s.minutes) || 0); });
     var isDone = sessSel.length > 0;
+    var activeSession = (link === 'sport' && !!wActive);
     var restHtml = '<div class="fzc-ar-rest">' +
         '<div class="rest-ico">🛌</div>' +
         '<strong>Giorno di riposo</strong>' +
         '<span>' + (isToday ? 'Oggi non è prevista una sessione in programma.' : 'In questo giorno non è prevista una sessione in programma.') + '</span>' +
         '<button type="button" class="rest-anticipate" data-start-active="' + link + '">' + (isToday ? '⏩ Anticipa sessione oggi' : '⏩ Avvia sessione') + '</button>' +
       '</div>';
-    var bodyHtml = rest ? restHtml : ((items ? '<div class="fzc-ar-list">' + items + '</div>' : '') +
-      '<button type="button" class="fzc-ar-go" data-start-active="' + link + '">' + (isDone ? '▶ Avvia di nuovo' : '▶ Avvia sessione') + '</button>');
+    var timerHtml = '<button type="button" class="fzc-ar-go fzc-ar-timer" data-start-active="' + link + '"><span class="sess-dot"></span> <span data-fzc-timer>00:00</span> · Tocca per aprire</button>';
+    var bodyHtml;
+    if (activeSession) {
+      bodyHtml = (items ? '<div class="fzc-ar-list">' + items + '</div>' : '') + timerHtml;
+    } else {
+      bodyHtml = rest ? restHtml : ((items ? '<div class="fzc-ar-list">' + items + '</div>' : '') +
+        '<button type="button" class="fzc-ar-go" data-start-active="' + link + '">' + (isDone ? '▶ Avvia di nuovo' : '▶ Avvia sessione') + '</button>');
+    }
     return '<div class="fzc-ar' + (isDone ? ' is-done' : '') + (rest ? ' is-rest' : '') + '">' +
       '<div class="fzc-ar-head"><span class="fzc-ar-lbl">Routine attiva</span><span class="fzc-ar-days">🗓️ ' + esc(routineDaysLabel(r)) + '</span></div>' +
       '<div class="fzc-ar-name">' + esc(r.name) + '</div>' +
       '<button type="button" class="fzc-ar-edit" data-edit-linked="' + link + '">🕒 ' + (lh.time ? 'Orario ' + esc(lh.time) : 'Imposta orario') + '</button>' +
       (!rest && isDone ? '<div class="fzc-ar-done-row"><span>' + (isToday ? '✅ Sessione di oggi completata' : '✅ Sessione completata') + '</span><b>' + fmtFxMin(doneMin) + ' min</b></div>' : '') +
       bodyHtml +
-      '<button type="button" class="fzc-ar-manual" data-manual-link="' + link + '">⏱️ Inserisci minuti manualmente</button>' +
       '</div>';
   }
   function renderZenRadioGain() {
@@ -2313,7 +2319,7 @@
       }
       if (btn.closest('[data-ghc-day]')) {
         var calDay = btn.closest('[data-ghc-day]').getAttribute('data-ghc-day');
-        if (!calDay || calDay > TODAY_KEY) return;
+        if (!calDay) return;
         state.selected = calDay;
         ghcCalAnchor = calDay;
         ghcCalYM = { y: Number(calDay.slice(0, 4)), m: Number(calDay.slice(5, 7)) - 1 };
@@ -3816,6 +3822,7 @@
     if (!box) return;
     box.innerHTML = fitZenCardHtml(linkedHabitFor('sport'));
     updateSmokeCountdowns();
+    if (wActive) updateWClock();
   }
   function renderZenFitCard() {
     var box = $('#zenFitCard');
@@ -4127,13 +4134,17 @@
     if (wActive.manualSeconds != null) s = Math.max(0, Number(wActive.manualSeconds) || 0);
     else s = Math.max(0, Math.floor((Date.now() - wActive.start) / 1000));
     var m = Math.floor(s / 60);
-    $('#wSessTimer').textContent = pad(m) + ':' + pad(s % 60);
+    var txt = pad(m) + ':' + pad(s % 60);
+    var wEl = $('#wSessTimer');
+    if (wEl) wEl.textContent = txt;
+    document.querySelectorAll('[data-fzc-timer]').forEach(function (el) { el.textContent = txt; });
   }
 
   function hideWSession() {
     wSessionScreen.classList.remove('on');
     wSessionScreen.setAttribute('aria-hidden', 'true');
     document.body.style.overflow = '';
+    if (typeof renderWorkouts === 'function') renderWorkouts();
   }
   function closeWSession() {
     wActive = null;
@@ -4583,11 +4594,6 @@
           var lk2 = editBtn2.getAttribute('data-edit-linked') === 'zen' ? 'zen' : 'sport';
           var lh2 = linkedHabit(lk2);
           if (lh2) openHabit(lh2);
-          return;
-        }
-        var manBtn = ev.target.closest ? ev.target.closest('[data-manual-link]') : null;
-        if (manBtn) {
-          openManualSess(manBtn.getAttribute('data-manual-link') === 'zen' ? 'zen' : 'sport');
           return;
         }
       });
@@ -6417,7 +6423,7 @@
     var btn = e.target && e.target.closest ? e.target.closest('.week .day') : null;
     if (!btn) return;
     var k = btn.getAttribute('data-key');
-    if (!k || k > TODAY_KEY || btn.hasAttribute('disabled')) return;
+    if (!k || btn.hasAttribute('disabled')) return;
     state.selected = k;
     renderAll();
     if (typeof renderWorkouts === 'function') renderWorkouts();
