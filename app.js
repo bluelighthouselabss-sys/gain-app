@@ -156,6 +156,8 @@
   var ghcPerkUse = loadJSON(KEY_GHC_PERKS, {});
   if (!ghcPerkUse || typeof ghcPerkUse !== 'object' || Array.isArray(ghcPerkUse)) ghcPerkUse = {};
   var ghcSelId = null;
+  var ghcCalYM = null;
+  var ghcCalAnchor = '';
   if (typeof activeRoutineIds.sport !== 'string') activeRoutineIds.sport = '';
   if (typeof activeRoutineIds.zen !== 'string') activeRoutineIds.zen = '';
 
@@ -336,6 +338,7 @@
     setLeft($('#cLeft'), consumed.carbs, plan.carbs);
 
     renderRing(consumed, plan);
+    renderFoodScore();
   }
 
   function setLeft(el, have, target) {
@@ -523,7 +526,7 @@
   }
   function plannedOrActiveHtml(link, sessions, dow) {
     var act = activeRoutineOf(link);
-    if (act) return (routineIsOnDay(act, dow) || (sessions && sessions.length)) ? '' : restScreenHtml(link);
+    if (act) return '';
     return plannedRoutinesHtml(link, sessions, dow);
   }
 
@@ -534,9 +537,8 @@
     var act = activeRoutineOf('sport');
     var sess = state.sessions.filter(function (s) { return keyOf(new Date(s.ts)) === state.selected; });
     if (act) {
-      var only = plannedOrActiveHtml('sport', sess, isoDow(state.selected));
-      box.innerHTML = only;
-      if (title) title.hidden = !only;
+      box.innerHTML = '';
+      if (title) title.hidden = true;
       return;
     }
     var html = plannedOrActiveHtml('sport', sess, isoDow(state.selected));
@@ -565,9 +567,8 @@
     var act = activeRoutineOf('zen');
     var sess = state.zenSessions.filter(function (s) { return keyOf(new Date(s.ts)) === state.selected; });
     if (act) {
-      var only = plannedOrActiveHtml('zen', sess, isoDow(state.selected));
-      box.innerHTML = only;
-      if (title) title.hidden = !only;
+      box.innerHTML = '';
+      if (title) title.hidden = true;
       return;
     }
     var html = plannedOrActiveHtml('zen', sess, isoDow(state.selected));
@@ -1578,17 +1579,28 @@
     }).join('');
     if (all.length > shown.length) items += '<div class="fzc-ar-more">… e ' + (all.length - shown.length) + ' ' + (link === 'sport' ? 'esercizi' : 'asana') + ' in più</div>';
     var lh = linkedHabitFor(link);
-    var doneToday = routineDoneOn(link, r.id, TODAY_KEY);
+    var selKey = state.selected || TODAY_KEY;
+    var selDow = isoDow(selKey);
+    var sessSel = doneSessionsOn(link, selKey);
+    var isToday = selKey === TODAY_KEY;
+    var rest = !routineIsOnDay(r, selDow) && !sessSel.length;
     var doneMin = 0;
-    doneToday.forEach(function (s) { doneMin += link === 'zen' ? sessionSec(s) / 60 : (Number(s.minutes) || 0); });
-    var isDone = doneToday.length > 0;
-    return '<div class="fzc-ar' + (isDone ? ' is-done' : '') + '">' +
+    sessSel.forEach(function (s) { doneMin += link === 'zen' ? sessionSec(s) / 60 : (Number(s.minutes) || 0); });
+    var isDone = sessSel.length > 0;
+    var restHtml = '<div class="fzc-ar-rest">' +
+        '<div class="rest-ico">🛌</div>' +
+        '<strong>Giorno di riposo</strong>' +
+        '<span>' + (isToday ? 'Oggi non è prevista una sessione in programma.' : 'In questo giorno non è prevista una sessione in programma.') + '</span>' +
+        '<button type="button" class="rest-anticipate" data-start-active="' + link + '">' + (isToday ? '⏩ Anticipa sessione oggi' : '⏩ Avvia sessione') + '</button>' +
+      '</div>';
+    var bodyHtml = rest ? restHtml : ((items ? '<div class="fzc-ar-list">' + items + '</div>' : '') +
+      '<button type="button" class="fzc-ar-go" data-start-active="' + link + '">' + (isDone ? '▶ Avvia di nuovo' : '▶ Avvia sessione') + '</button>');
+    return '<div class="fzc-ar' + (isDone ? ' is-done' : '') + (rest ? ' is-rest' : '') + '">' +
       '<div class="fzc-ar-head"><span class="fzc-ar-lbl">Routine attiva</span><span class="fzc-ar-days">🗓️ ' + esc(routineDaysLabel(r)) + '</span></div>' +
       '<div class="fzc-ar-name">' + esc(r.name) + '</div>' +
       '<button type="button" class="fzc-ar-edit" data-edit-linked="' + link + '">🕒 ' + (lh.time ? 'Orario ' + esc(lh.time) : 'Imposta orario') + '</button>' +
-      (isDone ? '<div class="fzc-ar-done-row"><span>✅ Sessione di oggi completata</span><b>' + fmtFxMin(doneMin) + ' min</b></div>' : '') +
-      (items ? '<div class="fzc-ar-list">' + items + '</div>' : '') +
-      '<button type="button" class="fzc-ar-go" data-start-active="' + link + '">' + (isDone ? '▶ Avvia di nuovo' : '▶ Avvia sessione') + '</button>' +
+      (!rest && isDone ? '<div class="fzc-ar-done-row"><span>' + (isToday ? '✅ Sessione di oggi completata' : '✅ Sessione completata') + '</span><b>' + fmtFxMin(doneMin) + ' min</b></div>' : '') +
+      bodyHtml +
       '<button type="button" class="fzc-ar-manual" data-manual-link="' + link + '">⏱️ Inserisci minuti manualmente</button>' +
       '</div>';
   }
@@ -1681,6 +1693,41 @@
     return false;
   }
 
+  function ghcCalendarHtml() {
+    var sel = state.selected || TODAY_KEY;
+    if (!ghcCalYM || ghcCalAnchor !== sel) {
+      ghcCalAnchor = sel;
+      ghcCalYM = { y: Number(sel.slice(0, 4)) || new Date().getFullYear(), m: (Number(sel.slice(5, 7)) || 1) - 1 };
+    }
+    var y = ghcCalYM.y, m = ghcCalYM.m;
+    var first = new Date(y, m, 1);
+    var offset = (first.getDay() + 6) % 7;
+    var dim = new Date(y, m + 1, 0).getDate();
+    var mk = y + '-' + pad(m + 1);
+    var html = '<div class="ghc-cal">' +
+      '<div class="ghc-cal-head">' +
+        '<button type="button" class="ghc-cal-nav" data-ghc-calnav="-1" aria-label="Mese precedente">‹</button>' +
+        '<span class="ghc-cal-title">📅 ' + MONTHS_FULL[m] + ' ' + y + '</span>' +
+        '<button type="button" class="ghc-cal-nav" data-ghc-calnav="1" aria-label="Mese successivo">›</button>' +
+      '</div>' +
+      '<div class="ghc-cal-week"><span>L</span><span>M</span><span>M</span><span>G</span><span>V</span><span>S</span><span>D</span></div>' +
+      '<div class="ghc-cal-grid">';
+    for (var i = 0; i < offset; i++) html += '<span class="ghc-cal-cell empty" aria-hidden="true"></span>';
+    for (var d = 1; d <= dim; d++) {
+      var k = mk + '-' + pad(d);
+      var future = k > TODAY_KEY;
+      var dayList = habitsForDay(k).filter(function (h) { return h.kind !== 'bad' && !h.link; });
+      var doneN = 0;
+      dayList.forEach(function (h) { if (habitDone(h, k)) doneN++; });
+      var stCls = '';
+      if (!future && dayList.length) stCls = doneN === dayList.length ? ' all' : (doneN > 0 ? ' some' : ' none');
+      var cls = 'ghc-cal-cell' + stCls + (k === sel ? ' sel' : '') + (k === TODAY_KEY ? ' today' : '') + (future ? ' future' : '');
+      html += '<button type="button" class="' + cls + '" data-ghc-day="' + k + '"' + (future ? ' disabled' : '') + ' aria-label="' + esc(dayLabel(k)) + '">' + d + '</button>';
+    }
+    html += '</div></div>';
+    return html;
+  }
+
   function habitGoodCardHtml() {
     var sel = state.selected || TODAY_KEY;
     var list = habitsForDay(sel).filter(function (h) { return h.kind !== 'bad' && !h.link; });
@@ -1716,6 +1763,7 @@
     var html = '<div class="habit-card ghc-card" data-ghc-card><div class="fzc ghc">';
     html += '<div class="ghc-head"><div class="ghc-title">🌟 Good Habit <span>· ' + esc(dayLabel(sel)) + '</span></div><div class="ghc-count">' + done + '/' + list.length + '</div></div>';
     html += '<div class="ghc-progress"><div class="ghc-pfill" style="width:' + pct + '%"></div></div>';
+    html += ghcCalendarHtml();
     html += '<div class="ghc-hint">' + (allDone ? '🎉 Giornata Good Habit completa!' : (list.length ? 'Spunta il cerchietto quando completi un habit · ' + pct + '% fatto' : '')) + '</div>';
     html += '<div class="ghc-list">' + (rows || '<div class="ghc-empty">Nessun good habit da spuntare in questo giorno.</div>') + '</div>';
     html += '<div class="fzc-mbar"><span>🌙 Conversione automatica tra:</span><strong data-smoke-countdown>--:--:--</strong></div>';
@@ -1793,6 +1841,7 @@
 
   function renderHabits() {
     renderHabitWeek();
+    renderHabitScore();
     renderHabitDay();
     renderHabitAll();
   }
@@ -2236,6 +2285,31 @@
         if (h.done[state.selected]) delete h.done[state.selected]; else h.done[state.selected] = true;
         saveJSON(KEY_HABITS, state.habits);
         renderAll();
+        return;
+      }
+      if (btn.closest('[data-ghc-calnav]')) {
+        var calDir = Number(btn.closest('[data-ghc-calnav]').getAttribute('data-ghc-calnav')) || 0;
+        var calSel = state.selected || TODAY_KEY;
+        var calY = ghcCalYM ? ghcCalYM.y : Number(calSel.slice(0, 4));
+        var calM = ghcCalYM ? ghcCalYM.m : Number(calSel.slice(5, 7)) - 1;
+        calM += calDir;
+        if (calM < 0) { calM = 11; calY--; } else if (calM > 11) { calM = 0; calY++; }
+        ghcCalYM = { y: calY, m: calM };
+        ghcCalAnchor = calSel;
+        var calBox = $('#habitGoodCard');
+        if (calBox) calBox.innerHTML = habitGoodCardHtml();
+        return;
+      }
+      if (btn.closest('[data-ghc-day]')) {
+        var calDay = btn.closest('[data-ghc-day]').getAttribute('data-ghc-day');
+        if (!calDay || calDay > TODAY_KEY) return;
+        state.selected = calDay;
+        ghcCalAnchor = calDay;
+        ghcCalYM = { y: Number(calDay.slice(0, 4)), m: Number(calDay.slice(5, 7)) - 1 };
+        renderAll();
+        renderWorkouts();
+        renderZen();
+        renderSleep();
         return;
       }
       if (btn.closest('[data-ghc-edit]')) {
@@ -3727,6 +3801,7 @@
 
   function renderWorkouts() {
     renderSportWeek();
+    renderSportScore();
     renderSportDaySessions();
     renderSportCharts();
     renderRoutineList();
@@ -4110,6 +4185,7 @@
 
   function renderZen() {
     renderZenWeek();
+    renderZenScore();
     renderZenDaySessions();
     renderZenCharts();
     renderZenList();
@@ -4703,6 +4779,281 @@
     });
   }
 
+  /* ---------------- Punteggi di sezione ---------------- */
+
+  function scoreTier(score) {
+    if (score === null || score === undefined || !isFinite(Number(score))) return { key: 'empty', label: 'Nessun dato', color: '#7a8490' };
+    var s = Number(score);
+    if (s >= 85) return { key: 'top', label: 'Ottimo', color: '#3fe08a' };
+    if (s >= 70) return { key: 'good', label: 'Buono', color: '#5fe0d0' };
+    if (s >= 55) return { key: 'mid', label: 'Sufficiente', color: '#fbbf24' };
+    if (s >= 40) return { key: 'low', label: 'Insufficiente', color: '#ff9f43' };
+    return { key: 'bad', label: 'Da migliorare', color: '#ff5d7a' };
+  }
+  function clampScore(v) { v = Number(v); if (!isFinite(v)) return 0; return Math.max(0, Math.min(100, Math.round(v))); }
+  function scoreCardHtml(kind, d) {
+    d = d || {};
+    var has = d.score !== null && d.score !== undefined && isFinite(Number(d.score));
+    var score = has ? clampScore(d.score) : 0;
+    var tier = scoreTier(has ? score : null);
+    var segs = ['#ff5d7a', '#ff9f43', '#fbbf24', '#3fe08a'];
+    var activeSeg = has ? Math.min(3, Math.floor(score / 25)) : -1;
+    var bar = '<div class="score-bar">';
+    segs.forEach(function (c, i) { bar += '<span class="score-seg' + (i === activeSeg ? ' on' : '') + '" style="background:' + c + '"></span>'; });
+    if (has) bar += '<span class="score-knob" style="left:' + Math.max(3, Math.min(97, score)) + '%"></span>';
+    bar += '</div>';
+    return '<div class="score-card' + (has ? '' : ' empty') + '" data-score="' + kind + '" style="--sc:' + tier.color + '">' +
+      '<div class="score-top"><div class="score-main">' +
+        '<div class="score-kicker">' + esc(d.kicker || '') + '</div>' +
+        '<div class="score-num">' + (has ? score : '—') + (has ? '<small>/100</small>' : '') + '</div>' +
+        '<div class="score-label"><span class="score-dot"></span>' + tier.label + '</div>' +
+      '</div><div class="score-ico" aria-hidden="true">' + (d.icon || '') + '</div></div>' +
+      bar +
+      '<div class="score-analysis">' + esc(d.analysis || '') + '</div></div>';
+  }
+  function selDayWord() { return state.selected === TODAY_KEY ? 'oggi' : dayLabel(state.selected); }
+
+  function renderSportScore() {
+    var box = $('#sportScore'); if (!box) return;
+    var st = fitZenStats(linkedHabitFor('sport'));
+    var score = null, analysis = '';
+    if (!state.sessions.length) {
+      analysis = 'Registra o convalida un allenamento per vedere il punteggio.';
+    } else {
+      var weekRatio = st.weekGoalMin > 0 ? st.weekMin / st.weekGoalMin : 0;
+      var consist = st.weekTarget > 0 ? Math.min(1, st.weekDone / st.weekTarget) : 0;
+      score = clampScore(Math.min(1, weekRatio) * 70 + consist * 30);
+      var rem = Math.max(0, st.weekGoalMin - st.weekMin);
+      if (score >= 85) analysis = 'Settimana eccellente: obiettivo quasi o del tutto raggiunto.';
+      else if (score >= 70) analysis = 'Buon lavoro: ti mancano ' + fmtFxMin(rem) + ' min per completare la settimana.';
+      else if (score >= 55) analysis = 'Sei sulla strada giusta: ' + st.weekDone + '/' + st.weekTarget + ' sessioni e ' + fmtFxMin(st.weekMin) + ' min su ' + st.weekGoalMin + '.';
+      else if (score >= 40) analysis = 'Allenamento discontinuo: prova a fare almeno ' + st.weekTarget + ' sessioni a settimana.';
+      else analysis = 'Poco movimento questa settimana: inizia con una sessione da ' + st.planMin + ' minuti.';
+    }
+    box.innerHTML = scoreCardHtml('sport', { kicker: 'Sport · questa settimana', icon: '💪', score: score, analysis: analysis });
+  }
+  function renderZenScore() {
+    var box = $('#zenScore'); if (!box) return;
+    var st = fitZenStats(linkedHabitFor('zen'));
+    var score = null, analysis = '';
+    if (!state.zenSessions.length) {
+      analysis = 'Conferma una sessione yoga per vedere il punteggio.';
+    } else {
+      var weekRatio = st.weekGoalMin > 0 ? st.weekMin / st.weekGoalMin : 0;
+      var consist = st.weekTarget > 0 ? Math.min(1, st.weekDone / st.weekTarget) : 0;
+      score = clampScore(Math.min(1, weekRatio) * 70 + consist * 30);
+      var rem = Math.max(0, st.weekGoalMin - st.weekMin);
+      if (score >= 85) analysis = 'Pratica eccellente: equilibrio e costanza al top.';
+      else if (score >= 70) analysis = 'Buona pratica: ti mancano ' + fmtFxMin(rem) + ' min per completare la settimana.';
+      else if (score >= 55) analysis = 'Pratica sulla strada giusta: ' + st.weekDone + '/' + st.weekTarget + ' sessioni e ' + fmtFxMin(st.weekMin) + ' min su ' + st.weekGoalMin + '.';
+      else if (score >= 40) analysis = 'Pratica discontinua: prova a fare almeno ' + st.weekTarget + ' sessioni a settimana.';
+      else analysis = 'Poco yoga questa settimana: inizia con ' + st.planMin + ' minuti di pratica.';
+    }
+    box.innerHTML = scoreCardHtml('zen', { kicker: 'Zen · questa settimana', icon: '🧘', score: score, analysis: analysis });
+  }
+  function renderFoodScore() {
+    var box = $('#foodScore'); if (!box) return;
+    var plan = computePlan(state.profile);
+    var t = dayTotals(state.selected);
+    var score = null, analysis = '';
+    if (!t.kcal) {
+      analysis = 'Registra un pasto per vedere il punteggio della giornata.';
+    } else if (!plan.target) {
+      analysis = 'Imposta i tuoi dati per calcolare il target giornaliero.';
+    } else {
+      var calAdh = Math.max(0, 100 - Math.abs(t.kcal - plan.target) / plan.target * 130);
+      var protAdh = plan.protein > 0 ? Math.min(100, t.protein / plan.protein * 100) : 100;
+      score = clampScore(calAdh * 0.65 + protAdh * 0.35);
+      var diff = Math.round(t.kcal - plan.target);
+      var pMiss = Math.max(0, plan.protein - t.protein);
+      if (score >= 85) analysis = 'Giornata in target: calorie e proteine ben bilanciate.';
+      else if (score >= 70) analysis = diff < 0 ? 'Quasi in target: mancano ' + Math.abs(diff) + ' kcal e ' + pMiss + ' g di proteine.' : 'Sei ' + diff + ' kcal sopra il target: attenzione alle porzioni.';
+      else if (score >= 55) analysis = diff < 0 ? 'Giornata sotto il target di ' + Math.abs(diff) + ' kcal: aggiungi uno spuntino proteico.' : 'Giornata sopra il target di ' + diff + ' kcal: riduci grassi e zuccheri.';
+      else if (score >= 40) analysis = 'Aderenza parziale al piano: prova a distribuire meglio i pasti.';
+      else analysis = 'Molto lontano dal target di ' + plan.target + ' kcal: riparti da un pasto equilibrato.';
+    }
+    box.innerHTML = scoreCardHtml('food', { kicker: 'Cibo · ' + selDayWord(), icon: '🍎', score: score, analysis: analysis });
+  }
+  function habitScoreData() {
+    var sel = state.selected || TODAY_KEY;
+    var list = habitsForDay(sel).filter(function (h) { return h.kind !== 'bad' && !h.link; });
+    var done = list.filter(function (h) { return habitDone(h, sel); }).length;
+    if (!list.length) return { score: null, analysis: 'Aggiungi un good habit per vedere il punteggio.' };
+    var score = clampScore(done / list.length * 100);
+    var analysis;
+    if (score >= 100) analysis = 'Giornata perfetta: tutti i good habit completati.';
+    else if (score >= 50) analysis = 'Hai completato ' + done + ' di ' + list.length + ' good habit: continua così.';
+    else if (score > 0) analysis = 'Buon inizio: ' + done + ' di ' + list.length + ' good habit. Completa gli altri.';
+    else analysis = 'Nessun good habit completato: spunta il primo cerchietto.';
+    return { score: score, analysis: analysis };
+  }
+  function renderHabitScore() {
+    var box = $('#habitScore'); if (!box) return;
+    var d = habitScoreData();
+    box.innerHTML = scoreCardHtml('habit', { kicker: 'Habit · ' + selDayWord(), icon: '🌟', score: d.score, analysis: d.analysis });
+  }
+
+  /* ---------------- Sonno: punteggio e fasi ---------------- */
+
+  function sleepNightFor(key) {
+    var all = state.sleep || [];
+    function collect(list) {
+      if (!list.length) return null;
+      var minutes = 0, start = Infinity, end = -Infinity;
+      list.forEach(function (s) {
+        var mins = Math.max(0, Number(s.minutes) || 0);
+        var st = Number(s.start) || 0;
+        var en = Number(s.end) || (st ? st + mins * 60000 : 0);
+        minutes += mins;
+        if (st > 0 && st < start) start = st;
+        if (en > end) end = en;
+      });
+      if (!isFinite(start)) start = Date.now() - minutes * 60000;
+      if (!isFinite(end)) end = start + minutes * 60000;
+      return { minutes: Math.round(minutes), start: start, end: end, count: list.length };
+    }
+    var byStart = all.filter(function (s) { return keyOf(new Date(Number(s.start) || Number(s.ts) || Date.now())) === key; });
+    if (byStart.length) return collect(byStart);
+    var byEnd = all.filter(function (s) {
+      var e = Number(s.end) || 0;
+      return e > 0 && keyOf(new Date(e)) === key && keyOf(new Date(Number(s.start) || e)) !== key;
+    });
+    return byEnd.length ? collect(byEnd) : null;
+  }
+
+  var SLEEP_PHASE_ORDER = ['deep', 'light', 'rem', 'awake'];
+  var SLEEP_PHASE_META = {
+    deep: { label: 'Profondo', color: '#8b5cf6' },
+    light: { label: 'Leggero', color: '#60a5fa' },
+    rem: { label: 'REM', color: '#fbbf24' },
+    awake: { label: 'Sveglio', color: '#5eead4' }
+  };
+
+  function sleepPhaseModel(minutes) {
+    var T = Math.max(30, Math.round(minutes || 0));
+    var cycles = Math.max(2, Math.min(6, Math.round(T / 95)));
+    var seq = [{ stage: 'awake', w: 2.5 }];
+    for (var i = 0; i < cycles; i++) {
+      seq.push({ stage: 'light', w: 10 });
+      seq.push({ stage: 'deep', w: Math.max(6, 16 - i * 2.6) });
+      seq.push({ stage: 'light', w: 16 });
+      seq.push({ stage: 'rem', w: 7 + i * 2.4 });
+      if (i >= 1 && i < cycles - 1) seq.push({ stage: 'awake', w: 1.6 });
+    }
+    seq.push({ stage: 'awake', w: 4 });
+    var W = 0;
+    seq.forEach(function (s) { W += s.w; });
+    var totals = { deep: 0, light: 0, rem: 0, awake: 0 };
+    seq.forEach(function (s) { var m = T * s.w / W; s.min = m; totals[s.stage] += m; });
+    var mins = {}, used = 0;
+    SLEEP_PHASE_ORDER.forEach(function (k) { mins[k] = Math.round(totals[k]); used += mins[k]; });
+    if (used !== T) {
+      var big = SLEEP_PHASE_ORDER.slice().sort(function (a, b) { return totals[b] - totals[a]; })[0];
+      mins[big] += T - used;
+    }
+    var pct = {}, usedP = 0;
+    SLEEP_PHASE_ORDER.forEach(function (k) { pct[k] = Math.round(mins[k] / T * 100); usedP += pct[k]; });
+    if (usedP !== 100) {
+      var bigP = SLEEP_PHASE_ORDER.slice().sort(function (a, b) { return mins[b] - mins[a]; })[0];
+      pct[bigP] += 100 - usedP;
+    }
+    return { minutes: T, mins: mins, pct: pct, seq: seq };
+  }
+
+  function sleepScoreFor(night) {
+    if (!night) return null;
+    var score = night.minutes / 480 * 100;
+    if (night.minutes > 540) score -= 5;
+    if (night.minutes < 300) score -= 6;
+    return clampScore(score);
+  }
+
+  function renderSleepScore() {
+    var box = $('#sleepScore'); if (!box) return;
+    var night = sleepNightFor(state.selected || TODAY_KEY);
+    var score = sleepScoreFor(night);
+    var analysis;
+    if (!night) analysis = 'Registra una notte con il timer per vedere il punteggio.';
+    else if (score >= 85) analysis = 'Notte eccellente: recupero pieno e sonno ristoratore.';
+    else if (score >= 70) analysis = 'Il tuo sonno è stato buono, vicino a un pieno recupero.';
+    else if (score >= 55) analysis = 'Il tuo sonno è stato discreto, ma non abbastanza per un pieno recupero.';
+    else if (score >= 40) analysis = 'Sonno corto o poco profondo: prova a dormire almeno 7 ore.';
+    else analysis = 'Sonno molto scarso: servono più ore e un orario più regolare.';
+    box.innerHTML = scoreCardHtml('sleep', { kicker: 'Sonno · ' + (state.selected === TODAY_KEY ? 'ultima notte' : dayLabel(state.selected)), icon: '😴', score: score, analysis: analysis });
+  }
+
+  function drawHypnogram(svg, model, night) {
+    if (!svg) return;
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+    var left = 58, right = 334, top = 16, rowH = 27;
+    var levels = { awake: 0, rem: 1, light: 2, deep: 3 };
+    var rows = [
+      { k: 'awake', t: 'Sveglio' }, { k: 'rem', t: 'REM' }, { k: 'light', t: 'Leggero' }, { k: 'deep', t: 'Profondo' }
+    ];
+    rows.forEach(function (r, i) {
+      var y = top + i * rowH + rowH / 2;
+      svg.appendChild(svgEl('line', { x1: left, y1: y, x2: right, y2: y, stroke: 'rgba(255,255,255,.07)', 'stroke-width': '1', 'stroke-dasharray': '2 4' }));
+      var txt = svgEl('text', { x: 0, y: y + 3.5, fill: SLEEP_PHASE_META[r.k].color, 'font-size': '10', 'font-weight': '800' });
+      txt.textContent = r.t;
+      svg.appendChild(txt);
+    });
+    function yOf(k) { return top + levels[k] * rowH + rowH / 2; }
+    var totalW = 0;
+    model.seq.forEach(function (s) { totalW += s.w; });
+    var x = left, prev = null;
+    model.seq.forEach(function (s) {
+      var w = (s.w / totalW) * (right - left);
+      var y = yOf(s.stage);
+      if (prev && prev !== s.stage) svg.appendChild(svgEl('line', { x1: x, y1: yOf(prev), x2: x, y2: y, stroke: 'rgba(255,255,255,.22)', 'stroke-width': '1.2' }));
+      svg.appendChild(svgEl('line', { x1: x, y1: y, x2: x + w, y2: y, stroke: SLEEP_PHASE_META[s.stage].color, 'stroke-width': '2.8', 'stroke-linecap': 'round' }));
+      x += w; prev = s.stage;
+    });
+    var yBase = top + 4 * rowH + 12;
+    svg.appendChild(svgEl('line', { x1: left, y1: top + 4 * rowH - 3, x2: right, y2: top + 4 * rowH - 3, stroke: 'rgba(255,255,255,.12)', 'stroke-width': '1' }));
+    function axis(x0, txt, anchor) {
+      var t = svgEl('text', { x: x0, y: yBase + 6, fill: '#8b93a8', 'font-size': '10', 'font-weight': '700', 'text-anchor': anchor });
+      t.textContent = txt;
+      svg.appendChild(t);
+    }
+    axis(left, fmtClock(night.start), 'start');
+    axis(right, fmtClock(night.end), 'end');
+    axis((left + right) / 2, fmtDurShort(night.minutes), 'middle');
+  }
+
+  function renderSleepPhases() {
+    var box = $('#sleepPhases'); if (!box) return;
+    var sub = $('#sleepPhaseSub');
+    var sel = state.selected || TODAY_KEY;
+    var night = sleepNightFor(sel);
+    if (!night) {
+      if (sub) sub.textContent = 'Registra una notte per vedere le fasi';
+      box.innerHTML = '<div class="dist-empty" style="margin:10px 0 2px">Nessun sonno registrato in questo giorno.</div>';
+      return;
+    }
+    var model = sleepPhaseModel(night.minutes);
+    if (sub) sub.textContent = fmtClock(night.start) + ' → ' + fmtClock(night.end) + ' · ' + fmtDurShort(night.minutes) + ' · stima dal tempo di sonno';
+    var html = '<div class="hypno-wrap"><svg class="hypno" viewBox="0 0 340 152" role="img" aria-label="Andamento delle fasi del sonno"></svg></div>';
+    html += '<div class="dist-chart">';
+    html += '<div class="dist-bar">';
+    SLEEP_PHASE_ORDER.forEach(function (k) {
+      if (model.mins[k] <= 0) return;
+      html += '<span class="dist-seg" style="flex-grow:' + model.pct[k] + ';background:' + SLEEP_PHASE_META[k].color + '"></span>';
+    });
+    html += '</div><div class="dist-list">';
+    SLEEP_PHASE_ORDER.forEach(function (k) {
+      var meta = SLEEP_PHASE_META[k];
+      html += '<div class="dist-row slp-row">' +
+        '<span class="dist-dot" style="background:' + meta.color + '"></span>' +
+        '<span class="dist-name">' + meta.label + '</span>' +
+        '<span class="dist-track"><i style="width:' + model.pct[k] + '%;background:' + meta.color + '"></i></span>' +
+        '<span class="dist-pct slp-pct" style="color:' + meta.color + '">' + model.pct[k] + '%<em>' + fmtDurShort(model.mins[k]) + '</em></span>' +
+      '</div>';
+    });
+    html += '</div></div>';
+    box.innerHTML = html;
+    drawHypnogram(box.querySelector('.hypno'), model, night);
+  }
+
   /* ---------------- Sleep timer ---------------- */
 
   var sleepTick = null;
@@ -4755,6 +5106,8 @@
 
   function renderSleep() {
     renderSleepWeek();
+    renderSleepScore();
+    renderSleepPhases();
     var card = $('#sleepCard');
     if (!card) return;
     var active = sleepRunning();

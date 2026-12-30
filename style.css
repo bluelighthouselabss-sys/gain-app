@@ -2532,3 +2532,147 @@ body.yt-on .app { padding-bottom: calc(300px + env(safe-area-inset-bottom)); }
 .fzc .fzc-perk.ready { border-color: rgba(95, 224, 208, .5); background: linear-gradient(180deg, rgba(95, 224, 208, .12), rgba(95, 224, 208, .04)); }
 .fzc .fzc-perk.ready:active { transform: scale(.97); }
 .fzc .fzc-perk:disabled { cursor: default; }
+
+/* ================= v28: punteggi, calendario Good Habit, fasi del sonno ================= */
+
+/* ---- Punteggio di sezione (stile pagella) ---- */
+.score-card {
+  position: relative;
+  margin: 4px 0 14px;
+  padding: 15px 16px 13px;
+  border-radius: 22px;
+  border: 1px solid #243550;
+  background: linear-gradient(135deg, #16263d 0%, #101724 55%, #12202c 100%);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, .38), inset 0 1px 0 rgba(255, 255, 255, .05);
+  overflow: hidden;
+}
+.score-card::after {
+  content: '';
+  position: absolute;
+  right: -46px;
+  top: -58px;
+  width: 165px;
+  height: 165px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, .10), transparent 68%);
+  pointer-events: none;
+}
+.score-card[data-score="zen"] { background: linear-gradient(135deg, #2a1c45 0%, #171226 55%, #20162f 100%); border-color: #3a2c55; }
+.score-card[data-score="food"] { background: linear-gradient(135deg, #142a20 0%, #101a15 55%, #1a2416 100%); border-color: #274234; }
+.score-card[data-score="habit"] { background: linear-gradient(135deg, #132a28 0%, #0f1a1c 55%, #152326 100%); border-color: #234042; }
+.score-card[data-score="sleep"] { background: linear-gradient(135deg, #1d2350 0%, #141a3a 50%, #221a44 100%); border-color: #33336a; }
+.score-top { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.score-main { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.score-kicker { font-size: .65rem; font-weight: 900; letter-spacing: .7px; text-transform: uppercase; color: #9fb0c7; }
+.score-num { font-size: 46px; font-weight: 900; line-height: .98; letter-spacing: -2px; color: #fff; font-variant-numeric: tabular-nums; }
+.score-num small { font-size: 15px; font-weight: 800; color: #8f9bb0; letter-spacing: 0; margin-left: 3px; }
+.score-label { display: inline-flex; align-items: center; gap: 6px; font-size: 16px; font-weight: 900; color: var(--sc, #9fb0c7); letter-spacing: .1px; margin-top: 3px; }
+.score-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--sc, #9fb0c7); box-shadow: 0 0 10px var(--sc, #9fb0c7); flex: 0 0 auto; }
+.score-ico {
+  width: 58px;
+  height: 58px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 30px;
+  line-height: 1;
+  background: radial-gradient(circle at 50% 34%, rgba(255, 255, 255, .20), rgba(255, 255, 255, .05) 72%);
+  border: 1px solid rgba(255, 255, 255, .14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12);
+}
+.score-card.empty .score-num { color: #b9c3d2; letter-spacing: -1px; }
+.score-bar { position: relative; z-index: 1; display: flex; gap: 5px; height: 9px; margin: 14px 2px 12px; }
+.score-seg { flex: 1 1 0; height: 9px; border-radius: 999px; opacity: .26; }
+.score-seg.on { opacity: 1; }
+.score-knob {
+  position: absolute;
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: #fff;
+  border: 3px solid var(--sc, #9fb0c7);
+  box-shadow: 0 0 0 3px rgba(0, 0, 0, .38), 0 0 14px var(--sc, #9fb0c7);
+}
+.score-analysis {
+  position: relative;
+  z-index: 1;
+  font-size: 13.5px;
+  line-height: 1.45;
+  font-weight: 600;
+  color: #e3ebf5;
+  background: rgba(0, 0, 0, .20);
+  border: 1px solid rgba(255, 255, 255, .07);
+  border-radius: 14px;
+  padding: 10px 12px;
+}
+.score-card.empty .score-analysis { color: #a9b4c4; }
+
+/* ---- Calendario mensile nel Good Habit (layout Minute5, senza pallini animati) ---- */
+.ghc-cal { margin: 12px 0 2px; padding: 10px 10px 9px; border-radius: 16px; background: rgba(0, 0, 0, .22); border: 1px solid var(--fbs); }
+.ghc-cal-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.ghc-cal-title { font-size: .78rem; font-weight: 900; color: #eef4fa; letter-spacing: .2px; }
+.ghc-cal-nav { width: 28px; height: 28px; flex: 0 0 auto; border-radius: 50%; border: 1px solid var(--fbs); background: rgba(255, 255, 255, .04); color: #dbe7f2; font-size: 17px; font-weight: 900; line-height: 1; display: grid; place-items: center; cursor: pointer; padding: 0; }
+.ghc-cal-nav:active { transform: scale(.92); }
+.ghc-cal-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; text-align: center; font-size: .62rem; font-weight: 900; color: #7f93a8; text-transform: uppercase; letter-spacing: .4px; margin-bottom: 5px; }
+.ghc-cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.ghc-cal-cell { position: relative; aspect-ratio: 1; border-radius: 50%; border: 1.6px solid rgba(255, 255, 255, .10); background: rgba(255, 255, 255, .03); color: #dfe9f2; font-size: .74rem; font-weight: 800; display: grid; place-items: center; cursor: pointer; padding: 0; transition: transform .15s ease, border-color .15s ease, background .15s ease; font-variant-numeric: tabular-nums; }
+.ghc-cal-cell.empty { border-color: transparent; background: transparent; pointer-events: none; }
+.ghc-cal-cell.future { opacity: .28; cursor: default; }
+.ghc-cal-cell.all { border-color: #2fe08a; background: rgba(47, 224, 138, .18); color: #eafff3; }
+.ghc-cal-cell.all::after { content: '✓'; position: absolute; right: -3px; bottom: -3px; width: 15px; height: 15px; border-radius: 50%; background: #0c1a14; border: 1px solid rgba(47, 224, 138, .7); color: #7bf0b0; font-size: 8px; font-weight: 900; display: grid; place-items: center; line-height: 1; }
+.ghc-cal-cell.some { border-color: #fbbf24; background: rgba(251, 191, 36, .14); color: #fff7df; }
+.ghc-cal-cell.none { border-color: rgba(255, 255, 255, .12); }
+.ghc-cal-cell.sel { border-color: #5fe0d0; box-shadow: 0 0 0 2px rgba(95, 224, 208, .85), 0 0 14px rgba(95, 224, 208, .40); transform: scale(1.06); z-index: 1; }
+.ghc-cal-cell.today::before { content: ''; position: absolute; inset: -4px; border-radius: 50%; border: 1.5px solid #ffd600; pointer-events: none; }
+
+/* ---- Giorno di riposo dentro la card routine attiva ---- */
+.fzc .fzc-ar-rest {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 5px;
+  margin-top: 9px;
+  padding: 14px 10px 12px;
+  border-radius: 14px;
+  border: 1px dashed rgba(255, 255, 255, .18);
+  background: rgba(0, 0, 0, .18);
+}
+.fzc .fzc-ar-rest .rest-ico { font-size: 32px; line-height: 1; }
+.fzc .fzc-ar-rest strong { font-size: 15.5px; font-weight: 900; color: #f1f5f9; }
+.fzc .fzc-ar-rest span { font-size: 12.5px; color: var(--fdim); line-height: 1.35; }
+.fzc .fzc-ar-rest .rest-anticipate { margin-top: 6px; padding: 8px 14px; border-radius: 999px; border: 1px solid rgba(74, 222, 128, .55); background: rgba(74, 222, 128, .14); color: #dcfce7; font-weight: 800; font-size: 12.5px; cursor: pointer; }
+.fzc .fzc-ar-rest .rest-anticipate:active { transform: scale(.97); }
+
+/* ---- Fasi del sonno ---- */
+.sleep-phases-card { background: linear-gradient(180deg, #151a30 0%, #0e1220 100%); border-color: #252c4a; margin-bottom: 12px; }
+.ai-chip.sleep-chip { color: #dcd6ff; background: rgba(139, 124, 246, .14); border-color: rgba(139, 124, 246, .42); }
+.hypno-wrap { margin: 10px -2px 4px; }
+.hypno { width: 100%; height: auto; display: block; overflow: visible; }
+.slp-row { grid-template-columns: 10px 80px 1fr 104px; }
+.slp-pct { white-space: nowrap; }
+.slp-pct em { font-style: normal; font-weight: 700; font-size: 11px; color: #8c95ad; margin-left: 5px; font-variant-numeric: tabular-nums; }
+
+/* ---- YouTube: overlay per attivare l'audio ---- */
+.yt-dock-frame { position: relative; }
+.yt-frame-unmute {
+  position: absolute;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  padding: 3px;
+  background: rgba(4, 7, 12, .74);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 900;
+  line-height: 1.15;
+  text-align: center;
+  cursor: pointer;
+}
+.yt-dock.yt-muted .yt-frame-unmute { display: flex; }
+.yt-frame-unmute:active { transform: scale(.97); }

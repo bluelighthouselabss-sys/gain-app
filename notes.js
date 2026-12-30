@@ -447,7 +447,7 @@
       if (location.origin && /^https?:/i.test(location.origin)) origin = '&origin=' + encodeURIComponent(location.origin);
     } catch (e) { origin = ''; }
     return 'https://www.youtube.com/embed/' + encodeURIComponent(id) +
-      '?autoplay=1&mute=0&playsinline=1&rel=0&enablejsapi=1' + origin;
+      '?autoplay=1&playsinline=1&rel=0&enablejsapi=1' + origin;
   }
 
   function updatePlayerUi() {
@@ -486,6 +486,18 @@
     if (active) { active.lastSound = Date.now(); active.muted = false; }
     ytCommand('unMute');
     ytCommand('setVolume', [100]);
+    ytSoundBurst();
+  }
+  /* Ripete unMute più volte: alcuni browser accettano l'audio solo dopo il buffering. */
+  function ytSoundBurst() {
+    [140, 380, 800, 1500].forEach(function (ms) {
+      setTimeout(function () {
+        if (!active || !active.playing) return;
+        ytListen();
+        ytCommand('unMute');
+        ytCommand('setVolume', [100]);
+      }, ms);
+    });
   }
   function ytSound() {
     if (active) {
@@ -529,7 +541,12 @@
       if (!active || active.token !== token) return;
       ytListen();
       ytKick(token, 12);
-      if (active.playing) ytCommand('playVideo');
+      if (active.playing) {
+        ytCommand('unMute');
+        ytCommand('setVolume', [100]);
+        ytCommand('playVideo');
+        ytSoundBurst();
+      }
     };
     frame.src = embedUrl(videoId);
     updatePlayerUi();
@@ -540,7 +557,7 @@
     if (!active) return;
     active.playing = !active.playing;
     ytCommand(active.playing ? 'playVideo' : 'pauseVideo');
-    if (active.playing) ytSound();
+    if (active.playing) ytSoundForce();
     updatePlayerUi();
     renderFavs();
   }
@@ -726,11 +743,15 @@
     if (nowStop) nowStop.addEventListener('click', stopPlayback);
     function ytForceAudio(ev) {
       if (ev && ev.stopPropagation) ev.stopPropagation();
+      if (ev && ev.preventDefault) ev.preventDefault();
       if (!active) return;
       active.playing = true;
+      active.muted = false;
       ytListen();
-      ytSoundForce();
+      ytCommand('unMute');
+      ytCommand('setVolume', [100]);
       ytCommand('playVideo');
+      ytSoundForce();
       updatePlayerUi();
       renderFavs();
     }
@@ -738,6 +759,8 @@
     if (dockAudio) dockAudio.addEventListener('click', ytForceAudio);
     var nowAudio = $('#diaryNowAudio');
     if (nowAudio) nowAudio.addEventListener('click', ytForceAudio);
+    var frameUnmute = $('#ytFrameUnmute');
+    if (frameUnmute) frameUnmute.addEventListener('click', ytForceAudio);
     /* Sblocca l'audio al primo tocco: i browser mobili lo consentono solo dentro un gesto utente. */
     function ytGestureUnlock() {
       if (active && active.playing) { ytSoundForce(); updatePlayerUi(); }
@@ -782,14 +805,19 @@
         return;
       }
       if (data.event === 'onAutoplayBlocked') {
-        if (active) { active.muted = true; updatePlayerUi(); }
+        if (active) {
+          active.muted = true;
+          updatePlayerUi();
+          ytCommand('unMute');
+          ytCommand('setVolume', [100]);
+        }
         return;
       }
       if (!data.info) return;
       if (data.info.muted === true && active.playing) {
-        active.muted = true;
+        if (!active.muted) { active.muted = true; updatePlayerUi(); }
         ytSound();
-        updatePlayerUi();
+        setTimeout(function () { if (active && active.playing) { ytCommand('unMute'); ytCommand('setVolume', [100]); } }, 240);
       } else if (data.info.muted === false && active.muted) {
         active.muted = false;
         updatePlayerUi();

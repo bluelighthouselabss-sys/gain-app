@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#05060a">
   <title>Gain control</title>
-  <link rel="stylesheet" href="style.css?v=20261230-27">
+  <link rel="stylesheet" href="style.css?v=20261230-28">
 </head>
 <body>
 
@@ -155,6 +155,7 @@
     <p class="log-hint tab-hint">Conferma ogni serie in un allenamento: l'AI aggiorna la mappa muscolare e la linea di progresso.</p>
 
     <nav class="week" id="sportWeek" aria-label="Giorni"></nav>
+    <div id="sportScore"></div>
     <h2 class="section-title" id="sportDayTitle">Sessioni del giorno</h2>
     <div id="sportDaySessions"></div>
     <div id="sportFitCard"></div>
@@ -197,6 +198,7 @@
     <p class="log-hint tab-hint">Conferma ogni asana: l'AI aggiorna l'equilibrio dei chakra e il tempo di pratica.</p>
 
     <nav class="week" id="zenWeek" aria-label="Giorni"></nav>
+    <div id="zenScore"></div>
     <h2 class="section-title" id="zenDayTitle">Sessioni del giorno</h2>
     <div id="zenDaySessions"></div>
     <div id="zenFitCard"></div>
@@ -239,6 +241,7 @@
     <p class="log-hint tab-hint">Scegli un giorno in alto: vedi solo gli habit previsti per quel giorno.</p>
 
     <nav class="week" id="habitWeek" aria-label="Giorni"></nav>
+    <div id="habitScore"></div>
     <div id="habitGoodCard"></div>
     <h2 class="section-title" id="habitDayTitle">Oggi</h2>
     <div id="habitDayList"></div>
@@ -261,6 +264,7 @@
     </div>
 
     <nav class="week" id="weekStrip" aria-label="Giorni"></nav>
+    <div id="foodScore"></div>
 
     <section class="summary card">
       <div class="summary-top">
@@ -312,12 +316,23 @@
   <div class="tabpage" id="tabSleep" hidden>
     <h2 class="section-title page-title">Sonno</h2>
     <nav class="week" id="sleepWeek" aria-label="Giorni"></nav>
+    <div id="sleepScore"></div>
     <section class="sleep-card card" id="sleepCard">
       <div class="sleep-ico"><svg class="ic"><use href="#i-moon"/></svg></div>
       <div class="sleep-state" id="sleepState">Non in sonno</div>
       <div class="sleep-time" id="sleepTime">0h 00m 00s</div>
       <div class="sleep-sub" id="sleepSub">Avvia il timer quando vai a dormire.</div>
       <button class="save-btn sleep-btn" id="sleepBtn">Inizia sonno</button>
+    </section>
+    <section class="chart-card card sleep-phases-card">
+      <div class="chart-head">
+        <div>
+          <div class="chart-title">Fasi del sonno</div>
+          <div class="chart-sub" id="sleepPhaseSub">Registra una notte per vedere le fasi</div>
+        </div>
+        <span class="ai-chip sleep-chip">Stima</span>
+      </div>
+      <div id="sleepPhases"></div>
     </section>
     <h2 class="section-title">Cronologia sonno</h2>
     <div id="sleepList"></div>
@@ -628,6 +643,7 @@
 <div class="yt-dock" id="ytDock" hidden aria-label="YouTube in riproduzione">
   <div class="yt-dock-frame">
     <iframe id="ytFrame" src="about:blank" title="YouTube" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
+    <button type="button" class="yt-frame-unmute" id="ytFrameUnmute" aria-label="Attiva audio">🔊<br>Tocca per audio</button>
   </div>
   <div class="yt-dock-main">
     <div class="yt-dock-title" id="ytDockTitle">Video</div>
@@ -904,8 +920,8 @@
 </div>
 
 <script src="scenes.js"></script>
-<script src="app.js?v=20261230-27"></script>
-<script src="notes.js?v=20261230-27"></script>
+<script src="app.js?v=20261230-28"></script>
+<script src="notes.js?v=20261230-28"></script>
 <script>
 // Reset button: clear profile, meals, workouts, yoga, sleep and habits in this browser, keep AI settings, then reload.
 document.getElementById('resetData').addEventListener('click', function () {
