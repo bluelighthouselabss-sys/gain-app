@@ -767,6 +767,7 @@
       if (h.done && h.done[key]) return true;
       if (h.frozen && h.frozen[key]) return true;
       if (h.postponed && h.postponed[key]) return true;
+      if (h.extraDays && h.extraDays.indexOf(key) !== -1) return true;
       return false;
     })
       .sort(function (a, b) {
@@ -1760,6 +1761,8 @@
     var allDone = list.length > 0 && done === list.length;
     var pct = list.length ? Math.round((done / list.length) * 100) : 0;
     var usedToday = ghcPerkUse[sel] || null;
+    var yesterdayKey = keyOf(addDays(parseDayKey(sel), -1));
+    var postponeUsedYesterday = !usedToday && !!(ghcPerkUse[yesterdayKey] && ghcPerkUse[yesterdayKey].perk === 'postpone');
     var selHabit = ghcSelId ? list.filter(function (h) { return h.id === ghcSelId; })[0] : null;
     var rows = list.map(function (h) {
       var on = habitDone(h, sel);
@@ -1781,9 +1784,12 @@
         '</div>';
     }).join('');
     var disabled = (!selHabit || !!usedToday) ? ' disabled' : '';
+    var postponeDisabled = (disabled || postponeUsedYesterday) ? ' disabled' : '';
     var hint = usedToday
       ? 'Aiuto di oggi già usato' + (usedToday.habitName ? ' su «' + esc(usedToday.habitName) + '»' : '') + '. Torna domani.'
-      : (selHabit ? 'Aiuti per «' + esc(selHabit.name) + '» · max 1 al giorno' : (list.length ? 'Tocca un habit per selezionarlo, poi usa un aiuto (max 1 al giorno)' : ''));
+      : (postponeUsedYesterday
+        ? '⏭️ Rimanda già usato ieri. Gli altri aiuti restano disponibili.'
+        : (selHabit ? 'Aiuti per «' + esc(selHabit.name) + '» · max 1 al giorno' : (list.length ? 'Tocca un habit per selezionarlo, poi usa un aiuto (max 1 al giorno)' : '')));
     var html = '<div class="habit-card ghc-card" data-ghc-card><div class="fzc ghc">';
     html += '<div class="ghc-head"><div class="ghc-title">🌟 Good Habit <span>· ' + esc(dayLabel(sel)) + '</span></div><div class="ghc-count">' + done + '/' + list.length + '</div></div>';
     html += '<div class="ghc-progress"><div class="ghc-pfill" style="width:' + pct + '%"></div></div>';
@@ -1796,7 +1802,7 @@
     html += '<div class="fzc-perks ghc-perks' + (usedToday ? ' used' : '') + '">' +
         '<button type="button" class="fzc-perk ghc-perk' + (disabled ? ' locked' : ' ready') + '" data-ghc-perk="half"' + disabled + '><strong style="color:#fbbf24;">🌟½ Mezza Unità</strong><span>Segna l\'habit come fatto</span><div class="fzc-half-bar"><div class="fzc-half-fill" style="background:#fbbf24"></div></div></button>' +
         '<button type="button" class="fzc-perk ghc-perk' + (disabled ? ' locked' : ' ready') + '" data-ghc-perk="iceberg"' + disabled + '><strong style="color:#00fff9;">🧊 Carta Iceberg</strong><span>Congela l\'habit per oggi</span></button>' +
-        '<button type="button" class="fzc-perk ghc-perk' + (disabled ? ' locked' : ' ready') + '" data-ghc-perk="postpone"' + disabled + '><strong style="color:#f0abfc;">⏭️ Rimanda</strong><span>Rimanda l\'habit a domani</span></button>' +
+        '<button type="button" class="fzc-perk ghc-perk' + (postponeDisabled ? ' locked' : ' ready') + '" data-ghc-perk="postpone"' + postponeDisabled + '><strong style="color:#f0abfc;">⏭️ Rimanda</strong><span>Rimanda l\'habit a domani</span></button>' +
         '<button type="button" class="fzc-perk ghc-perk' + (disabled ? ' locked' : ' ready') + '" data-ghc-perk="clessidra"' + disabled + '><strong style="color:#67e8f9;">🔄 Gira la Clessidra</strong><span>Gira il tempo: habit fatto</span></button>' +
         '<button type="button" class="fzc-perk ghc-perk fzc-full locked" data-ghc-perk="gadget"><strong style="color:#cbd5e1;">🔒 Gadget Bloccato</strong><span>Oggetto misterioso (???)</span></button>' +
       '</div>';
@@ -2398,10 +2404,11 @@
         } else if (pk === 'iceberg') {
           gpH.frozen[gpk] = true; delete gpH.done[gpk]; delete gpH.postponed[gpk];
         } else if (pk === 'postpone') {
-          var tmrKey = keyOf(addDays(parseDayKey(gpk), 1));
-          gpH.done = gpH.done && typeof gpH.done === 'object' ? gpH.done : {};
-          gpH.done[tmrKey] = true;
-          delete gpH.postponed[gpk]; delete gpH.frozen[gpk]; delete gpH.done[gpk];
+          gpH.postponed[gpk] = true;
+          delete gpH.done[gpk]; delete gpH.frozen[gpk];
+          var tmrKey2 = keyOf(addDays(parseDayKey(gpk), 1));
+          gpH.extraDays = Array.isArray(gpH.extraDays) ? gpH.extraDays : [];
+          if (gpH.extraDays.indexOf(tmrKey2) === -1) gpH.extraDays.push(tmrKey2);
         } else { return; }
         ghcPerkUse[gpk] = { perk: pk, habitId: gpH.id, habitName: gpH.name, at: Date.now() };
         saveJSON(KEY_HABITS, state.habits);
