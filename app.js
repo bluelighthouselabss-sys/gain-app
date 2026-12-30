@@ -339,6 +339,7 @@
 
     renderRing(consumed, plan);
     renderFoodScore();
+    renderFoodCharts();
   }
 
   function setLeft(el, have, target) {
@@ -3553,16 +3554,32 @@
     if (n === 1) {
       svg.appendChild(svgEl('path', { d: 'M ' + coords[0].x.toFixed(1) + ' ' + startY.toFixed(1) + ' L ' + coords[0].x.toFixed(1) + ' ' + coords[0].y.toFixed(1) + ' L ' + coords[0].x.toFixed(1) + ' ' + baseY.toFixed(1), stroke: 'none', fill: 'none' }));
     }
-    var lineStr = coords.map(function (c) { return c.x.toFixed(1) + ',' + c.y.toFixed(1); }).join(' ');
+    function smoothLine(pts) {
+      if (pts.length === 1) return 'M ' + pts[0].x.toFixed(1) + ' ' + pts[0].y.toFixed(1);
+      var d = 'M ' + pts[0].x.toFixed(1) + ' ' + pts[0].y.toFixed(1);
+      for (var i = 0; i < pts.length - 1; i++) {
+        var p0 = pts[i === 0 ? 0 : i - 1];
+        var p1 = pts[i];
+        var p2 = pts[i + 1];
+        var p3 = pts[i + 2 < pts.length ? i + 2 : pts.length - 1];
+        var cp1x = p1.x + (p2.x - p0.x) / 6;
+        var cp1y = p1.y + (p2.y - p0.y) / 6;
+        var cp2x = p2.x - (p3.x - p1.x) / 6;
+        var cp2y = p2.y - (p3.y - p1.y) / 6;
+        d += ' C ' + cp1x.toFixed(1) + ' ' + cp1y.toFixed(1) + ' ' + cp2x.toFixed(1) + ' ' + cp2y.toFixed(1) + ' ' + p2.x.toFixed(1) + ' ' + p2.y.toFixed(1);
+      }
+      return d;
+    }
     var areaD;
     if (n === 1) {
       areaD = 'M ' + coords[0].x.toFixed(1) + ' ' + baseY + ' L ' + coords[0].x.toFixed(1) + ' ' + coords[0].y.toFixed(1) + ' L ' + (coords[0].x + 6).toFixed(1) + ' ' + coords[0].y.toFixed(1) + ' L ' + (coords[0].x + 6).toFixed(1) + ' ' + baseY + ' Z';
       svg.appendChild(svgEl('path', { d: areaD, fill: 'url(#' + gid + ')' }));
       svg.appendChild(svgEl('line', { x1: (coords[0].x - 26).toFixed(1), y1: coords[0].y.toFixed(1), x2: coords[0].x.toFixed(1), y2: coords[0].y.toFixed(1), stroke: opts.c1, 'stroke-width': '2.6', 'stroke-linecap': 'round' }));
     } else {
-      areaD = 'M ' + coords[0].x.toFixed(1) + ' ' + baseY + ' L ' + coords.map(function (c) { return c.x.toFixed(1) + ' ' + c.y.toFixed(1); }).join(' L ') + ' L ' + coords[n - 1].x.toFixed(1) + ' ' + baseY + ' Z';
+      var linePath = smoothLine(coords);
+      areaD = linePath + ' L ' + coords[n - 1].x.toFixed(1) + ' ' + baseY + ' L ' + coords[0].x.toFixed(1) + ' ' + baseY + ' Z';
       svg.appendChild(svgEl('path', { d: areaD, fill: 'url(#' + gid + ')' }));
-      svg.appendChild(svgEl('polyline', { points: lineStr, fill: 'none', stroke: opts.c1, 'stroke-width': '2.6', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+      svg.appendChild(svgEl('path', { d: linePath, fill: 'none', stroke: opts.c1, 'stroke-width': '2.6', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
     }
     coords.forEach(function (c, i) {
       var last = i === n - 1;
@@ -4815,82 +4832,179 @@
 
   function renderSportScore() {
     var box = $('#sportScore'); if (!box) return;
-    var st = fitZenStats(linkedHabitFor('sport'));
+    var h = linkedHabitFor('sport');
+    var schedDays = effectiveHabitDays(h);
+    var planMin = 45;
+    var daysPerWeek = Math.max(1, schedDays.length || 3);
+    var sessions = state.sessions || [];
     var score = null, analysis = '';
-    if (!state.sessions.length) {
+    if (!sessions.length) {
       analysis = 'Registra o convalida un allenamento per vedere il punteggio.';
     } else {
-      var weekRatio = st.weekGoalMin > 0 ? st.weekMin / st.weekGoalMin : 0;
-      var consist = st.weekTarget > 0 ? Math.min(1, st.weekDone / st.weekTarget) : 0;
-      score = clampScore(Math.min(1, weekRatio) * 70 + consist * 30);
-      var rem = Math.max(0, st.weekGoalMin - st.weekMin);
-      if (score >= 85) analysis = 'Settimana eccellente: obiettivo quasi o del tutto raggiunto.';
-      else if (score >= 70) analysis = 'Buon lavoro: ti mancano ' + fmtFxMin(rem) + ' min per completare la settimana.';
-      else if (score >= 55) analysis = 'Sei sulla strada giusta: ' + st.weekDone + '/' + st.weekTarget + ' sessioni e ' + fmtFxMin(st.weekMin) + ' min su ' + st.weekGoalMin + '.';
-      else if (score >= 40) analysis = 'Allenamento discontinuo: prova a fare almeno ' + st.weekTarget + ' sessioni a settimana.';
-      else analysis = 'Poco movimento questa settimana: inizia con una sessione da ' + st.planMin + ' minuti.';
+      var totalMin = 0;
+      var first = Infinity, last = -Infinity;
+      sessions.forEach(function (s) {
+        totalMin += Number(s.minutes) || 0;
+        var ts = Number(s.ts) || 0;
+        if (ts < first) first = ts;
+        if (ts > last) last = ts;
+      });
+      if (!isFinite(first)) first = TODAY.getTime();
+      if (!isFinite(last)) last = TODAY.getTime();
+      if (last < TODAY.getTime()) last = TODAY.getTime();
+      var possibleDays = 0, doneDays = 0;
+      for (var d = new Date(first); d.getTime() <= last; d = addDays(d, 1)) {
+        var k = keyOf(d);
+        if (schedDays.indexOf(isoDow(k)) === -1) continue;
+        possibleDays++;
+        if (habitDone(h, k)) doneDays++;
+      }
+      var goalTotal = planMin * Math.max(1, possibleDays);
+      var ratio = goalTotal > 0 ? totalMin / goalTotal : 0;
+      var consist = possibleDays > 0 ? Math.min(1, doneDays / possibleDays) : 0;
+      score = clampScore(Math.min(1, ratio) * 70 + consist * 30);
+      if (score >= 85) analysis = 'Allenamento eccellente: ' + Math.round(totalMin) + ' min in ' + sessions.length + ' sessioni.';
+      else if (score >= 70) analysis = 'Buon lavoro: ' + Math.round(totalMin) + ' min totali su ' + sessions.length + ' sessioni.';
+      else if (score >= 55) analysis = 'Sei sulla strada giusta: ' + Math.round(totalMin) + ' min e ' + doneDays + '/' + possibleDays + ' giorni completati.';
+      else if (score >= 40) analysis = 'Allenamento discontinuo: prova a fare almeno ' + daysPerWeek + ' sessioni a settimana.';
+      else analysis = 'Poco movimento: inizia con una sessione da ' + planMin + ' minuti.';
     }
-    box.innerHTML = scoreCardHtml('sport', { kicker: 'Sport · questa settimana', icon: '💪', score: score, analysis: analysis });
+    box.innerHTML = scoreCardHtml('sport', { kicker: 'Sport', icon: '💪', score: score, analysis: analysis });
   }
   function renderZenScore() {
     var box = $('#zenScore'); if (!box) return;
-    var st = fitZenStats(linkedHabitFor('zen'));
+    var h = linkedHabitFor('zen');
+    var schedDays = effectiveHabitDays(h);
+    var planMin = 20;
+    var sessions = state.zenSessions || [];
     var score = null, analysis = '';
-    if (!state.zenSessions.length) {
+    if (!sessions.length) {
       analysis = 'Conferma una sessione yoga per vedere il punteggio.';
     } else {
-      var weekRatio = st.weekGoalMin > 0 ? st.weekMin / st.weekGoalMin : 0;
-      var consist = st.weekTarget > 0 ? Math.min(1, st.weekDone / st.weekTarget) : 0;
-      score = clampScore(Math.min(1, weekRatio) * 70 + consist * 30);
-      var rem = Math.max(0, st.weekGoalMin - st.weekMin);
-      if (score >= 85) analysis = 'Pratica eccellente: equilibrio e costanza al top.';
-      else if (score >= 70) analysis = 'Buona pratica: ti mancano ' + fmtFxMin(rem) + ' min per completare la settimana.';
-      else if (score >= 55) analysis = 'Pratica sulla strada giusta: ' + st.weekDone + '/' + st.weekTarget + ' sessioni e ' + fmtFxMin(st.weekMin) + ' min su ' + st.weekGoalMin + '.';
-      else if (score >= 40) analysis = 'Pratica discontinua: prova a fare almeno ' + st.weekTarget + ' sessioni a settimana.';
-      else analysis = 'Poco yoga questa settimana: inizia con ' + st.planMin + ' minuti di pratica.';
+      var totalMin = 0;
+      var first = Infinity, last = -Infinity;
+      sessions.forEach(function (s) {
+        totalMin += sessionSec(s) / 60;
+        var ts = Number(s.ts) || 0;
+        if (ts < first) first = ts;
+        if (ts > last) last = ts;
+      });
+      if (!isFinite(first)) first = TODAY.getTime();
+      if (!isFinite(last)) last = TODAY.getTime();
+      if (last < TODAY.getTime()) last = TODAY.getTime();
+      var possibleDays = 0, doneDays = 0;
+      for (var d = new Date(first); d.getTime() <= last; d = addDays(d, 1)) {
+        var k = keyOf(d);
+        if (schedDays.indexOf(isoDow(k)) === -1) continue;
+        possibleDays++;
+        if (habitDone(h, k)) doneDays++;
+      }
+      var goalTotal = planMin * Math.max(1, possibleDays);
+      var ratio = goalTotal > 0 ? totalMin / goalTotal : 0;
+      var consist = possibleDays > 0 ? Math.min(1, doneDays / possibleDays) : 0;
+      score = clampScore(Math.min(1, ratio) * 70 + consist * 30);
+      if (score >= 85) analysis = 'Pratica eccellente: ' + Math.round(totalMin) + ' min in ' + sessions.length + ' sessioni.';
+      else if (score >= 70) analysis = 'Buona pratica: ' + Math.round(totalMin) + ' min totali su ' + sessions.length + ' sessioni.';
+      else if (score >= 55) analysis = 'Pratica sulla strada giusta: ' + Math.round(totalMin) + ' min e ' + doneDays + '/' + possibleDays + ' giorni completati.';
+      else if (score >= 40) analysis = 'Pratica discontinua: prova a fare almeno ' + Math.max(1, schedDays.length || 3) + ' sessioni a settimana.';
+      else analysis = 'Poco yoga: inizia con ' + planMin + ' minuti di pratica.';
     }
-    box.innerHTML = scoreCardHtml('zen', { kicker: 'Zen · questa settimana', icon: '🧘', score: score, analysis: analysis });
+    box.innerHTML = scoreCardHtml('zen', { kicker: 'Zen', icon: '🧘', score: score, analysis: analysis });
   }
   function renderFoodScore() {
     var box = $('#foodScore'); if (!box) return;
     var plan = computePlan(state.profile);
-    var t = dayTotals(state.selected);
+    var days = Object.keys(state.meals || {});
+    var nDays = days.length;
+    var totalKcal = 0, totalProtein = 0;
+    days.forEach(function (k) {
+      var t = dayTotals(k);
+      totalKcal += t.kcal;
+      totalProtein += t.protein;
+    });
     var score = null, analysis = '';
-    if (!t.kcal) {
-      analysis = 'Registra un pasto per vedere il punteggio della giornata.';
+    if (!nDays || !totalKcal) {
+      analysis = 'Registra un pasto per vedere il punteggio.';
     } else if (!plan.target) {
       analysis = 'Imposta i tuoi dati per calcolare il target giornaliero.';
     } else {
-      var calAdh = Math.max(0, 100 - Math.abs(t.kcal - plan.target) / plan.target * 130);
-      var protAdh = plan.protein > 0 ? Math.min(100, t.protein / plan.protein * 100) : 100;
+      var avgKcal = totalKcal / nDays;
+      var avgProtein = totalProtein / nDays;
+      var calAdh = Math.max(0, 100 - Math.abs(avgKcal - plan.target) / plan.target * 130);
+      var protAdh = plan.protein > 0 ? Math.min(100, avgProtein / plan.protein * 100) : 100;
       score = clampScore(calAdh * 0.65 + protAdh * 0.35);
-      var diff = Math.round(t.kcal - plan.target);
-      var pMiss = Math.max(0, plan.protein - t.protein);
-      if (score >= 85) analysis = 'Giornata in target: calorie e proteine ben bilanciate.';
-      else if (score >= 70) analysis = diff < 0 ? 'Quasi in target: mancano ' + Math.abs(diff) + ' kcal e ' + pMiss + ' g di proteine.' : 'Sei ' + diff + ' kcal sopra il target: attenzione alle porzioni.';
-      else if (score >= 55) analysis = diff < 0 ? 'Giornata sotto il target di ' + Math.abs(diff) + ' kcal: aggiungi uno spuntino proteico.' : 'Giornata sopra il target di ' + diff + ' kcal: riduci grassi e zuccheri.';
-      else if (score >= 40) analysis = 'Aderenza parziale al piano: prova a distribuire meglio i pasti.';
+      var diff = Math.round(avgKcal - plan.target);
+      var pMiss = Math.max(0, plan.protein - avgProtein);
+      if (score >= 85) analysis = 'Media in target: ' + Math.round(avgKcal) + ' kcal/giorno su ' + nDays + ' giorni.';
+      else if (score >= 70) analysis = diff < 0 ? 'Quasi in target: mancano ' + Math.abs(diff) + ' kcal e ' + Math.round(pMiss) + ' g di proteine al giorno.' : 'Sei ' + diff + ' kcal sopra il target: attenzione alle porzioni.';
+      else if (score >= 55) analysis = diff < 0 ? 'Media sotto il target di ' + Math.abs(diff) + ' kcal: aggiungi uno spuntino proteico.' : 'Media sopra il target di ' + diff + ' kcal: riduci grassi e zuccheri.';
+      else if (score >= 40) analysis = 'Aderenza parziale al piano su ' + nDays + ' giorni: prova a distribuire meglio i pasti.';
       else analysis = 'Molto lontano dal target di ' + plan.target + ' kcal: riparti da un pasto equilibrato.';
     }
-    box.innerHTML = scoreCardHtml('food', { kicker: 'Cibo · ' + selDayWord(), icon: '🍎', score: score, analysis: analysis });
+    box.innerHTML = scoreCardHtml('food', { kicker: 'Cibo', icon: '🍎', score: score, analysis: analysis });
+  }
+
+  var FOOD_MACRO_AXES = [
+    { key: 'p', label: 'Proteine', color: '#ff6b9d' },
+    { key: 'f', label: 'Grassi', color: '#fbbf24' },
+    { key: 'c', label: 'Carboidrati', color: '#60a5fa' }
+  ];
+
+  function renderFoodCharts() {
+    var macroBox = $('#foodMacroChart');
+    var t = dayTotals(state.selected);
+    var pKcal = (Number(t.protein) || 0) * 4;
+    var fKcal = (Number(t.fats) || 0) * 9;
+    var cKcal = (Number(t.carbs) || 0) * 4;
+    renderDistribution(macroBox, FOOD_MACRO_AXES, [pKcal, fKcal, cKcal], { empty: 'Registra un pasto per vedere i macro' });
+    var macroSub = $('#foodMacroSub');
+    var total = pKcal + fKcal + cKcal;
+    if (macroSub) {
+      if (!total) macroSub.textContent = 'Nessun pasto registrato';
+      else macroSub.textContent = t.kcal + ' kcal · ' + Math.round(pKcal / total * 100) + '% P · ' + Math.round(fKcal / total * 100) + '% G · ' + Math.round(cKcal / total * 100) + '% C';
+    }
+    var days = Object.keys(state.meals || {}).sort();
+    var series = days.map(function (k) {
+      var dd = dayTotals(k);
+      var d = new Date(k + 'T12:00:00');
+      return { label: d.getDate() + ' ' + MONTHS[d.getMonth()], v: dd.kcal };
+    });
+    drawStock($('#foodCalChart'), series, { id: 'food', c1: '#ff9a5c', c2: '#ffffff', empty: 'Registra pasti per vedere l\'andamento', fmt: function (v) { return Math.round(v) + ' kcal'; } });
+    var calTotal = $('#foodCalTotal');
+    if (calTotal) calTotal.textContent = days.length ? (Math.round(series.reduce(function (a, b) { return a + b.v; }, 0) / days.length) + ' kcal/giorno') : '0 kcal';
+    var calSub = $('#foodCalSub');
+    if (calSub) calSub.textContent = days.length + ' giorno' + (days.length === 1 ? '' : 'i') + ' registrati';
   }
   function habitScoreData() {
-    var sel = state.selected || TODAY_KEY;
-    var list = habitsForDay(sel).filter(function (h) { return h.kind !== 'bad' && !h.link; });
-    var done = list.filter(function (h) { return habitDone(h, sel); }).length;
-    if (!list.length) return { score: null, analysis: 'Aggiungi un good habit per vedere il punteggio.' };
-    var score = clampScore(done / list.length * 100);
+    var goods = (state.habits || []).filter(function (h) { return h.kind !== 'bad' && !h.link; });
+    if (!goods.length) return { score: null, analysis: 'Aggiungi un good habit per vedere il punteggio.' };
+    var firstKey = null;
+    goods.forEach(function (h) {
+      Object.keys(h.done || {}).forEach(function (k) { if (!firstKey || k < firstKey) firstKey = k; });
+    });
+    if (!firstKey) firstKey = keyOf(addDays(TODAY, -29));
+    var possible = 0, done = 0;
+    for (var d = new Date(firstKey + 'T12:00:00'); d.getTime() <= TODAY.getTime(); d = addDays(d, 1)) {
+      var k = keyOf(d);
+      goods.forEach(function (h) {
+        if ((effectiveHabitDays(h) || []).indexOf(isoDow(k)) === -1) return;
+        possible++;
+        if (habitDone(h, k)) done++;
+      });
+    }
+    if (!possible) return { score: null, analysis: 'Spunta i good habit per vedere il punteggio.' };
+    var score = clampScore(done / possible * 100);
     var analysis;
-    if (score >= 100) analysis = 'Giornata perfetta: tutti i good habit completati.';
-    else if (score >= 50) analysis = 'Hai completato ' + done + ' di ' + list.length + ' good habit: continua così.';
-    else if (score > 0) analysis = 'Buon inizio: ' + done + ' di ' + list.length + ' good habit. Completa gli altri.';
-    else analysis = 'Nessun good habit completato: spunta il primo cerchietto.';
+    if (score >= 100) analysis = 'Perfetto: tutti i good habit completati nel tempo.';
+    else if (score >= 50) analysis = 'Hai completato ' + done + ' di ' + possible + ' buone abitudini: continua così.';
+    else if (score > 0) analysis = 'Buon inizio: ' + done + ' di ' + possible + ' buone abitudini. Completa gli altri.';
+    else analysis = 'Nessuna buona abitudine completata: spunta il primo cerchietto.';
     return { score: score, analysis: analysis };
   }
   function renderHabitScore() {
     var box = $('#habitScore'); if (!box) return;
     var d = habitScoreData();
-    box.innerHTML = scoreCardHtml('habit', { kicker: 'Habit · ' + selDayWord(), icon: '🌟', score: d.score, analysis: d.analysis });
+    box.innerHTML = scoreCardHtml('habit', { kicker: 'Habit', icon: '🌟', score: d.score, analysis: d.analysis });
   }
 
   /* ---------------- Sonno: punteggio e fasi ---------------- */
@@ -4970,16 +5084,28 @@
 
   function renderSleepScore() {
     var box = $('#sleepScore'); if (!box) return;
-    var night = sleepNightFor(state.selected || TODAY_KEY);
-    var score = sleepScoreFor(night);
-    var analysis;
-    if (!night) analysis = 'Registra una notte con il timer per vedere il punteggio.';
-    else if (score >= 85) analysis = 'Notte eccellente: recupero pieno e sonno ristoratore.';
-    else if (score >= 70) analysis = 'Il tuo sonno è stato buono, vicino a un pieno recupero.';
-    else if (score >= 55) analysis = 'Il tuo sonno è stato discreto, ma non abbastanza per un pieno recupero.';
-    else if (score >= 40) analysis = 'Sonno corto o poco profondo: prova a dormire almeno 7 ore.';
-    else analysis = 'Sonno molto scarso: servono più ore e un orario più regolare.';
-    box.innerHTML = scoreCardHtml('sleep', { kicker: 'Sonno · ' + (state.selected === TODAY_KEY ? 'ultima notte' : dayLabel(state.selected)), icon: '😴', score: score, analysis: analysis });
+    var nights = state.sleep || [];
+    var byDay = {};
+    nights.forEach(function (s) {
+      var k = keyOf(new Date(Number(s.start) || Number(s.ts) || Date.now()));
+      if (!byDay[k]) byDay[k] = [];
+      byDay[k].push(s);
+    });
+    var keys = Object.keys(byDay);
+    var score = null, analysis = '';
+    if (!keys.length) {
+      analysis = 'Registra una notte con il timer per vedere il punteggio.';
+    } else {
+      var mins = keys.map(function (k) { return sleepNightFor(k).minutes; });
+      var avg = mins.reduce(function (a, b) { return a + b; }, 0) / mins.length;
+      score = clampScore(avg / 480 * 100 - (avg > 540 ? 5 : 0) - (avg < 300 ? 6 : 0));
+      if (score >= 85) analysis = 'Sonno eccellente su ' + keys.length + ' notti: media ' + fmtDurShort(avg) + '.';
+      else if (score >= 70) analysis = 'Sonno buono su ' + keys.length + ' notti: media ' + fmtDurShort(avg) + '.';
+      else if (score >= 55) analysis = 'Sonno discreto su ' + keys.length + ' notti: media ' + fmtDurShort(avg) + ', non abbastanza per un pieno recupero.';
+      else if (score >= 40) analysis = 'Sonno corto su ' + keys.length + ' notti: prova a dormire almeno 7 ore.';
+      else analysis = 'Sonno molto scarso: servono più ore e un orario più regolare.';
+    }
+    box.innerHTML = scoreCardHtml('sleep', { kicker: 'Sonno', icon: '😴', score: score, analysis: analysis });
   }
 
   function drawHypnogram(svg, model, night) {
@@ -5032,8 +5158,7 @@
     }
     var model = sleepPhaseModel(night.minutes);
     if (sub) sub.textContent = fmtClock(night.start) + ' → ' + fmtClock(night.end) + ' · ' + fmtDurShort(night.minutes) + ' · stima dal tempo di sonno';
-    var html = '<div class="hypno-wrap"><svg class="hypno" viewBox="0 0 340 152" role="img" aria-label="Andamento delle fasi del sonno"></svg></div>';
-    html += '<div class="dist-chart">';
+    var html = '<div class="dist-chart">';
     html += '<div class="dist-bar">';
     SLEEP_PHASE_ORDER.forEach(function (k) {
       if (model.mins[k] <= 0) return;
@@ -5050,6 +5175,7 @@
       '</div>';
     });
     html += '</div></div>';
+    html += '<div class="hypno-wrap"><svg class="hypno" viewBox="0 0 340 152" role="img" aria-label="Andamento delle fasi del sonno"></svg></div>';
     box.innerHTML = html;
     drawHypnogram(box.querySelector('.hypno'), model, night);
   }

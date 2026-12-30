@@ -14,6 +14,24 @@
   };
   var SECTION_ORDER = ['workout', 'zen', 'habit', 'food', 'sleep'];
   var STORE = load();
+  var BM_KEY = 'gain.diary.bookmark.v1';
+  function loadBM() {
+    var out = { items: [], favs: [] };
+    try {
+      var raw = localStorage.getItem(BM_KEY);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        var n = normStoreSection(parsed);
+        out.items = n.items;
+        out.favs = n.favs;
+      }
+    } catch (e) { /* ignore */ }
+    return out;
+  }
+  function saveBM() {
+    try { localStorage.setItem(BM_KEY, JSON.stringify(BM)); return true; } catch (e) { return false; }
+  }
+  var BM = loadBM();
   var activeSection = 'food';
   var active = null;
 
@@ -242,6 +260,84 @@
       '<span class="diary-add-plus">+</span><span>File .txt</span>' +
       '<input type="file" accept=".txt,text/plain" multiple hidden></label>';
     box.innerHTML = html;
+  }
+
+  function renderBookmarkPhotos() {
+    var box = $('#bookmarkPhotos');
+    if (!box) return;
+    var items = BM.items.filter(function (n) { return n.kind === 'image'; }).sort(function (a, b) { return b.ts - a.ts; });
+    var html = '';
+    if (!items.length) html += '<div class="diary-empty">Nessuna foto</div>';
+    items.forEach(function (n) {
+      html += '<div class="diary-photo" data-id="' + esc(n.id) + '" data-bm="1">' +
+        '<button type="button" class="diary-photo-open" aria-label="Apri foto" title="' + esc(n.name) + '">' +
+        '<img src="' + esc(n.data) + '" alt="' + esc(n.name) + '" loading="lazy"></button>' +
+        '<button type="button" class="diary-del" aria-label="Elimina foto" title="Elimina">✕</button></div>';
+    });
+    html += '<label class="diary-add diary-add-bm-photo">' +
+      '<span class="diary-add-plus">+</span><span>Foto</span>' +
+      '<input type="file" accept="image/*" multiple hidden></label>';
+    box.innerHTML = html;
+  }
+
+  function renderBookmarkTxt() {
+    var box = $('#bookmarkTxt');
+    if (!box) return;
+    var items = BM.items.filter(function (n) { return n.kind === 'text'; }).sort(function (a, b) { return b.ts - a.ts; });
+    var html = '';
+    if (!items.length) html += '<div class="diary-empty">Nessun file</div>';
+    items.forEach(function (n) {
+      html += '<div class="diary-file" data-id="' + esc(n.id) + '" data-bm="1">' +
+        '<button type="button" class="diary-file-open" title="Apri ' + esc(n.name) + '">' +
+        '<span class="diary-txt-ico">TXT</span>' +
+        '<span class="diary-file-info"><span class="diary-file-name">' + esc(n.name) + '</span>' +
+        '<span class="diary-file-meta">' + esc(n.date || '') + (n.size ? ' · ' + fmtSize(n.size) : '') + '</span></span></button>' +
+        '<button type="button" class="diary-del" aria-label="Elimina file" title="Elimina">✕</button></div>';
+    });
+    html += '<label class="diary-add diary-add-bm-txt">' +
+      '<span class="diary-add-plus">+</span><span>File .txt</span>' +
+      '<input type="file" accept=".txt,text/plain" multiple hidden></label>';
+    box.innerHTML = html;
+  }
+
+  function addBookmarkPhotos(files) {
+    var arr = Array.prototype.slice.call(files || []);
+    if (!arr.length) return;
+    arr.forEach(function (file) {
+      var isImg = /^image\//.test(file.type || '') || /\.(jpe?g|png|gif|webp|bmp|heic|heif)$/i.test(file.name || '');
+      if (!isImg) return;
+      var reader = new FileReader();
+      reader.onload = function () {
+        var raw = String(reader.result || '');
+        function finish(data) {
+          var item = { id: newId('i'), ts: Date.now(), kind: 'image', name: file.name || 'foto', size: Math.round(String(data).length * 0.75), data: data, date: keyOf(new Date()) };
+          BM.items.push(item);
+          if (!saveBM()) { BM.items.pop(); }
+          renderBookmarkPhotos();
+        }
+        compressDataUrl(raw).then(finish, function () { finish(raw); });
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function addBookmarkTxt(files) {
+    var arr = Array.prototype.slice.call(files || []);
+    if (!arr.length) return;
+    arr.forEach(function (file) {
+      var isTxt = /text\/plain/.test(file.type || '') || /\.txt$/i.test(file.name || '');
+      if (!isTxt) return;
+      if (file.size > 800 * 1024) return;
+      var reader = new FileReader();
+      reader.onload = function () {
+        var text = String(reader.result || '');
+        var item = { id: newId('t'), ts: Date.now(), kind: 'text', name: file.name || 'appunto.txt', size: file.size || text.length, data: text, date: keyOf(new Date()) };
+        BM.items.push(item);
+        if (!saveBM()) { BM.items.pop(); }
+        renderBookmarkTxt();
+      };
+      reader.readAsText(file);
+    });
   }
 
   function compressDataUrl(dataUrl) {
@@ -592,6 +688,16 @@
     if (del) {
       var holder = del.closest('[data-id]');
       var id = holder ? holder.getAttribute('data-id') : '';
+      if (holder && holder.getAttribute('data-bm') === '1') {
+        var bitem = BM.items.find(function (n) { return n.id === id; });
+        if (!bitem) return;
+        if (!window.confirm('Eliminare "' + bitem.name + '"?')) return;
+        BM.items = BM.items.filter(function (n) { return n.id !== id; });
+        saveBM();
+        renderBookmarkPhotos();
+        renderBookmarkTxt();
+        return;
+      }
       var c = cur();
       var item = c.items.find(function (n) { return n.id === id; });
       if (!item) return;
@@ -604,6 +710,13 @@
     }
     var photoOpen = ev.target.closest ? ev.target.closest('.diary-photo-open') : null;
     if (photoOpen) {
+      if (photoOpen.closest('#bookmarkPhotos')) {
+        var bph = photoOpen.closest('.diary-photo');
+        var bpid = bph ? bph.getAttribute('data-id') : '';
+        var bpitem = BM.items.find(function (n) { return n.id === bpid; });
+        if (bpitem) openViewer(bpitem);
+        return;
+      }
       var ph = photoOpen.closest('.diary-photo');
       var pid = ph ? ph.getAttribute('data-id') : '';
       var pitem = cur().items.find(function (n) { return n.id === pid; });
@@ -612,6 +725,13 @@
     }
     var fileOpen = ev.target.closest ? ev.target.closest('.diary-file-open') : null;
     if (fileOpen) {
+      if (fileOpen.closest('#bookmarkTxt')) {
+        var bfh = fileOpen.closest('.diary-file');
+        var bfid = bfh ? bfh.getAttribute('data-id') : '';
+        var bfitem = BM.items.find(function (n) { return n.id === bfid; });
+        if (bfitem) openViewer(bfitem);
+        return;
+      }
       var fh = fileOpen.closest('.diary-file');
       var fid = fh ? fh.getAttribute('data-id') : '';
       var fitem = cur().items.find(function (n) { return n.id === fid; });
@@ -646,6 +766,8 @@
     renderFavs();
     renderPhotos();
     renderTxt();
+    renderBookmarkPhotos();
+    renderBookmarkTxt();
     syncFab();
 
     var panel = $('#diaryPanel');
@@ -664,6 +786,12 @@
         input.value = '';
       } else if (input.closest('.diary-add-txt')) {
         addTxt(input.files);
+        input.value = '';
+      } else if (input.closest('.diary-add-bm-photo')) {
+        addBookmarkPhotos(input.files);
+        input.value = '';
+      } else if (input.closest('.diary-add-bm-txt')) {
+        addBookmarkTxt(input.files);
         input.value = '';
       }
     });
