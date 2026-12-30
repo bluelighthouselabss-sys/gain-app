@@ -2500,9 +2500,9 @@ body.yt-on .app { padding-bottom: calc(300px + env(safe-area-inset-bottom)); }
 .ghc-list { display: flex; flex-direction: column; gap: 9px; }
 .ghc-habit { display: flex; align-items: stretch; gap: 8px; padding: 9px 9px 9px 10px; border-radius: 16px; border: 1.5px solid var(--fbs); background: linear-gradient(180deg, #141a20, #0f1216); transition: border-color .2s ease, box-shadow .2s ease; }
 .ghc-habit.done { border-color: rgba(62, 227, 138, .55); background: linear-gradient(180deg, rgba(62, 227, 138, .14), rgba(62, 227, 138, .05)); box-shadow: 0 0 0 1px rgba(62, 227, 138, .18), 0 8px 20px rgba(20, 120, 70, .18); }
-.ghc-habit.postponed { border-color: rgba(251, 146, 60, .55); background: linear-gradient(180deg, rgba(251, 146, 60, .14), rgba(251, 146, 60, .05)); }
-.ghc-habit.postponed .ghc-check { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 2; pointer-events: none; background: rgba(251, 146, 60, .18); border-color: #fb923c; color: #fb923c; opacity: .95; }
-.ghc-habit.postponed { position: relative; opacity: .9; }
+.ghc-habit.postponed, .ghc-habit.postponed.selected { position: relative; border-color: rgba(251, 146, 60, .6); background: #0a0d10; box-shadow: 0 0 0 1px rgba(251, 146, 60, .18); opacity: 1; overflow: hidden; }
+.ghc-habit.postponed .ghc-info, .ghc-habit.postponed .ghc-edit { opacity: .16; filter: grayscale(1); }
+.ghc-habit.postponed .ghc-check { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 3; pointer-events: none; background: #1a1208; border-color: #fb923c; color: #fb923c; opacity: 1; box-shadow: 0 0 18px rgba(251, 146, 60, .5); }
 .ghc-check { flex: 0 0 auto; width: 42px; height: 42px; align-self: center; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .3); background: rgba(255, 255, 255, .04); color: transparent; font-size: 20px; font-weight: 900; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: transform .15s ease, background .2s ease, border-color .2s ease, box-shadow .2s ease; }
 .ghc-check:active { transform: scale(.9); }
 .ghc-habit.done .ghc-check { background: linear-gradient(135deg, #2fe08a, #7bf0b0); border-color: transparent; color: #052012; box-shadow: 0 0 14px rgba(62, 227, 138, .55); }

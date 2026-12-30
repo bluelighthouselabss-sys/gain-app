@@ -83,9 +83,63 @@
     toast('🌀 ' + sign + amount.toFixed(2) + ' Talismani' + (reason ? ' · ' + reason : ''));
     renderTalismans();
   }
+  var activeTab = 'food';
+  function sportTotalMinutes() {
+    var t = 0;
+    (state.sessions || []).forEach(function (s) { t += (Number(s.minutes) || 0) || (Number(s.seconds) || 0) / 60; });
+    return Math.round(t);
+  }
+  function zenTotalMinutes() {
+    var t = 0;
+    (state.zenSessions || []).forEach(function (s) {
+      var sec = typeof sessionSec === 'function' ? sessionSec(s) : ((Number(s.minutes) || 0) * 60);
+      t += sec / 60;
+    });
+    return Math.round(t);
+  }
+  function foodGainKw() {
+    var plan = computePlan(state.profile);
+    var days = Object.keys(state.meals || {});
+    var nDays = days.length;
+    if (!nDays || !plan || !plan.target) return 0.5;
+    var totalKcal = 0, totalProtein = 0;
+    days.forEach(function (k) { var t = dayTotals(k); totalKcal += t.kcal; totalProtein += t.protein; });
+    if (!totalKcal) return 0.5;
+    var avgKcal = totalKcal / nDays, avgProtein = totalProtein / nDays;
+    var calAdh = Math.max(0, 100 - Math.abs(avgKcal - plan.target) / plan.target * 130);
+    var protAdh = plan.protein > 0 ? Math.min(100, avgProtein / plan.protein * 100) : 100;
+    var score = clampScore(calAdh * 0.65 + protAdh * 0.35);
+    if (score >= 95) return 3.0;
+    if (score >= 85) return 2.7;
+    if (score >= 70) return 2.2;
+    if (score >= 55) return 1.5;
+    if (score >= 40) return 1.1;
+    return 0.5;
+  }
+  function sleepGainKwh() {
+    var nights = state.sleep || [];
+    if (!nights.length) return 0;
+    var mins = nights.map(function (s) { return Number(s.minutes) || 0; });
+    var avg = mins.reduce(function (a, b) { return a + b; }, 0) / mins.length;
+    return Math.round((avg / 60) * 10) / 10;
+  }
   function renderTalismans() {
     var el = document.getElementById('talismanTotal');
-    if (el) el.textContent = '🌀 ' + talismansTotal.toFixed(2);
+    if (!el) return;
+    var txt, label;
+    if (activeTab === 'workout') {
+      txt = '⏱️ ' + sportTotalMinutes() + ' min'; label = 'Minuti sport totali';
+    } else if (activeTab === 'zen') {
+      txt = '⏱️ ' + zenTotalMinutes() + ' min'; label = 'Minuti zen totali';
+    } else if (activeTab === 'food') {
+      txt = '⚡ ' + foodGainKw().toFixed(1).replace('.', ',') + ' kW'; label = 'Guadagno cibo';
+    } else if (activeTab === 'sleep') {
+      txt = '🔋 ' + sleepGainKwh().toFixed(1).replace('.', ',') + ' kWh'; label = 'Guadagno sonno';
+    } else {
+      txt = '🌀 ' + talismansTotal.toFixed(2); label = 'Talismani totali';
+    }
+    el.textContent = txt;
+    el.setAttribute('aria-label', label);
   }
   function defaultHabits() {
     return [
@@ -1842,10 +1896,14 @@
         '<button type="button" class="ghc-edit" data-ghc-edit="' + esc(h.id) + '" aria-label="Modifica habit" title="Modifica"><svg class="ic"><use href="#i-edit"/></svg></button>' +
         '</div>';
     }).join('');
+    var nowKeyUi = keyOf(new Date());
+    var canUndoPostpone = !!(usedToday && usedToday.perk === 'postpone' && selHabit && usedToday.habitId === selHabit.id && sel === nowKeyUi && selHabit.postponed && selHabit.postponed[sel]);
     var disabled = (!selHabit || !!usedToday) ? ' disabled' : '';
-    var postponeDisabled = (disabled || postponeUsedYesterdayForSel) ? ' disabled' : '';
+    var postponeDisabled = (!selHabit || (!!usedToday && !canUndoPostpone) || (!usedToday && postponeUsedYesterdayForSel)) ? ' disabled' : '';
     var hint = usedToday
-      ? 'Aiuto di oggi già usato' + (usedToday.habitName ? ' su «' + esc(usedToday.habitName) + '»' : '') + '. Torna domani.'
+      ? (canUndoPostpone
+        ? '↩️ Rimanda attivo su «' + esc(selHabit.name) + '»: premi di nuovo ⏭️ Rimanda per annullare (prima di mezzanotte).'
+        : 'Aiuto di oggi già usato' + (usedToday.habitName ? ' su «' + esc(usedToday.habitName) + '»' : '') + '. Torna domani.')
       : (postponeUsedYesterdayForSel
         ? '⏭️ Rimanda già usato ieri per questo habit. Gli altri aiuti restano disponibili.'
         : (postponeUsedYesterday
@@ -1860,7 +1918,7 @@
     html += '<button type="button" class="fzc-validate" data-ghc-validate' + (allDone || !list.length ? ' disabled' : '') + '>' + (allDone ? '✅ Giornata Good Habit convalidata' : '✅ Convalida giornata Good Habit') + '</button>';
     html += '<button type="button" class="fzc-sos" data-ghc-sos>🆘 SOS Voglia</button>';
     html += '<div class="ghc-aiuti-hint">' + hint + '</div>';
-    html += '<div class="fzc-perks ghc-perks' + (usedToday ? ' used' : '') + '">' +
+    html += '<div class="fzc-perks ghc-perks' + (usedToday && !canUndoPostpone ? ' used' : '') + '">' +
         '<button type="button" class="fzc-perk ghc-perk' + (disabled ? ' locked' : ' ready') + '" data-ghc-perk="half"' + disabled + '><strong style="color:#fbbf24;">🌟½ Mezza Unità</strong><span>Segna l\'habit come fatto</span><div class="fzc-half-bar"><div class="fzc-half-fill" style="background:#fbbf24"></div></div></button>' +
         '<button type="button" class="fzc-perk ghc-perk' + (disabled ? ' locked' : ' ready') + '" data-ghc-perk="iceberg"' + disabled + '><strong style="color:#00fff9;">🧊 Carta Iceberg</strong><span>Congela l\'habit per oggi</span></button>' +
         '<button type="button" class="fzc-perk ghc-perk' + (postponeDisabled ? ' locked' : ' ready') + '" data-ghc-perk="postpone"' + postponeDisabled + '><strong style="color:#f0abfc;">⏭️ Rimanda</strong><span>Rimanda l\'habit a domani</span></button>' +
@@ -2479,13 +2537,29 @@
         var pk = ghPerk.getAttribute('data-ghc-perk');
         if (pk === 'gadget') { toast('🔒 Gadget: prossimamente in Gain.'); return; }
         var gpk = state.selected || TODAY_KEY;
-        if (ghcPerkUse[gpk]) { toast('Aiuto di oggi già usato. Torna domani.'); return; }
         if (!ghcSelId) { toast('Tocca prima un habit per selezionarlo.'); return; }
         var gpH = state.habits.find(function (x) { return x.id === ghcSelId && x.kind !== 'bad' && !x.link; });
         if (!gpH) { toast('Tocca prima un habit per selezionarlo.'); return; }
         gpH.done = gpH.done && typeof gpH.done === 'object' ? gpH.done : {};
         gpH.frozen = gpH.frozen && typeof gpH.frozen === 'object' ? gpH.frozen : {};
         gpH.postponed = gpH.postponed && typeof gpH.postponed === 'object' ? gpH.postponed : {};
+        gpH.extraDays = Array.isArray(gpH.extraDays) ? gpH.extraDays : [];
+        gpH.postponeMap = gpH.postponeMap && typeof gpH.postponeMap === 'object' && !Array.isArray(gpH.postponeMap) ? gpH.postponeMap : {};
+        var nowKeyPerk = keyOf(new Date());
+        var undoPostpone = !!(ghcPerkUse[gpk] && pk === 'postpone' && ghcPerkUse[gpk].perk === 'postpone' && ghcPerkUse[gpk].habitId === gpH.id && gpk === nowKeyPerk && gpH.postponed[gpk]);
+        if (undoPostpone) {
+          delete gpH.postponed[gpk];
+          var tmrUndoKey = keyOf(addDays(parseDayKey(gpk), 1));
+          if (gpH.postponeMap[tmrUndoKey] === gpk) delete gpH.postponeMap[tmrUndoKey];
+          if (!gpH.postponeMap[tmrUndoKey]) gpH.extraDays = gpH.extraDays.filter(function (k) { return k !== tmrUndoKey; });
+          delete ghcPerkUse[gpk];
+          saveJSON(KEY_HABITS, state.habits);
+          saveJSON(KEY_GHC_PERKS, ghcPerkUse);
+          renderAll();
+          toast('↩️ Rimanda annullato: «' + gpH.name + '» torna da fare.');
+          return;
+        }
+        if (ghcPerkUse[gpk]) { toast('Aiuto di oggi già usato. Torna domani.'); return; }
         if (pk === 'half' || pk === 'clessidra') {
           gpH.done[gpk] = true; delete gpH.frozen[gpk]; delete gpH.postponed[gpk];
         } else if (pk === 'iceberg') {
@@ -2494,9 +2568,7 @@
           gpH.postponed[gpk] = true;
           delete gpH.done[gpk]; delete gpH.frozen[gpk];
           var tmrKey2 = keyOf(addDays(parseDayKey(gpk), 1));
-          gpH.extraDays = Array.isArray(gpH.extraDays) ? gpH.extraDays : [];
           if (gpH.extraDays.indexOf(tmrKey2) === -1) gpH.extraDays.push(tmrKey2);
-          gpH.postponeMap = gpH.postponeMap && typeof gpH.postponeMap === 'object' && !Array.isArray(gpH.postponeMap) ? gpH.postponeMap : {};
           gpH.postponeMap[tmrKey2] = gpk;
         } else { return; }
         ghcPerkUse[gpk] = { perk: pk, habitId: gpH.id, habitName: gpH.name, at: Date.now() };
@@ -3184,6 +3256,7 @@
   function switchTab(tab) {
     var ids = { workout: '#tabWorkout', zen: '#tabZen', habit: '#tabHabit', food: '#tabFood', sleep: '#tabSleep' };
     if (!ids[tab]) return;
+    activeTab = tab;
     Object.keys(ids).forEach(function (t) {
       var page = $(ids[t]);
       if (page) page.hidden = t !== tab;
@@ -3195,6 +3268,7 @@
     if (tab === 'zen') renderZen();
     if (tab === 'habit') renderHabits();
     if (tab === 'sleep') renderSleep();
+    renderTalismans();
     try {
       document.dispatchEvent(new CustomEvent('gain:tab', { detail: { tab: tab } }));
     } catch (e) { /* CustomEvent not available */ }
@@ -5035,6 +5109,7 @@
       else analysis = 'Poco movimento: inizia con una sessione da ' + planMin + ' minuti.';
     }
     box.innerHTML = scoreCardHtml('sport', { kicker: 'Sport', icon: '💪', score: score, analysis: analysis });
+    renderTalismans();
   }
   function renderZenScore() {
     var box = $('#zenScore'); if (!box) return;
@@ -5075,6 +5150,7 @@
       else analysis = 'Poco yoga: inizia con ' + planMin + ' minuti di pratica.';
     }
     box.innerHTML = scoreCardHtml('zen', { kicker: 'Zen', icon: '🧘', score: score, analysis: analysis });
+    renderTalismans();
   }
   function renderFoodScore() {
     var box = $('#foodScore'); if (!box) return;
@@ -5118,6 +5194,7 @@
     }
     if (analysis) analysis += ' · Guadagno: ⚡ ' + foodKw.toFixed(1).replace('.', ',') + ' kW';
     box.innerHTML = scoreCardHtml('food', { kicker: 'Cibo', icon: '🍎', score: score, analysis: analysis });
+    renderTalismans();
   }
 
   var FOOD_MACRO_AXES = [
@@ -5292,6 +5369,7 @@
     }
     if (analysis) analysis += ' · Guadagno: 🔋 ' + sleepKwh.toFixed(1).replace('.', ',') + ' kWh';
     box.innerHTML = scoreCardHtml('sleep', { kicker: 'Sonno', icon: '😴', score: score, analysis: analysis });
+    renderTalismans();
   }
 
   function drawHypnogram(svg, model, night) {
