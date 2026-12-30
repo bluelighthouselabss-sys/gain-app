@@ -76,10 +76,11 @@
 
   function awardTalismans(amount, reason) {
     amount = Number(amount) || 0;
-    if (!isFinite(amount) || amount <= 0) return;
+    if (!isFinite(amount) || amount === 0) return;
     talismansTotal = Math.round((talismansTotal + amount) * 100) / 100;
     try { localStorage.setItem(KEY_TALISMANS, JSON.stringify(talismansTotal)); } catch (e) { /* storage blocked */ }
-    toast('🌀 +' + amount.toFixed(2) + ' Talismani' + (reason ? ' · ' + reason : ''));
+    var sign = amount > 0 ? '+' : '';
+    toast('🌀 ' + sign + amount.toFixed(2) + ' Talismani' + (reason ? ' · ' + reason : ''));
     renderTalismans();
   }
   function renderTalismans() {
@@ -120,6 +121,8 @@
       h.goal = goal;
       if (!/^\d{4}-\d{2}-\d{2}$/.test(String(h.badStart || ''))) h.badStart = TODAY_KEY;
       if (h.smoke) h.smoke.avgDailyCigs = Math.max(1, Math.round(Number(h.smoke.avgDailyCigs) || avg));
+      if (!isFinite(Number(h.savedTotal))) h.savedTotal = 0;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(String(h.lastCreditDay || ''))) h.lastCreditDay = TODAY_KEY;
     }
     if (!Array.isArray(h.extraDays)) h.extraDays = [];
     if (!h.postponeMap || typeof h.postponeMap !== 'object' || Array.isArray(h.postponeMap)) h.postponeMap = {};
@@ -1110,9 +1113,9 @@
       '<div class="smk-ptrack"><div class="smk-pfill" style="width:' + Math.max(0, Math.min(100, ratio * 100)).toFixed(1) + '%;background:' + cInfo.col + ';box-shadow:' + cInfo.glow + '"></div></div>' +
       '<div class="smk-salario"><span>💼 Salario settimanale</span><strong>+' + fmtEur(spezzateTotal * unit * 7) + ' (+' + fmtEur(spezzateTotal * unit) + '/gg)</strong></div>' +
       '<div class="smk-egrid">' +
-      '<div class="smk-ebox"><div class="smk-elbl">Mezzanotte</div><div class="smk-eval' + (earned < 0 ? ' neg' : '') + '">' + fmtEurSigned(earned) + '</div><div class="smk-esub">' + (left > 0 ? fmtCigCount(left) + ' risp.' : (over ? fmtCigCount(count - allowed) + ' oltre!' : '0 risp.')) + '</div></div>' +
+      '<div class="smk-ebox"><div class="smk-elbl">Risparmiato</div><div class="smk-eval' + (earned < 0 ? ' neg' : '') + '">' + fmtEurSigned(earned) + '</div><div class="smk-esub">' + (left > 0 ? fmtCigCount(left) + ' risp.' : (over ? fmtCigCount(count - allowed) + ' oltre!' : '0 risp.')) + '</div><div class="smk-esub">🌀 ' + (Math.round(earned * 0.05 * 100) / 100).toFixed(2) + '</div></div>' +
       '<button type="button" class="smk-pack-btn" data-smoke-pack="' + esc(h.id) + '" aria-label="Apri il pacchetto delle sigarette conservate"><svg id="smkPackMini_' + esc(h.id) + '" viewBox="0 0 140 160"></svg></button>' +
-      '<div class="smk-ebox"><div class="smk-elbl">Max Oggi</div><div class="smk-eval">' + fmtEur(maxOggi) + '</div><div class="smk-esub">1 sigaretta = ' + fmtEur(unit) + '</div></div>' +
+      '<div class="smk-ebox"><div class="smk-elbl">Totale</div><div class="smk-eval' + ((Number(h.savedTotal)||0) < 0 ? ' neg' : '') + '">' + fmtEurSigned(Number(h.savedTotal)||0) + '</div><div class="smk-esub">accumulato</div></div>' +
       '</div>' +
       '<div class="smk-mbar"><span>🌙 Conversione automatica tra:</span><strong data-smoke-countdown>--:--:--</strong></div>' +
       '<button type="button" class="smk-sos" data-smoke-sos="' + esc(h.id) + '">🆘 SOS Voglia</button>' +
@@ -1282,6 +1285,32 @@
       smokeSosModal.classList.remove('on');
       smokeSosModal.setAttribute('aria-hidden', 'true');
     }
+  }
+
+  function processSmokeCredits() {
+    var now = new Date();
+    var todayKey = keyOf(now);
+    var yesterdayKey = keyOf(addDays(now, -1));
+    var changed = false;
+    (state.habits || []).forEach(function (h) {
+      if (!h || h.kind !== 'bad' || !h.smoke) return;
+      if (!isFinite(Number(h.savedTotal))) h.savedTotal = 0;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(String(h.lastCreditDay || ''))) h.lastCreditDay = todayKey;
+      var cur = addDays(parseDayKey(h.lastCreditDay), 1);
+      while (keyOf(cur) <= yesterdayKey) {
+        var k = keyOf(cur);
+        var unit = smokeUnit(h.smoke);
+        var avg = Math.max(1, Math.round(Number(h.avg) || 7));
+        var count = badCountOf(h, k);
+        var earned = Math.round((avg - count) * unit * 100) / 100;
+        h.savedTotal = Math.round((Number(h.savedTotal) + earned) * 100) / 100;
+        awardTalismans(Math.round(earned * 0.05 * 100) / 100, 'Sigarette risparmiate');
+        cur = addDays(cur, 1);
+        changed = true;
+      }
+      h.lastCreditDay = yesterdayKey;
+    });
+    if (changed) saveJSON(KEY_HABITS, state.habits);
   }
 
   /* Conversione automatica: tempo a mezzanotte. */
@@ -1802,8 +1831,8 @@
       var stateTxt = frozen ? '❄️ Congelato' : (post ? '⏭️ Domani' : (on ? 'Fatto!' : 'Da fare'));
       var checkTxt = frozen ? '❄️' : (post ? '⏭️' : '✓');
       var timeTxt = h.time ? '🕒 ' + esc(h.time) : '🕒 Orario da impostare';
-      return '<div class="ghc-habit' + (on ? ' done' : '') + (isSel ? ' selected' : '') + '" data-ghc-id="' + esc(h.id) + '">' +
-        '<button type="button" class="ghc-check" data-ghc-toggle="' + esc(h.id) + '" aria-label="' + (on ? 'Segna da fare' : 'Segna fatto') + '"><span>' + checkTxt + '</span></button>' +
+      return '<div class="ghc-habit' + (on ? ' done' : '') + (post ? ' postponed' : '') + (isSel ? ' selected' : '') + '" data-ghc-id="' + esc(h.id) + '">' +
+        '<button type="button" class="ghc-check" data-ghc-toggle="' + esc(h.id) + '"' + (post ? ' disabled' : '') + ' aria-label="' + (on ? 'Segna da fare' : 'Segna fatto') + '"><span>' + checkTxt + '</span></button>' +
         '<button type="button" class="ghc-info" data-ghc-select="' + esc(h.id) + '" aria-pressed="' + (isSel ? 'true' : 'false') + '">' +
           '<span class="ghc-line1"><span class="ghc-name">' + esc(h.name || 'Habit') + '</span>' +
           '<span class="ghc-state">' + stateTxt + '</span></span>' +
@@ -2401,11 +2430,12 @@
         } else if (gh.postponeMap[ghKey]) {
           var originKey = gh.postponeMap[ghKey];
           gh.done = gh.done && typeof gh.done === 'object' ? gh.done : {};
+          if (!gh.done[originKey]) awardTalismans(0.10, 'Habit rimandato completato');
           gh.done[originKey] = true;
+          gh.done[ghKey] = true;
           if (gh.postponed) delete gh.postponed[originKey];
           gh.extraDays = gh.extraDays.filter(function (k) { return k !== ghKey; });
           delete gh.postponeMap[ghKey];
-          awardTalismans(0.10, 'Habit rimandato completato');
         } else {
           gh.done[ghKey] = true;
           awardTalismans(0.10, 'Habit completato');
@@ -2426,7 +2456,9 @@
           x.postponeMap = x.postponeMap && typeof x.postponeMap === 'object' && !Array.isArray(x.postponeMap) ? x.postponeMap : {};
           if (x.postponeMap[selV]) {
             var oKey = x.postponeMap[selV];
+            if (!x.done[oKey]) awardTalismans(0.10, 'Habit rimandato completato');
             x.done[oKey] = true;
+            x.done[selV] = true;
             delete x.postponed[oKey];
             x.extraDays = x.extraDays.filter(function (k) { return k !== selV; });
             delete x.postponeMap[selV];
@@ -4306,8 +4338,7 @@
       });
     }
     saveJSON(KEY_SESSIONS, state.sessions);
-    var _wAward = 0.15 + (exercises.length || 0) * 0.03 + (full ? 0.10 : 0);
-    awardTalismans(_wAward, 'Sessione sport');
+    // Sport guadagna minuti (sessione.minutes), non talismani.
     exercises.forEach(function (ex) { queueAiMap('muscle', ex.name); });
     closeWSession();
     renderWorkouts();
@@ -4554,8 +4585,7 @@
       });
     }
     saveJSON(KEY_ZEN_SESSIONS, state.zenSessions);
-    var _zAward = 0.12 + (done.length || 0) * 0.02 + (full ? 0.08 : 0);
-    awardTalismans(_zAward, 'Sessione zen');
+    // Zen guadagna minuti, non talismani.
     done.forEach(function (a) { queueAiMap('chakra', a.name); });
     closeZSession();
     renderZen();
@@ -5076,6 +5106,17 @@
       else if (score >= 40) analysis = 'Aderenza parziale al piano su ' + nDays + ' giorni: prova a distribuire meglio i pasti.';
       else analysis = 'Molto lontano dal target di ' + plan.target + ' kcal: riparti da un pasto equilibrato.';
     }
+    var foodKw = 0.5;
+    if (score !== null && isFinite(Number(score))) {
+      var sc = Number(score);
+      if (sc >= 95) foodKw = 3.0;
+      else if (sc >= 85) foodKw = 2.7;
+      else if (sc >= 70) foodKw = 2.2;
+      else if (sc >= 55) foodKw = 1.5;
+      else if (sc >= 40) foodKw = 1.1;
+      else foodKw = 0.5;
+    }
+    if (analysis) analysis += ' · Guadagno: ⚡ ' + foodKw.toFixed(1).replace('.', ',') + ' kW';
     box.innerHTML = scoreCardHtml('food', { kicker: 'Cibo', icon: '🍎', score: score, analysis: analysis });
   }
 
@@ -5240,6 +5281,16 @@
       else if (score >= 40) analysis = 'Sonno corto su ' + keys.length + ' notti: prova a dormire almeno 7 ore.';
       else analysis = 'Sonno molto scarso: servono più ore e un orario più regolare.';
     }
+    var sleepKwh = 0;
+    if (score !== null && isFinite(Number(score))) {
+      var _nights = state.sleep || [];
+      if (_nights.length) {
+        var _mins = _nights.map(function (s) { return Number(s.minutes) || 0; });
+        var _avg = _mins.reduce(function (a, b) { return a + b; }, 0) / _mins.length;
+        sleepKwh = Math.round((_avg / 60) * 10) / 10;
+      }
+    }
+    if (analysis) analysis += ' · Guadagno: 🔋 ' + sleepKwh.toFixed(1).replace('.', ',') + ' kWh';
     box.innerHTML = scoreCardHtml('sleep', { kicker: 'Sonno', icon: '😴', score: score, analysis: analysis });
   }
 
@@ -5571,7 +5622,7 @@
         if (rec && rec.noiseCount) entry.noiseCount = rec.noiseCount;
         state.sleep.push(entry);
         saveJSON(KEY_SLEEP, state.sleep);
-        if (minutes >= 360) awardTalismans(0.20, 'Sonno buono');
+        // Sonno guadagna kWh, non talismani.
         if (rec && rec.audioData) saveSleepAudio(rec.audioId, rec.audioData, function () { renderSleep(); });
         state.sleepActive = null;
         try { localStorage.removeItem(KEY_SLEEP_ACTIVE); } catch (e) { /* blocked */ }
@@ -6469,6 +6520,7 @@
     manualSessModal.addEventListener('click', function (ev) { if (ev.target === manualSessModal) closeManualSess(); });
   }
   setInterval(updateSmokeCountdowns, 1000);
+  setInterval(processSmokeCredits, 60000);
 
   document.addEventListener('keydown', function (ev) {
     if (ev.key !== 'Escape') return;
@@ -6490,6 +6542,7 @@
   /* ---------------- Boot ---------------- */
 
   buildTicks();
+  processSmokeCredits();
   renderAll();
   renderTalismans();
   renderWorkouts();
