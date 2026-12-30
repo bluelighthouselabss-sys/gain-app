@@ -1,1 +1,249 @@
-PLACEHOLDER_WILL_REPLACE
+--- a/app.js
++++ b/app.js
+@@ -5174,9 +5174,7 @@
+       '</div>';
+     });
+     html += '</div></div>';
+-    html += '<div class="hypno-wrap"><svg class="hypno" viewBox="0 0 340 152" role="img" aria-label="Andamento delle fasi del sonno"></svg></div>';
+     box.innerHTML = html;
+-    drawHypnogram(box.querySelector('.hypno'), model, night);
+   }
+ 
+   function renderSleepStock() {
+--- a/index.html
++++ b/index.html
+@@ -5,7 +5,7 @@
+   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+   <meta name="theme-color" content="#05060a">
+   <title>Gain control</title>
+-  <link rel="stylesheet" href="style.css?v=20261230-30">
++  <link rel="stylesheet" href="style.css?v=20261230-31">
+ </head>
+ <body>
+ 
+@@ -350,7 +350,7 @@
+     <section class="chart-card card sleep-phases-card">
+       <div class="chart-head">
+         <div>
+-          <div class="chart-title">Fasi del sonno</div>
++          <div class="chart-title">Distribuzione del sonno</div>
+           <div class="chart-sub" id="sleepPhaseSub">Registra una notte per vedere le fasi</div>
+         </div>
+         <span class="ai-chip sleep-chip">Stima</span>
+@@ -681,9 +681,29 @@
+     <section class="diary-bookmark" aria-label="Segnalibro">
+       <div class="diary-col-title"><svg class="ic"><use href="#i-book"/></svg>Segnalibro</div>
+       <p class="diary-msg" style="margin:0 0 8px">Foto e file salvati qui restano anche cambiando sezione.</p>
+-      <div class="diary-bm-grid">
+-        <div class="diary-photos" id="bookmarkPhotos"></div>
+-        <div class="diary-txt" id="bookmarkTxt"></div>
++      <div class="diary-grid" id="bookmarkGrid">
++        <section class="diary-col diary-col-video" aria-label="YouTube Segnalibro">
++          <div class="diary-col-title"><svg class="ic"><use href="#i-yt"/></svg>YouTube</div>
++          <form class="diary-form" id="bmYtSearch" autocomplete="off">
++            <input class="diary-input" id="bmYtQuery" type="text" placeholder="Cerca video su YouTube…" autocomplete="off" spellcheck="false">
++            <button class="diary-btn" type="submit">Cerca</button>
++          </form>
++          <a class="diary-search-link" id="bmYtSearchLink" href="https://www.youtube.com/" target="_blank" rel="noopener" hidden>Apri ricerca su YouTube ↗</a>
++          <form class="diary-form" id="bmYtSave" autocomplete="off">
++            <input class="diary-input" id="bmYtLink" type="text" placeholder="Incolla link YouTube…" autocomplete="off" spellcheck="false">
++            <button class="diary-btn primary" type="submit">Salva nei preferiti</button>
++          </form>
++          <p class="diary-msg" id="bmYtMsg" hidden></p>
++          <div class="diary-favs" id="bookmarkFavs"></div>
++        </section>
++        <section class="diary-col diary-col-foto" aria-label="Foto Segnalibro">
++          <div class="diary-col-title"><svg class="ic"><use href="#i-camera"/></svg>Foto</div>
++          <div class="diary-photos" id="bookmarkPhotos"></div>
++        </section>
++        <section class="diary-col diary-col-txt" aria-label="File Segnalibro">
++          <div class="diary-col-title"><svg class="ic"><use href="#i-doc"/></svg>File TXT</div>
++          <div class="diary-pxt" id="bookmarkTxt"></div>
++        </section>
+       </div>
+     </section>
+   </div>
+`@ -969,8 +989,8 @@
+ </div>
+ 
+ <script src="scenes.js"></script>
+-<script src="app.js?v=20261230-30"></script>
+-<script src="notes.js?v=20261230-30"></script>
++<script src="app.js?v=20261230-31"></script>
++<script src="notes.js?v=20261230-31"></script>
+ <script>
+ // Reset button: clear profile, meals, workouts, yoga, sleep and habits in this browser, keep AI settings, then reload.
+ document.getElementById('resetData').addEventListener('click', function () {
+--- a/style.css
++++ b/style.css
+@@ -2698,6 +2698,8 @@
+   gap: 0;
+   padding-bottom: 8px;
+ }
++.diary-bookmark .diary-grid { min-height: 220px; }
++.diary-bookmark .diary-col { background: linear-gradient(180deg, #fbf4e3, #efe2c4); }
+ .diary-grid::-webkit-scrollbar { height: 6px; }
+ .diary-col {
+   min-width: 100%;
+@@ -2707,6 +2709,22 @@
+ .diary-note-add { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+ .diary-note-add textarea { min-height: 64px; resize: vertical; }
+ 
+-/* Score slot (hidden until double-click on tab icon) */
+-.score-slot { margin-top: 12px; }
++/* Score slot (hidden until double-click on tab icon) — floating above the tab bar */
++.score-slot {
++  position: fixed;
++  left: 50%;
++  transform: translateX(-50%);
++  bottom: calc(78px + env(safe-area-inset-bottom));
++  width: min(460px, calc(100% - 20px));
++  z-index: 40;
++  margin: 0;
++}
+ .score-slot[hidden] { display: none; }
++.score-slot .score-card {
++  margin: 0;
++  max-height: 58vh;
++  overflow-y: auto;
++  box-shadow: 0 20px 46px rgba(0, 0, 0, .55);
++}
++.score-slot .score-num { font-size: 58px; }
++.score-slot .score-ico { width: 66px; height: 66px; font-size: 34px; }
+--- a/notes.js
++++ b/notes.js
+@@ -214,6 +214,7 @@
+     renderCover();
+     ['#diaryYtMsg', '#diaryFotoMsg', #diaryTxtMsg'].forEach(function (s) { showMsg(s, '', false); });
+     renderFavs();
++    renderBookmarkFavs();
+     renderPhotos();
+     renderTxt();
+    }
+ 
+@@ -300,6 +301,30 @@
+     box.innerHTML = html;
+   }
+ 
++  function renderBookmarkFavs() {
++    var box = $('#bookmarkFavs');
++    if (!box) return;
++    var favs = (BM.favds || []).sice().sort(function (a, b) { return b.ts - a.ts; });
++    if (!favs.length) {
++      box.innerHTML = '<div class="diary-empty">Nessun preferito.<br>Incolla un link qui sopra.</div>';
++      return;
++    }
++    box.innerHTML = favs.map(function (f) {
++      var on = active && active.videoId === f.videoId;
++      var cls = 'fav-item' + (on ? (active.playing ? ' playing' : ' paused') : '');
++      return '<div class="' + cls + '" data-id="' + esc(f.id) + '" data-bm="1'" +
++        '><button type="button" class="fav-main" aria-label="Riproduci video" title="' + esc(f.title) + '">' +
++        '<span class="fav-thumb"><img src="' + thumbUrl(f.videoId) + '" alt="" loading="lazy">'+
++        '<span class="fav-play">' + (on && active.playing ? '♄" : ' • ') + '</span></span>' +
++        '<span class="fav-title">' + esc(f.title || 'Video YouTube') + '</span>' +
++        '<span class="fav-actions"><button type="button" class="fav-action fav-del" aria-label="Elimina preferito">‌</button></span>' +
++        '</div>';
++    }).join('');
++   addBookmarkDealegate(box);
++  }
+ 
+     function renderFavs() {
+      var box = $('#diaryFavs');
+      // Console-style direct link to the favorite's page; note that Uniform playback uses the same id.
+     box.innerHTML = favs.map(function (f) {
+       // No optional delete button here...
+     }).join('');
+   }
+ 
+     function addBookmarkDelegate(box) {
+      if (!box) { return; }
+     box.addEventListener('click', function (ev) {
+       var del = ev.target.closest('.fav-del');
+       if (del) {
+         ev.stopPropagation();
+         var item = del.closest('[data-bm]');
+         var id = item && item.dataset && item.dataset.id;
+         var fav = id && BM.favds.find(function (f) { return f.id === id; });
+         if (fav && confirm('Eliminare questo preferito?')) {
+           BM.favds = BM.favs.filter(function (f) { return f.id !== id; });
+           saveBM();
+           renderBookmarkFavs();
+         }
+       }
+       var main = ev.target.closest('.fav-main');
+        if (main) {
+          ev.stopPropagation(');
+          var item = main.closest('[data-bm]');
+          var id = item && item.dataset && item.dataset.id;
+          var fav = id && BM.favs.find(function (f) { return f.id === id; });
+          if (fav) {
+            if (!(active && active.videoId === fav.videoId && active.playing)) {
+              if (active && active.videoId === fav.videoId) togglePlay();
+              else playVideo(fav.videoId, fav.title, fav.id);
+            }
+          }
+         }
+      });
+     }
+ 
+     /* Segnalibro: ricerca e salvataggio YouTube */
+     var bmSearchForm = $('#mYtSearch');
+     var bmSearchLink = $('#bmYtSearchLink');
+     var bmQueryInput = $('#mYtQuery');
+     function bmSyncSearchLink() {
+       if (!bmSearchLink) return;
+       var q = String(bmQueryInput && bmQueryInput.value || '').trim();
+       if (q) {
+         bmSearchLink.href = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(q);
+         bmSearchLink.hidden = false;
+       } else {
+         bmSearchLink.hidden = true;
+       }
+     }
+     if (bmQueryInput) bmQueryInput.oninput = bmSyncSearchLink;
++    if (bmSearchForm) bmSearchForm.addEventListener('submit', function (ev) {
+       evpreventDefault();
+       var q = String(bmQueryInput && bmQueryInput.value || '').trim();
+       ��} = '').trim();
+       if (!q) return;
+       var url = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(q);
+       bmSyncSearchLink();
+       var win = null;
+       try { win = window.open(url, '_blank'); if (win) { try { win.opener = null; } catch (e2) { /* cross-origin */ } } } catch (e) { win = null; }
+       showMsg('#bmYtMsg', win ? 'Ricerca YouTube aperta in una nuova scheda.' : 'Tocca «Apri ricerca su YouTube» qui sotto.', false);
+    });
+    var bmSaveForm = $('#bmYtSave');
+     if (bmSaveForm) bmSaveForm.addEventListener('submit', function (ev) {
+       evpreventDefault();
+       var linkInput = $('#bmYtLink');
+       var parsed = parseVideoInput(linkInput ? linkInput.value : '');
+        if (!parsed) {
+          showMsg('#bmYtMsg', 'Link YouTube non valido. Incolla un link completo del video o un ID di 11 caratteri.', true);
+          return;
+       }
+        if (!BM.favs) BM.favs = [];
+        var fav = BM.favs.find(function (f) { return f.videoId === parsed.id; });
+        if (!fav) {
+          fav = { id: newId('f'), ts: Date.now(), videoId: parsed.id, title: parsed.title || 'Video YouTube' };
+          BM.favds.push(fav);
+          if (!saveBM(){
+            BM.favds.pop();
+            showMsg('#bmYtMsg', 'Memoria piena: preferito non salvato.', false);
+            return;
+          }
+          showMsg('#bmYtMsg', 'Salvato nei preferiti · in riproduzione.', false);
+        } else {
+            if (parsed.title && (!fav.title || fav.title === 'Video YouTube')) {
+              fav.title = parsed.title;
+              saveBM();
+            }
+            showMsg('#bmYtMsg', 'Ghà nei preferiti · in riproduzione.', false);
+          }
+          if (linkInput) linkInput.value = '';
+          renderBookmarkFavs();
+          if (!(active && active.videoId === fav.videoId && active.playing)) {
+            if (active && active.videoId === fav.videoId) togglePlay();
+            else playVideofav.videoId, fav.title, fav.id);
+          }
+        });
+ 
