@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#05060a">
   <title>Gain control</title>
-  <link rel="stylesheet" href="style.css?v=20261230-34">
+  <link rel="stylesheet" href="style.css?v=20261230-35">
 </head>
 <body>
 
@@ -710,15 +710,19 @@
             <button class="diary-btn primary" type="submit">Salva nei preferiti</button>
           </form>
           <p class="diary-msg" id="bmYtMsg" hidden></p>
-          <div class="diary-favs" id="bookmarkFavs"></div>
         </section>
         <section class="diary-col diary-col-foto" aria-label="Foto Segnalibro">
           <div class="diary-col-title"><svg class="ic"><use href="#i-camera"/></svg>Foto</div>
           <div class="diary-photos" id="bookmarkPhotos"></div>
         </section>
-        <section class="diary-col diary-col-txt" aria-label="File Segnalibro">
-          <div class="diary-col-title"><svg class="ic"><use href="#i-doc"/></svg>File TXT</div>
-          <div class="diary-txt" id="bookmarkTxt"></div>
+        <section class="diary-col diary-col-note" aria-label="Nota Segnalibro">
+          <div class="diary-col-title"><svg class="ic"><use href="#i-doc"/></svg>Nota</div>
+          <div class="diary-bookmark-notes" id="bookmarkNotes"></div>
+          <div class="diary-note-add">
+            <textarea id="bmNoteInput" class="diary-input" placeholder="Scrivi una nota..." rows="2" spellcheck="false"></textarea>
+            <button class="diary-btn primary" id="bmNoteSave" type="button">Salva nota</button>
+          </div>
+          <p class="diary-msg" id="bmNoteMsg" hidden></p>
         </section>
       </div>
     </section>
@@ -1005,8 +1009,8 @@
 </div>
 
 <script src="scenes.js"></script>
-<script src="app.js?v=20261230-34"></script>
-<script src="notes.js?v=20261230-32"></script>
+<script src="app.js?v=20261230-35"></script>
+<script src="notes.js?v=20261230-35"></script>
 <script>
 // Reset button: clear profile, meals, workouts, yoga, sleep and habits in this browser, keep AI settings, then reload.
 document.getElementById('resetData').addEventListener('click', function () {

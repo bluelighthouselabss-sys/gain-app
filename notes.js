@@ -215,6 +215,8 @@
     ['#diaryYtMsg', '#diaryFotoMsg', '#diaryTxtMsg'].forEach(function (s) { showMsg(s, '', false); });
     renderFavs();
     renderBookmarkFavs();
+    renderBookmarkPhotos();
+    renderBookmarkNotes();
     renderPhotos();
     renderTxt();
   }
@@ -281,23 +283,21 @@
     box.innerHTML = html;
   }
 
-  function renderBookmarkTxt() {
-    var box = $('#bookmarkTxt');
+  function renderBookmarkNotes() {
+    var box = $('#bookmarkNotes');
     if (!box) return;
     var items = BM.items.filter(function (n) { return n.kind === 'text'; }).sort(function (a, b) { return b.ts - a.ts; });
     var html = '';
-    if (!items.length) html += '<div class="diary-empty">Nessun file</div>';
+    if (!items.length) html += '<div class="diary-empty">Nessuna nota</div>';
     items.forEach(function (n) {
-      html += '<div class="diary-file" data-id="' + esc(n.id) + '" data-bm="1">' +
-        '<button type="button" class="diary-file-open" title="Apri ' + esc(n.name) + '">' +
-        '<span class="diary-txt-ico">TXT</span>' +
-        '<span class="diary-file-info"><span class="diary-file-name">' + esc(n.name) + '</span>' +
-        '<span class="diary-file-meta">' + esc(n.date || '') + (n.size ? ' · ' + fmtSize(n.size) : '') + '</span></span></button>' +
-        '<button type="button" class="diary-del" aria-label="Elimina file" title="Elimina">✕</button></div>';
+      html += '<div class="diary-file diary-note" data-id="' + esc(n.id) + '" data-bm="1">' +
+        '<button type="button" class="diary-file-open" title="Apri nota">' +
+        '<span class="diary-txt-ico">📝</span>' +
+        '<span class="diary-file-info"><span class="diary-file-name">Nota</span>' +
+        '<span class="diary-file-meta">' + esc(n.date || '') + '</span>' +
+        '<span class="diary-note-text">' + esc(n.data || '') + '</span></span></button>' +
+        '<button type="button" class="diary-del" aria-label="Elimina nota" title="Elimina">✕</button></div>';
     });
-    html += '<label class="diary-add diary-add-bm-txt">' +
-      '<span class="diary-add-plus">+</span><span>File .txt</span>' +
-      '<input type="file" accept=".txt,text/plain" multiple hidden></label>';
     box.innerHTML = html;
   }
 
@@ -359,10 +359,20 @@
         var item = { id: newId('t'), ts: Date.now(), kind: 'text', name: file.name || 'appunto.txt', size: file.size || text.length, data: text, date: keyOf(new Date()) };
         BM.items.push(item);
         if (!saveBM()) { BM.items.pop(); }
-        renderBookmarkTxt();
+        renderBookmarkNotes();
       };
       reader.readAsText(file);
     });
+  }
+
+  function addBookmarkNote(text) {
+    text = String(text || '').trim();
+    if (!text) return false;
+    var item = { id: newId('t'), ts: Date.now(), kind: 'text', name: 'nota', size: text.length, data: text, date: keyOf(new Date()) };
+    BM.items.push(item);
+    if (!saveBM()) { BM.items.pop(); return false; }
+    renderBookmarkNotes();
+    return true;
   }
 
   function compressDataUrl(dataUrl) {
@@ -721,7 +731,7 @@
         BM.items = BM.items.filter(function (n) { return n.id !== id; });
         saveBM();
         renderBookmarkPhotos();
-        renderBookmarkTxt();
+        renderBookmarkNotes();
         return;
       }
       var c = cur();
@@ -751,7 +761,7 @@
     }
     var fileOpen = ev.target.closest ? ev.target.closest('.diary-file-open') : null;
     if (fileOpen) {
-      if (fileOpen.closest('#bookmarkTxt')) {
+      if (fileOpen.closest('#bookmarkNotes')) {
         var bfh = fileOpen.closest('.diary-file');
         var bfid = bfh ? bfh.getAttribute('data-id') : '';
         var bfitem = BM.items.find(function (n) { return n.id === bfid; });
@@ -812,7 +822,7 @@
     renderPhotos();
     renderTxt();
     renderBookmarkPhotos();
-    renderBookmarkTxt();
+    renderBookmarkNotes();
     syncFab();
 
     var panel = $('#diaryPanel');
@@ -1025,6 +1035,22 @@
         if (noteInput) noteInput.value = '';
         showMsg('#diaryTxtMsg', 'Nota salvata.', false);
         renderTxt();
+      });
+    }
+
+    /* Scrittura nota rapida nel Segnalibro. */
+    var bmNoteSave = $('#bmNoteSave');
+    var bmNoteInput = $('#bmNoteInput');
+    if (bmNoteSave) {
+      bmNoteSave.addEventListener('click', function () {
+        var text = bmNoteInput ? String(bmNoteInput.value || '').trim() : '';
+        if (!text) { showMsg('#bmNoteMsg', 'Scrivi una nota prima di salvarla.', true); return; }
+        if (!addBookmarkNote(text)) {
+          showMsg('#bmNoteMsg', 'Memoria piena: nota non salvata.', true);
+          return;
+        }
+        if (bmNoteInput) bmNoteInput.value = '';
+        showMsg('#bmNoteMsg', 'Nota salvata.', false);
       });
     }
 

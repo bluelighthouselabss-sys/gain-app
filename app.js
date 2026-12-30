@@ -762,7 +762,13 @@
   }
   function habitsForDay(key) {
     var wd = isoDow(key);
-    return state.habits.filter(function (h) { return effectiveHabitDays(h).indexOf(wd) !== -1; })
+    return state.habits.filter(function (h) {
+      if (effectiveHabitDays(h).indexOf(wd) !== -1) return true;
+      if (h.done && h.done[key]) return true;
+      if (h.frozen && h.frozen[key]) return true;
+      if (h.postponed && h.postponed[key]) return true;
+      return false;
+    })
       .sort(function (a, b) {
         var ta = habitTimeMinutes(a), tb = habitTimeMinutes(b);
         if (ta !== tb) return ta - tb;
@@ -2392,7 +2398,10 @@
         } else if (pk === 'iceberg') {
           gpH.frozen[gpk] = true; delete gpH.done[gpk]; delete gpH.postponed[gpk];
         } else if (pk === 'postpone') {
-          gpH.postponed[gpk] = true; delete gpH.done[gpk]; delete gpH.frozen[gpk];
+          var tmrKey = keyOf(addDays(parseDayKey(gpk), 1));
+          gpH.done = gpH.done && typeof gpH.done === 'object' ? gpH.done : {};
+          gpH.done[tmrKey] = true;
+          delete gpH.postponed[gpk]; delete gpH.frozen[gpk]; delete gpH.done[gpk];
         } else { return; }
         ghcPerkUse[gpk] = { perk: pk, habitId: gpH.id, habitName: gpH.name, at: Date.now() };
         saveJSON(KEY_HABITS, state.habits);
