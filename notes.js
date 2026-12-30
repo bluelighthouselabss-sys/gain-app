@@ -214,6 +214,7 @@
     renderCover();
     ['#diaryYtMsg', '#diaryFotoMsg', '#diaryTxtMsg'].forEach(function (s) { showMsg(s, '', false); });
     renderFavs();
+    renderBookmarkFavs();
     renderPhotos();
     renderTxt();
   }
@@ -298,6 +299,30 @@
       '<span class="diary-add-plus">+</span><span>File .txt</span>' +
       '<input type="file" accept=".txt,text/plain" multiple hidden></label>';
     box.innerHTML = html;
+  }
+
+  function renderBookmarkFavs() {
+    var box = $('#bookmarkFavs');
+    if (!box) return;
+    var favs = (BM.favs || []).slice().sort(function (a, b) { return b.ts - a.ts; });
+    if (!favs.length) {
+      box.innerHTML = '<div class="diary-empty">Nessun preferito.<br>Incolla un link qui sopra.</div>';
+      return;
+    }
+    box.innerHTML = favs.map(function (f) {
+      var on = active && active.videoId === f.videoId;
+      var cls = 'fav-item' + (on ? (active.playing ? ' playing' : ' paused') : '');
+      return '<div class="' + cls + '" data-id="' + esc(f.id) + '" data-bm="1">' +
+        '<button type="button" class="fav-main" aria-label="Riproduci video" title="' + esc(f.title) + '">' +
+        '<span class="fav-thumb"><img src="' + thumbUrl(f.videoId) + '" alt="" loading="lazy">' +
+        '<span class="fav-play">' + (on && active.playing ? '❚❚' : '▶') + '</span></span>' +
+        '<span class="fav-title">' + esc(f.title || 'Video YouTube') + '</span>' +
+        (on ? '<span class="fav-state">' + (active.playing ? 'In ascolto' : 'In pausa') + '</span>' : '') +
+        '</button>' +
+        '<span class="fav-actions">' +
+        '<a class="fav-open" href="https://www.youtube.com/watch?v=' + encodeURIComponent(f.videoId) + '" target="_blank" rel="noopener" aria-label="Apri su YouTube" title="Apri su YouTube">↗</a>' +
+        '<button type="button" class="fav-del" aria-label="Rimuovi preferito" title="Rimuovi">✕</button></span></div>';
+    }).join('');
   }
 
   function addBookmarkPhotos(files) {
@@ -535,6 +560,7 @@
         '<a class="fav-open" href="https://www.youtube.com/watch?v=' + encodeURIComponent(f.videoId) + '" target="_blank" rel="noopener" aria-label="Apri su YouTube" title="Apri su YouTube">↗</a>' +
         '<button type="button" class="fav-del" aria-label="Rimuovi preferito" title="Rimuovi">✕</button></span></div>';
     }).join('');
+    try { renderBookmarkFavs(); } catch (e) { /* bookmark not ready */ }
   }
 
   function embedUrl(id) {
@@ -742,6 +768,16 @@
     if (favDel) {
       var fvh = favDel.closest('.fav-item');
       var fvid = fvh ? fvh.getAttribute('data-id') : '';
+      if (fvh && fvh.getAttribute('data-bm') === '1') {
+        var bfav = (BM.favs || []).find(function (f) { return f.id === fvid; });
+        if (!bfav) return;
+        if (!window.confirm('Rimuovere "' + bfav.title + '" dai preferiti?')) return;
+        BM.favs = (BM.favs || []).filter(function (f) { return f.id !== fvid; });
+        saveBM();
+        if (active && active.favId === fvid) active.favId = '';
+        renderBookmarkFavs();
+        return;
+      }
       var c2 = cur();
       var fav = c2.favs.find(function (f) { return f.id === fvid; });
       if (!fav) return;
@@ -756,6 +792,14 @@
     if (favMain) {
       var card = favMain.closest('.fav-item');
       var cid = card ? card.getAttribute('data-id') : '';
+      if (card && card.getAttribute('data-bm') === '1') {
+        var bf = (BM.favs || []).find(function (x) { return x.id === cid; });
+        if (bf) {
+          if (active && active.videoId === bf.videoId) { togglePlay(); return; }
+          playVideo(bf.videoId, bf.title, bf.id);
+        }
+        return;
+      }
       var f = cur().favs.find(function (x) { return x.id === cid; });
       if (f) selectFav(f);
     }
@@ -764,6 +808,7 @@
   function bind() {
     renderCover();
     renderFavs();
+    renderBookmarkFavs();
     renderPhotos();
     renderTxt();
     renderBookmarkPhotos();
@@ -852,6 +897,66 @@
       }
       if (linkInput) linkInput.value = '';
       renderFavs();
+      if (!(active && active.videoId === fav.videoId && active.playing)) {
+        if (active && active.videoId === fav.videoId) togglePlay();
+        else playVideo(fav.videoId, fav.title, fav.id);
+      }
+    });
+
+    /* Segnalibro: ricerca e salvataggio YouTube */
+    var bmSearchForm = $('#bmYtSearch');
+    var bmSearchLink = $('#bmYtSearchLink');
+    var bmQueryInput = $('#bmYtQuery');
+    function bmSyncSearchLink() {
+      if (!bmSearchLink) return;
+      var q = String(bmQueryInput && bmQueryInput.value || '').trim();
+      if (q) {
+        bmSearchLink.href = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(q);
+        bmSearchLink.hidden = false;
+      } else {
+        bmSearchLink.hidden = true;
+      }
+    }
+    if (bmQueryInput) bmQueryInput.addEventListener('input', bmSyncSearchLink);
+    if (bmSearchForm) bmSearchForm.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var q = String(bmQueryInput && bmQueryInput.value || '').trim();
+      if (!q) return;
+      var url = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(q);
+      bmSyncSearchLink();
+      var win = null;
+      try { win = window.open(url, '_blank'); if (win) { try { win.opener = null; } catch (e2) { /* cross-origin */ } } } catch (e) { win = null; }
+      showMsg('#bmYtMsg', win ? 'Ricerca YouTube aperta in una nuova scheda.' : 'Tocca «Apri ricerca su YouTube» qui sotto.', false);
+    });
+    var bmSaveForm = $('#bmYtSave');
+    if (bmSaveForm) bmSaveForm.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var linkInput = $('#bmYtLink');
+      var parsed = parseVideoInput(linkInput ? linkInput.value : '');
+      if (!parsed) {
+        showMsg('#bmYtMsg', 'Link YouTube non valido. Incolla un link completo del video o un ID di 11 caratteri.', true);
+        return;
+      }
+      if (!BM.favs) BM.favs = [];
+      var fav = BM.favs.find(function (f) { return f.videoId === parsed.id; });
+      if (!fav) {
+        fav = { id: newId('f'), ts: Date.now(), videoId: parsed.id, title: parsed.title || 'Video YouTube' };
+        BM.favs.push(fav);
+        if (!saveBM()) {
+          BM.favs.pop();
+          showMsg('#bmYtMsg', 'Memoria piena: preferito non salvato.', true);
+          return;
+        }
+        showMsg('#bmYtMsg', 'Salvato nei preferiti · in riproduzione.', false);
+      } else {
+        if (parsed.title && (!fav.title || fav.title === 'Video YouTube')) {
+          fav.title = parsed.title;
+          saveBM();
+        }
+        showMsg('#bmYtMsg', 'Già nei preferiti · in riproduzione.', false);
+      }
+      if (linkInput) linkInput.value = '';
+      renderBookmarkFavs();
       if (!(active && active.videoId === fav.videoId && active.playing)) {
         if (active && active.videoId === fav.videoId) togglePlay();
         else playVideo(fav.videoId, fav.title, fav.id);

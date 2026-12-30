@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#05060a">
   <title>Gain control</title>
-  <link rel="stylesheet" href="style.css?v=20261230-30">
+  <link rel="stylesheet" href="style.css?v=20261230-31">
 </head>
 <body>
 
@@ -350,7 +350,7 @@
     <section class="chart-card card sleep-phases-card">
       <div class="chart-head">
         <div>
-          <div class="chart-title">Fasi del sonno</div>
+          <div class="chart-title">Distribuzione del sonno</div>
           <div class="chart-sub" id="sleepPhaseSub">Registra una notte per vedere le fasi</div>
         </div>
         <span class="ai-chip sleep-chip">Stima</span>
@@ -681,9 +681,29 @@
     <section class="diary-bookmark" aria-label="Segnalibro">
       <div class="diary-col-title"><svg class="ic"><use href="#i-book"/></svg>Segnalibro</div>
       <p class="diary-msg" style="margin:0 0 8px">Foto e file salvati qui restano anche cambiando sezione.</p>
-      <div class="diary-bm-grid">
-        <div class="diary-photos" id="bookmarkPhotos"></div>
-        <div class="diary-txt" id="bookmarkTxt"></div>
+      <div class="diary-grid" id="bookmarkGrid">
+        <section class="diary-col diary-col-video" aria-label="YouTube Segnalibro">
+          <div class="diary-col-title"><svg class="ic"><use href="#i-yt"/></svg>YouTube</div>
+          <form class="diary-form" id="bmYtSearch" autocomplete="off">
+            <input class="diary-input" id="bmYtQuery" type="text" placeholder="Cerca video su YouTube…" autocomplete="off" spellcheck="false">
+            <button class="diary-btn" type="submit">Cerca</button>
+          </form>
+          <a class="diary-search-link" id="bmYtSearchLink" href="https://www.youtube.com/" target="_blank" rel="noopener" hidden>Apri ricerca su YouTube ↗</a>
+          <form class="diary-form" id="bmYtSave" autocomplete="off">
+            <input class="diary-input" id="bmYtLink" type="text" placeholder="Incolla link YouTube…" autocomplete="off" spellcheck="false">
+            <button class="diary-btn primary" type="submit">Salva nei preferiti</button>
+          </form>
+          <p class="diary-msg" id="bmYtMsg" hidden></p>
+          <div class="diary-favs" id="bookmarkFavs"></div>
+        </section>
+        <section class="diary-col diary-col-foto" aria-label="Foto Segnalibro">
+          <div class="diary-col-title"><svg class="ic"><use href="#i-camera"/></svg>Foto</div>
+          <div class="diary-photos" id="bookmarkPhotos"></div>
+        </section>
+        <section class="diary-col diary-col-txt" aria-label="File Segnalibro">
+          <div class="diary-col-title"><svg class="ic"><use href="#i-doc"/></svg>File TXT</div>
+          <div class="diary-txt" id="bookmarkTxt"></div>
+        </section>
       </div>
     </section>
   </div>
@@ -969,8 +989,8 @@
 </div>
 
 <script src="scenes.js"></script>
-<script src="app.js?v=20261230-30"></script>
-<script src="notes.js?v=20261230-30"></script>
+<script src="app.js?v=20261230-31"></script>
+<script src="notes.js?v=20261230-31"></script>
 <script>
 // Reset button: clear profile, meals, workouts, yoga, sleep and habits in this browser, keep AI settings, then reload.
 document.getElementById('resetData').addEventListener('click', function () {

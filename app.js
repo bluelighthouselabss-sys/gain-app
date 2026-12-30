@@ -5174,9 +5174,7 @@
       '</div>';
     });
     html += '</div></div>';
-    html += '<div class="hypno-wrap"><svg class="hypno" viewBox="0 0 340 152" role="img" aria-label="Andamento delle fasi del sonno"></svg></div>';
     box.innerHTML = html;
-    drawHypnogram(box.querySelector('.hypno'), model, night);
   }
 
   function renderSleepStock() {

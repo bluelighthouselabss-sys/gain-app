@@ -2698,6 +2698,8 @@ body.yt-on .app { padding-bottom: calc(300px + env(safe-area-inset-bottom)); }
   gap: 0;
   padding-bottom: 8px;
 }
+.diary-bookmark .diary-grid { min-height: 220px; }
+.diary-bookmark .diary-col { background: linear-gradient(180deg, #fbf4e3, #efe2c4); }
 .diary-grid::-webkit-scrollbar { height: 6px; }
 .diary-col {
   min-width: 100%;
@@ -2707,6 +2709,22 @@ body.yt-on .app { padding-bottom: calc(300px + env(safe-area-inset-bottom)); }
 .diary-note-add { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
 .diary-note-add textarea { min-height: 64px; resize: vertical; }
 
-/* Score slot (hidden until double-click on tab icon) */
-.score-slot { margin-top: 12px; }
+/* Score slot (hidden until double-click on tab icon) — floating above the tab bar */
+.score-slot {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(78px + env(safe-area-inset-bottom));
+  width: min(460px, calc(100% - 20px));
+  z-index: 40;
+  margin: 0;
+}
 .score-slot[hidden] { display: none; }
+.score-slot .score-card {
+  margin: 0;
+  max-height: 58vh;
+  overflow-y: auto;
+  box-shadow: 0 20px 46px rgba(0, 0, 0, .55);
+}
+.score-slot .score-num { font-size: 58px; }
+.score-slot .score-ico { width: 66px; height: 66px; font-size: 34px; }
