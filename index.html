@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#05060a">
   <title>Gain control</title>
-  <link rel="stylesheet" href="style.css?v=20261230-25">
+  <link rel="stylesheet" href="style.css?v=20261230-26">
 </head>
 <body>
 
@@ -239,9 +239,9 @@
     <p class="log-hint tab-hint">Scegli un giorno in alto: vedi solo gli habit previsti per quel giorno.</p>
 
     <nav class="week" id="habitWeek" aria-label="Giorni"></nav>
+    <div id="habitGoodCard"></div>
     <h2 class="section-title" id="habitDayTitle">Oggi</h2>
     <div id="habitDayList"></div>
-    <div id="habitGoodCard"></div>
 
     <h2 class="section-title">Tutti gli habit</h2>
     <div id="habitAllList"></div>
@@ -885,9 +885,27 @@
   </div>
 </div>
 
+<!-- Sport/Zen: inserimento manuale minuti sessione -->
+<div class="smk-overlay" id="manualSessModal" aria-hidden="true">
+  <div class="smk-modal">
+    <button class="icon-close smk-x" id="msClose" aria-label="Chiudi"><svg class="ic"><use href="#i-close"/></svg></button>
+    <h3 class="smk-mtitle" id="msTitle">⏱️ Tempo sessione</h3>
+    <p class="smk-msub" id="msSub">Inserisci i minuti della sessione di oggi.</p>
+    <div class="ms-quick" id="msQuick">
+      <button type="button" data-ms-min="15">15</button>
+      <button type="button" data-ms-min="30">30</button>
+      <button type="button" data-ms-min="45">45</button>
+      <button type="button" data-ms-min="60">60</button>
+    </div>
+    <input class="ms-input" id="msMinutes" type="number" inputmode="numeric" min="1" max="600" step="1" placeholder="Minuti">
+    <p class="form-error" id="msErr" hidden></p>
+    <button class="smk-pbtn ms-save" id="msSave" type="button">✅ Salva sessione</button>
+  </div>
+</div>
+
 <script src="scenes.js"></script>
-<script src="app.js?v=20261230-25"></script>
-<script src="notes.js?v=20261230-25"></script>
+<script src="app.js?v=20261230-26"></script>
+<script src="notes.js?v=20261230-26"></script>
 <script>
 // Reset button: clear profile, meals, workouts, yoga, sleep and habits in this browser, keep AI settings, then reload.
 document.getElementById('resetData').addEventListener('click', function () {

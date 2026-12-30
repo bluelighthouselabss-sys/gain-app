@@ -2473,21 +2473,52 @@ body.yt-on .app { padding-bottom: calc(300px + env(safe-area-inset-bottom)); }
 #sportFitCard .fzc, #zenFitCard .fzc { margin-top: 0; margin-bottom: 14px; padding: 14px 14px 13px; border-radius: 22px; border: 1px solid var(--line); background: linear-gradient(180deg, #181c20, #111417); }
 #zenFitCard .fzc { background: linear-gradient(180deg, #1b1728, #110f1a); border-color: #2c2540; }
 
+/* v26: card Good Habit migliorata (stile Minute5) */
 .ghc-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 2px 2px 8px; }
-.ghc-title { font-size: 1rem; font-weight: 900; color: #fff; }
+.ghc-title { font-size: 1.05rem; font-weight: 900; color: #fff; }
 .ghc-title span { font-size: .74rem; font-weight: 700; color: var(--fdim); }
-.ghc-count { font-size: .78rem; font-weight: 900; color: var(--fgold2); background: var(--fin); border: 1px solid var(--fbs); border-radius: 999px; padding: 3px 9px; white-space: nowrap; }
-.ghc-list { display: flex; flex-direction: column; gap: 6px; }
-.ghc-item { display: flex; align-items: center; gap: 9px; width: 100%; padding: 9px 11px; border-radius: 13px; border: 1px solid var(--fbs); background: var(--fin); color: #e7edf4; font-size: .84rem; font-weight: 700; text-align: left; cursor: pointer; }
-.ghc-item:active { transform: scale(.985); }
-.ghc-item .ghc-box { width: 22px; height: 22px; border-radius: 7px; border: 1.5px solid rgba(255, 255, 255, .28); display: inline-flex; align-items: center; justify-content: center; font-size: 13px; color: transparent; flex: 0 0 auto; }
-.ghc-item.done { border-color: rgba(62, 227, 138, .5); background: rgba(62, 227, 138, .10); }
-.ghc-item.done .ghc-box { background: linear-gradient(100deg, #2fe08a, #7bf0b0); border-color: transparent; color: #052012; }
-.ghc-item .ghc-name { flex: 1; min-width: 0; }
-.ghc-item .ghc-time { font-size: .7rem; font-weight: 700; color: var(--fdim); white-space: nowrap; }
+.ghc-count { font-size: .8rem; font-weight: 900; color: var(--fgold2); background: var(--fin); border: 1px solid var(--fbs); border-radius: 999px; padding: 3px 10px; white-space: nowrap; }
+.ghc-progress { height: 8px; border-radius: 999px; background: rgba(255,255,255,.08); border: 1px solid var(--fbs); overflow: hidden; margin: 0 2px 6px; }
+.ghc-pfill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #2fe08a, #7bf0b0, #f5d76e); box-shadow: 0 0 12px rgba(62,227,138,.45); transition: width .3s ease; }
+.ghc-hint { margin: 0 2px 9px; font-size: .72rem; font-weight: 700; color: var(--fdim); }
+.ghc-list { display: flex; flex-direction: column; gap: 9px; }
+.ghc-habit { display: flex; align-items: stretch; gap: 8px; padding: 9px 9px 9px 10px; border-radius: 16px; border: 1.5px solid var(--fbs); background: linear-gradient(180deg, #141a20, #0f1216); transition: border-color .2s ease, box-shadow .2s ease; }
+.ghc-habit.done { border-color: rgba(62, 227, 138, .55); background: linear-gradient(180deg, rgba(62, 227, 138, .14), rgba(62, 227, 138, .05)); box-shadow: 0 0 0 1px rgba(62, 227, 138, .18), 0 8px 20px rgba(20, 120, 70, .18); }
+.ghc-check { flex: 0 0 auto; width: 42px; height: 42px; align-self: center; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .3); background: rgba(255, 255, 255, .04); color: transparent; font-size: 20px; font-weight: 900; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: transform .15s ease, background .2s ease, border-color .2s ease, box-shadow .2s ease; }
+.ghc-check:active { transform: scale(.9); }
+.ghc-habit.done .ghc-check { background: linear-gradient(135deg, #2fe08a, #7bf0b0); border-color: transparent; color: #052012; box-shadow: 0 0 14px rgba(62, 227, 138, .55); }
+.ghc-info { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 0; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; }
+.ghc-info:active { opacity: .85; }
+.ghc-line1 { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.ghc-name { font-size: .9rem; font-weight: 800; color: #eef4fa; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ghc-state { font-size: .62rem; font-weight: 900; letter-spacing: .3px; text-transform: uppercase; padding: 2px 7px; border-radius: 999px; color: var(--fdim); background: rgba(255,255,255,.06); border: 1px solid var(--fbs); white-space: nowrap; }
+.ghc-habit.done .ghc-state { color: #052012; background: linear-gradient(100deg, #2fe08a, #7bf0b0); border-color: transparent; }
+.ghc-meta { font-size: .7rem; font-weight: 700; color: var(--fdim); }
+.ghc-hbar { display: block; height: 5px; border-radius: 999px; background: rgba(255,255,255,.08); overflow: hidden; margin-top: 1px; }
+.ghc-hbar i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #2fe08a, #7bf0b0); transition: width .3s ease; }
+.ghc-edit { flex: 0 0 auto; align-self: center; width: 30px; height: 30px; border-radius: 10px; border: 1px solid var(--fbs); background: rgba(255,255,255,.03); color: var(--fdim); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.ghc-edit .ic { width: 14px; height: 14px; }
 .ghc-empty { padding: 10px 4px; text-align: center; font-size: .78rem; color: var(--fdim); }
 .yt-dock.yt-muted #ytDockAudio { border-color: #b45309; color: #fde68a; background: rgba(245, 158, 11, .18); }
 .ar-more { padding: 7px 0 1px; font-size: 12px; font-weight: 700; color: #9fb6cc; text-align: center; }
 .fzc .fzc-ar-more { padding: 6px 0 1px; font-size: .7rem; font-weight: 700; color: var(--fdim); text-align: center; }
 .fzc .fzc-ar-edit { display: inline-flex; align-items: center; gap: 4px; margin: 6px 0 2px; padding: 4px 9px; border-radius: 999px; border: 1px solid var(--fbs); background: rgba(255,255,255,.02); color: var(--fdim); font-size: .68rem; font-weight: 800; cursor: pointer; }
 .fzc .fzc-ar-edit:active { transform: scale(.96); }
+
+/* ================= v26: una sola routine attiva, sessione fatta, minuti manuali ================= */
+.fzc .fzc-ar.is-done { border-color: rgba(62, 227, 138, .5); box-shadow: 0 0 0 1px rgba(62, 227, 138, .18), 0 8px 22px rgba(20, 120, 70, .16); }
+.fzc .fzc-ar-done-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 7px 0 2px; padding: 8px 10px; border-radius: 12px; border: 1px solid rgba(62, 227, 138, .45); background: rgba(62, 227, 138, .12); color: #d9ffe9; font-size: .76rem; font-weight: 800; }
+.fzc .fzc-ar-done-row b { color: #7bf0b0; font-weight: 900; white-space: nowrap; }
+.fzc .fzc-ar-manual { width: 100%; margin-top: 7px; padding: 9px 12px; border-radius: 12px; border: 1px solid var(--fbs); background: rgba(255,255,255,.03); color: #e2e8f0; font-weight: 800; font-size: .78rem; cursor: pointer; }
+.fzc .fzc-ar-manual:active { transform: scale(.98); }
+.routine-done-badge { display: inline-block; margin-left: 6px; padding: 2px 7px; border-radius: 999px; font-size: 10px; font-weight: 900; letter-spacing: .3px; text-transform: uppercase; color: #052012; background: linear-gradient(100deg, #2fe08a, #7bf0b0); vertical-align: middle; }
+.sess-done-ico { margin-right: 5px; }
+.day-sess.done { border-color: rgba(62, 227, 138, .48); background: linear-gradient(180deg, rgba(62, 227, 138, .10), rgba(62, 227, 138, .03)); }
+.day-sess.done .session-actions, .day-sess.manual .meal-name { color: inherit; }
+.day-sess.manual::after { content: "✍️ manuale"; display: inline-block; margin-left: 6px; font-size: 10px; font-weight: 800; color: #9fb6cc; vertical-align: middle; }
+.ms-quick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 4px 0 10px; }
+.ms-quick button { padding: 10px 4px; border-radius: 12px; border: 1px solid var(--fbs); background: rgba(255,255,255,.03); color: #e2e8f0; font-weight: 800; font-size: .85rem; cursor: pointer; }
+.ms-quick button:active { transform: scale(.96); }
+.ms-input { width: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: 14px; border: 1px solid #2a3440; background: #0c1115; color: #f1f5f9; font-size: 1.3rem; font-weight: 900; text-align: center; outline: none; }
+.ms-input:focus { border-color: #5fe0d0; }
+.smk-modal .ms-save { border-color: rgba(62, 227, 138, .55); background: rgba(62, 227, 138, .14); color: #d9ffe9; }
