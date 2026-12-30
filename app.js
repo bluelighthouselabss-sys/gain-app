@@ -23,6 +23,7 @@
   var KEY_CHAT = 'gain.chat.v1';
   var KEY_HABITS = 'gain.habits.v1';
   var KEY_ACTIVE_ROUTINES = 'gain.activeRoutine.v1';
+  var KEY_GHC_PERKS = 'gain.ghcPerk.v1';
   var DAY_ABBR = ['Do', 'Lu', 'Ma', 'Me', 'Gi', 'Ve', 'Sa'];
   var DAY_FULL = ['Domenica', 'Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato'];
   var MONTHS = ['Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu', 'Lug', 'Ago', 'Set', 'Ott', 'Nov', 'Dic'];
@@ -152,6 +153,9 @@
   if (!state.ai || typeof state.ai !== 'object') state.ai = { base: '', model: '', key: '' };
   var activeRoutineIds = loadJSON(KEY_ACTIVE_ROUTINES, { sport: '', zen: '' });
   if (!activeRoutineIds || typeof activeRoutineIds !== 'object') activeRoutineIds = { sport: '', zen: '' };
+  var ghcPerkUse = loadJSON(KEY_GHC_PERKS, {});
+  if (!ghcPerkUse || typeof ghcPerkUse !== 'object' || Array.isArray(ghcPerkUse)) ghcPerkUse = {};
+  var ghcSelId = null;
   if (typeof activeRoutineIds.sport !== 'string') activeRoutineIds.sport = '';
   if (typeof activeRoutineIds.zen !== 'string') activeRoutineIds.zen = '';
 
@@ -526,9 +530,17 @@
   function renderSportDaySessions() {
     var box = $('#sportDaySessions');
     if (!box) return;
+    var title = $('#sportDayTitle');
+    var act = activeRoutineOf('sport');
     var sess = state.sessions.filter(function (s) { return keyOf(new Date(s.ts)) === state.selected; });
+    if (act) {
+      var only = plannedOrActiveHtml('sport', sess, isoDow(state.selected));
+      box.innerHTML = only;
+      if (title) title.hidden = !only;
+      return;
+    }
     var html = plannedOrActiveHtml('sport', sess, isoDow(state.selected));
-    if (!sess.length) { box.innerHTML = html || '<div class="empty">Nessuna sessione</div>'; return; }
+    if (!sess.length) { box.innerHTML = html || '<div class="empty">Nessuna sessione</div>'; if (title) title.hidden = false; return; }
     sess.forEach(function (s) {
       var rows = (s.exercises || []).map(function (ex, i) {
         return '<div class="sess-item" data-id="' + esc(s.id) + '" data-idx="' + i + '">' +
@@ -543,14 +555,23 @@
         '<div class="sess-items">' + (rows || '<div class="empty">Nessun esercizio</div>') + '</div></div>';
     });
     box.innerHTML = html;
+    if (title) title.hidden = false;
   }
 
   function renderZenDaySessions() {
     var box = $('#zenDaySessions');
     if (!box) return;
+    var title = $('#zenDayTitle');
+    var act = activeRoutineOf('zen');
     var sess = state.zenSessions.filter(function (s) { return keyOf(new Date(s.ts)) === state.selected; });
+    if (act) {
+      var only = plannedOrActiveHtml('zen', sess, isoDow(state.selected));
+      box.innerHTML = only;
+      if (title) title.hidden = !only;
+      return;
+    }
     var html = plannedOrActiveHtml('zen', sess, isoDow(state.selected));
-    if (!sess.length) { box.innerHTML = html || '<div class="empty">Nessuna sessione</div>'; return; }
+    if (!sess.length) { box.innerHTML = html || '<div class="empty">Nessuna sessione</div>'; if (title) title.hidden = false; return; }
     sess.forEach(function (s) {
       var rows = (s.asanas || []).map(function (a, i) {
         return '<div class="sess-item" data-id="' + esc(s.id) + '" data-idx="' + i + '">' +
@@ -565,6 +586,7 @@
         '<div class="sess-items">' + (rows || '<div class="empty">Nessuna asana</div>') + '</div></div>';
     });
     box.innerHTML = html;
+    if (title) title.hidden = false;
   }
 
   function editWorkoutSession(sid) {
@@ -714,6 +736,8 @@
   }
   function habitTimeLabel(h) { return h.time ? h.time : 'Orario da impostare'; }
   function habitDone(h, key) {
+    if (h.frozen && h.frozen[key]) return true;
+    if (h.postponed && h.postponed[key]) return true;
     if (h.link === 'sport') return state.sessions.some(function (s) { return keyOf(new Date(s.ts)) === key; }) || !!(h.done && h.done[key]);
     if (h.link === 'zen') return state.zenSessions.some(function (s) { return keyOf(new Date(s.ts)) === key; }) || !!(h.done && h.done[key]);
     return !!(h.done && h.done[key]);
@@ -1660,37 +1684,50 @@
   function habitGoodCardHtml() {
     var sel = state.selected || TODAY_KEY;
     var list = habitsForDay(sel).filter(function (h) { return h.kind !== 'bad' && !h.link; });
+    if (ghcSelId && !list.some(function (h) { return h.id === ghcSelId; })) ghcSelId = null;
     var done = list.filter(function (h) { return habitDone(h, sel); }).length;
     var allDone = list.length > 0 && done === list.length;
     var pct = list.length ? Math.round((done / list.length) * 100) : 0;
+    var usedToday = ghcPerkUse[sel] || null;
+    var selHabit = ghcSelId ? list.filter(function (h) { return h.id === ghcSelId; })[0] : null;
     var rows = list.map(function (h) {
       var on = habitDone(h, sel);
+      var frozen = !!(h.frozen && h.frozen[sel]);
+      var post = !!(h.postponed && h.postponed[sel]);
+      var isSel = ghcSelId === h.id;
+      var stateTxt = frozen ? '❄️ Congelato' : (post ? '⏭️ Domani' : (on ? 'Fatto!' : 'Da fare'));
+      var checkTxt = frozen ? '❄️' : (post ? '⏭️' : '✓');
       var timeTxt = h.time ? '🕒 ' + esc(h.time) : '🕒 Orario da impostare';
-      return '<div class="ghc-habit' + (on ? ' done' : '') + '" data-ghc-id="' + esc(h.id) + '">' +
-        '<button type="button" class="ghc-check" data-ghc-toggle="' + esc(h.id) + '" aria-label="' + (on ? 'Segna da fare' : 'Segna fatto') + '"><span>✓</span></button>' +
-        '<button type="button" class="ghc-info" data-ghc-toggle="' + esc(h.id) + '">' +
+      return '<div class="ghc-habit' + (on ? ' done' : '') + (isSel ? ' selected' : '') + '" data-ghc-id="' + esc(h.id) + '">' +
+        '<button type="button" class="ghc-check" data-ghc-toggle="' + esc(h.id) + '" aria-label="' + (on ? 'Segna da fare' : 'Segna fatto') + '"><span>' + checkTxt + '</span></button>' +
+        '<button type="button" class="ghc-info" data-ghc-select="' + esc(h.id) + '" aria-pressed="' + (isSel ? 'true' : 'false') + '">' +
           '<span class="ghc-line1"><span class="ghc-name">' + esc(h.name || 'Habit') + '</span>' +
-          '<span class="ghc-state">' + (on ? 'Fatto!' : 'Da fare') + '</span></span>' +
+          '<span class="ghc-state">' + stateTxt + '</span></span>' +
           '<span class="ghc-meta">' + timeTxt + ' · ' + esc(habitDaysLabel(h)) + '</span>' +
           '<span class="ghc-hbar"><i style="width:' + (on ? 100 : 0) + '%"></i></span>' +
         '</button>' +
         '<button type="button" class="ghc-edit" data-ghc-edit="' + esc(h.id) + '" aria-label="Modifica habit" title="Modifica"><svg class="ic"><use href="#i-edit"/></svg></button>' +
         '</div>';
     }).join('');
+    var disabled = (!selHabit || !!usedToday) ? ' disabled' : '';
+    var hint = usedToday
+      ? 'Aiuto di oggi già usato' + (usedToday.habitName ? ' su «' + esc(usedToday.habitName) + '»' : '') + '. Torna domani.'
+      : (selHabit ? 'Aiuti per «' + esc(selHabit.name) + '» · max 1 al giorno' : (list.length ? 'Tocca un habit per selezionarlo, poi usa un aiuto (max 1 al giorno)' : ''));
     var html = '<div class="habit-card ghc-card" data-ghc-card><div class="fzc ghc">';
     html += '<div class="ghc-head"><div class="ghc-title">🌟 Good Habit <span>· ' + esc(dayLabel(sel)) + '</span></div><div class="ghc-count">' + done + '/' + list.length + '</div></div>';
     html += '<div class="ghc-progress"><div class="ghc-pfill" style="width:' + pct + '%"></div></div>';
-    html += '<div class="ghc-hint">' + (allDone ? '🎉 Giornata Good Habit completa!' : (list.length ? 'Spunta ogni habit quando lo completi · ' + pct + '% fatto' : '')) + '</div>';
+    html += '<div class="ghc-hint">' + (allDone ? '🎉 Giornata Good Habit completa!' : (list.length ? 'Spunta il cerchietto quando completi un habit · ' + pct + '% fatto' : '')) + '</div>';
     html += '<div class="ghc-list">' + (rows || '<div class="ghc-empty">Nessun good habit da spuntare in questo giorno.</div>') + '</div>';
     html += '<div class="fzc-mbar"><span>🌙 Conversione automatica tra:</span><strong data-smoke-countdown>--:--:--</strong></div>';
     html += '<button type="button" class="fzc-validate" data-ghc-validate' + (allDone || !list.length ? ' disabled' : '') + '>' + (allDone ? '✅ Giornata Good Habit convalidata' : '✅ Convalida giornata Good Habit') + '</button>';
     html += '<button type="button" class="fzc-sos" data-ghc-sos>🆘 SOS Voglia</button>';
-    html += '<div class="fzc-perks">' +
-        '<button type="button" class="fzc-perk locked" data-ghc-perk="half"><strong style="color:#fbbf24;">🌟½ Mezza Unità</strong><span>Sblocca al Lv.2 (Argento)</span><div class="fzc-half-bar"><div class="fzc-half-fill" style="background:#fbbf24"></div></div></button>' +
-        '<button type="button" class="fzc-perk locked" data-ghc-perk="iceberg"><strong style="color:#00fff9;">🧊 Carta Iceberg</strong><span>Sblocca al Lv.3 (Oro)</span></button>' +
-        '<button type="button" class="fzc-perk locked" data-ghc-perk="postpone"><strong style="color:#f0abfc;">⏭️ Rimanda</strong><span>Sblocca al Lv.4 (Diamante)</span></button>' +
-        '<button type="button" class="fzc-perk locked" data-ghc-perk="clessidra"><strong style="color:#67e8f9;">🔄 Gira la Clessidra</strong><span>Sblocca al Lv.5 (Supremo)</span></button>' +
-        '<button type="button" class="fzc-perk fzc-full locked" data-ghc-perk="gadget"><strong style="color:#cbd5e1;">🔒 Gadget Bloccato</strong><span>Oggetto misterioso (???)</span></button>' +
+    html += '<div class="ghc-aiuti-hint">' + hint + '</div>';
+    html += '<div class="fzc-perks ghc-perks' + (usedToday ? ' used' : '') + '">' +
+        '<button type="button" class="fzc-perk ghc-perk' + (disabled ? ' locked' : ' ready') + '" data-ghc-perk="half"' + disabled + '><strong style="color:#fbbf24;">🌟½ Mezza Unità</strong><span>Segna l\'habit come fatto</span><div class="fzc-half-bar"><div class="fzc-half-fill" style="background:#fbbf24"></div></div></button>' +
+        '<button type="button" class="fzc-perk ghc-perk' + (disabled ? ' locked' : ' ready') + '" data-ghc-perk="iceberg"' + disabled + '><strong style="color:#00fff9;">🧊 Carta Iceberg</strong><span>Congela l\'habit per oggi</span></button>' +
+        '<button type="button" class="fzc-perk ghc-perk' + (disabled ? ' locked' : ' ready') + '" data-ghc-perk="postpone"' + disabled + '><strong style="color:#f0abfc;">⏭️ Rimanda</strong><span>Rimanda l\'habit a domani</span></button>' +
+        '<button type="button" class="fzc-perk ghc-perk' + (disabled ? ' locked' : ' ready') + '" data-ghc-perk="clessidra"' + disabled + '><strong style="color:#67e8f9;">🔄 Gira la Clessidra</strong><span>Gira il tempo: habit fatto</span></button>' +
+        '<button type="button" class="fzc-perk ghc-perk fzc-full locked" data-ghc-perk="gadget"><strong style="color:#cbd5e1;">🔒 Gadget Bloccato</strong><span>Oggetto misterioso (???)</span></button>' +
       '</div>';
     html += '</div></div>';
     return html;
@@ -2207,12 +2244,26 @@
         if (ge) openHabit(ge);
         return;
       }
+      if (btn.closest('[data-ghc-select]')) {
+        var gsId = btn.closest('[data-ghc-select]').getAttribute('data-ghc-select');
+        ghcSelId = ghcSelId === gsId ? null : gsId;
+        var gsBox = $('#habitGoodCard');
+        if (gsBox) gsBox.innerHTML = habitGoodCardHtml();
+        return;
+      }
       if (btn.closest('[data-ghc-toggle]')) {
         var ghId = btn.getAttribute('data-ghc-toggle');
         var gh = state.habits.find(function (x) { return x.id === ghId; });
         if (!gh) return;
+        var ghKey = state.selected || TODAY_KEY;
         gh.done = gh.done && typeof gh.done === 'object' ? gh.done : {};
-        if (gh.done[state.selected]) delete gh.done[state.selected]; else gh.done[state.selected] = true;
+        gh.frozen = gh.frozen && typeof gh.frozen === 'object' ? gh.frozen : {};
+        gh.postponed = gh.postponed && typeof gh.postponed === 'object' ? gh.postponed : {};
+        if (gh.done[ghKey] || gh.frozen[ghKey] || gh.postponed[ghKey]) {
+          delete gh.done[ghKey]; delete gh.frozen[ghKey]; delete gh.postponed[ghKey];
+        } else {
+          gh.done[ghKey] = true;
+        }
         saveJSON(KEY_HABITS, state.habits);
         renderAll();
         return;
@@ -2221,7 +2272,12 @@
         var selV = state.selected || TODAY_KEY;
         var gl = habitsForDay(selV).filter(function (x) { return x.kind !== 'bad' && !x.link; });
         if (!gl.length) { toast('Nessun good habit da convalidare.'); return; }
-        gl.forEach(function (x) { x.done = x.done && typeof x.done === 'object' ? x.done : {}; x.done[selV] = true; });
+        gl.forEach(function (x) {
+          x.done = x.done && typeof x.done === 'object' ? x.done : {};
+          x.done[selV] = true;
+          if (x.frozen) delete x.frozen[selV];
+          if (x.postponed) delete x.postponed[selV];
+        });
         saveJSON(KEY_HABITS, state.habits);
         renderAll();
         toast('✅ Giornata Good Habit convalidata!');
@@ -2231,8 +2287,33 @@
       var ghPerk = btn.closest('[data-ghc-perk]');
       if (ghPerk) {
         var pk = ghPerk.getAttribute('data-ghc-perk');
-        var pkNames = { half: '🌟½ Mezza Unità', iceberg: '🧊 Carta Iceberg', postpone: '⏭️ Rimanda', clessidra: '🔄 Gira la Clessidra', gadget: '🔒 Gadget' };
-        toast((pkNames[pk] || 'Perk') + ': prossimamente in Gain.');
+        if (pk === 'gadget') { toast('🔒 Gadget: prossimamente in Gain.'); return; }
+        var gpk = state.selected || TODAY_KEY;
+        if (ghcPerkUse[gpk]) { toast('Aiuto di oggi già usato. Torna domani.'); return; }
+        if (!ghcSelId) { toast('Tocca prima un habit per selezionarlo.'); return; }
+        var gpH = state.habits.find(function (x) { return x.id === ghcSelId && x.kind !== 'bad' && !x.link; });
+        if (!gpH) { toast('Tocca prima un habit per selezionarlo.'); return; }
+        gpH.done = gpH.done && typeof gpH.done === 'object' ? gpH.done : {};
+        gpH.frozen = gpH.frozen && typeof gpH.frozen === 'object' ? gpH.frozen : {};
+        gpH.postponed = gpH.postponed && typeof gpH.postponed === 'object' ? gpH.postponed : {};
+        if (pk === 'half' || pk === 'clessidra') {
+          gpH.done[gpk] = true; delete gpH.frozen[gpk]; delete gpH.postponed[gpk];
+        } else if (pk === 'iceberg') {
+          gpH.frozen[gpk] = true; delete gpH.done[gpk]; delete gpH.postponed[gpk];
+        } else if (pk === 'postpone') {
+          gpH.postponed[gpk] = true; delete gpH.done[gpk]; delete gpH.frozen[gpk];
+        } else { return; }
+        ghcPerkUse[gpk] = { perk: pk, habitId: gpH.id, habitName: gpH.name, at: Date.now() };
+        saveJSON(KEY_HABITS, state.habits);
+        saveJSON(KEY_GHC_PERKS, ghcPerkUse);
+        renderAll();
+        var ghMsgs = {
+          half: '🌟½ Mezza Unità: «' + gpH.name + '» segnato come fatto.',
+          iceberg: '🧊 Carta Iceberg: «' + gpH.name + '» congelato per oggi.',
+          postpone: '⏭️ Rimandato a domani: «' + gpH.name + '».',
+          clessidra: '🔄 Clessidra girata: «' + gpH.name + '» fatto, tempo bonus!'
+        };
+        toast(ghMsgs[pk] || 'Aiuto usato.');
       }
     });
   }

@@ -2522,3 +2522,13 @@ body.yt-on .app { padding-bottom: calc(300px + env(safe-area-inset-bottom)); }
 .ms-input { width: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: 14px; border: 1px solid #2a3440; background: #0c1115; color: #f1f5f9; font-size: 1.3rem; font-weight: 900; text-align: center; outline: none; }
 .ms-input:focus { border-color: #5fe0d0; }
 .smk-modal .ms-save { border-color: rgba(62, 227, 138, .55); background: rgba(62, 227, 138, .14); color: #d9ffe9; }
+
+/* ================= v27: selezione habit e aiuti Good Habit ================= */
+.ghc-habit.selected { border-color: rgba(95, 224, 208, .8); background: linear-gradient(180deg, #16232a, #101a1f); box-shadow: 0 0 0 1px rgba(95, 224, 208, .45), 0 8px 22px rgba(30, 140, 150, .25); }
+.ghc-habit.selected .ghc-name { color: #fff; }
+.ghc-habit.selected:not(.done) .ghc-state { border-color: rgba(95, 224, 208, .55); color: #bff5ee; background: rgba(95, 224, 208, .12); }
+.ghc-aiuti-hint { margin: 12px 2px 6px; font-size: .73rem; font-weight: 800; color: #9fb6cc; line-height: 1.35; }
+.ghc-perks.used { opacity: .42; }
+.fzc .fzc-perk.ready { border-color: rgba(95, 224, 208, .5); background: linear-gradient(180deg, rgba(95, 224, 208, .12), rgba(95, 224, 208, .04)); }
+.fzc .fzc-perk.ready:active { transform: scale(.97); }
+.fzc .fzc-perk:disabled { cursor: default; }
