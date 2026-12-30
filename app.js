@@ -25,6 +25,15 @@
   var KEY_HABITS = 'gain.habits.v1';
   var KEY_ACTIVE_ROUTINES = 'gain.activeRoutine.v1';
   var KEY_GHC_PERKS = 'gain.ghcPerk.v1';
+  var KEY_TALISMANS = 'gain.talismans.v1';
+  function loadNum(key, fallback) {
+    try {
+      var raw = localStorage.getItem(key);
+      if (raw === null) return fallback;
+      var v = Number(JSON.parse(raw));
+      return isFinite(v) ? v : fallback;
+    } catch (e) { return fallback; }
+  }
   var DAY_ABBR = ['Do', 'Lu', 'Ma', 'Me', 'Gi', 'Ve', 'Sa'];
   var DAY_FULL = ['Domenica', 'Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato'];
   var MONTHS = ['Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu', 'Lug', 'Ago', 'Set', 'Ott', 'Nov', 'Dic'];
@@ -65,6 +74,18 @@
     try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) { /* storage full or blocked */ }
   }
 
+  function awardTalismans(amount, reason) {
+    amount = Number(amount) || 0;
+    if (!isFinite(amount) || amount <= 0) return;
+    talismansTotal = Math.round((talismansTotal + amount) * 100) / 100;
+    try { localStorage.setItem(KEY_TALISMANS, JSON.stringify(talismansTotal)); } catch (e) { /* storage blocked */ }
+    toast('🌀 +' + amount.toFixed(2) + ' Talismani' + (reason ? ' · ' + reason : ''));
+    renderTalismans();
+  }
+  function renderTalismans() {
+    var el = document.getElementById('talismanTotal');
+    if (el) el.textContent = '🌀 ' + talismansTotal.toFixed(2);
+  }
   function defaultHabits() {
     return [
       { id: 'h-sport', name: 'Fitness', kind: 'good', link: 'sport', days: [], time: '', difficulty: 5, done: {} },
@@ -100,6 +121,14 @@
       if (!/^\d{4}-\d{2}-\d{2}$/.test(String(h.badStart || ''))) h.badStart = TODAY_KEY;
       if (h.smoke) h.smoke.avgDailyCigs = Math.max(1, Math.round(Number(h.smoke.avgDailyCigs) || avg));
     }
+    if (!Array.isArray(h.extraDays)) h.extraDays = [];
+    if (!h.postponeMap || typeof h.postponeMap !== 'object' || Array.isArray(h.postponeMap)) h.postponeMap = {};
+    h.extraDays.forEach(function (k) {
+      if (!h.postponeMap[k]) {
+        var prev = keyOf(addDays(parseDayKey(k), -1));
+        if (h.postponed && h.postponed[prev]) h.postponeMap[k] = prev;
+      }
+    });
     return h;
   }
   function loadHabits() {
@@ -156,6 +185,7 @@
   if (!activeRoutineIds || typeof activeRoutineIds !== 'object') activeRoutineIds = { sport: '', zen: '' };
   var ghcPerkUse = loadJSON(KEY_GHC_PERKS, {});
   if (!ghcPerkUse || typeof ghcPerkUse !== 'object' || Array.isArray(ghcPerkUse)) ghcPerkUse = {};
+  var talismansTotal = loadNum(KEY_TALISMANS, 0);
   var ghcSelId = null;
   var ghcCalYM = null;
   var ghcCalAnchor = '';
@@ -750,7 +780,6 @@
   function habitTimeLabel(h) { return h.time ? h.time : 'Orario da impostare'; }
   function habitDone(h, key) {
     if (h.frozen && h.frozen[key]) return true;
-    if (h.postponed && h.postponed[key]) return true;
     if (h.link === 'sport') return state.sessions.some(function (s) { return keyOf(new Date(s.ts)) === key; }) || !!(h.done && h.done[key]);
     if (h.link === 'zen') return state.zenSessions.some(function (s) { return keyOf(new Date(s.ts)) === key; }) || !!(h.done && h.done[key]);
     return !!(h.done && h.done[key]);
@@ -1763,6 +1792,7 @@
     var usedToday = ghcPerkUse[sel] || null;
     var yesterdayKey = keyOf(addDays(parseDayKey(sel), -1));
     var postponeUsedYesterday = !usedToday && !!(ghcPerkUse[yesterdayKey] && ghcPerkUse[yesterdayKey].perk === 'postpone');
+    var postponeUsedYesterdayForSel = postponeUsedYesterday && !!ghcSelId && ghcPerkUse[yesterdayKey].habitId === ghcSelId;
     var selHabit = ghcSelId ? list.filter(function (h) { return h.id === ghcSelId; })[0] : null;
     var rows = list.map(function (h) {
       var on = habitDone(h, sel);
@@ -1784,12 +1814,14 @@
         '</div>';
     }).join('');
     var disabled = (!selHabit || !!usedToday) ? ' disabled' : '';
-    var postponeDisabled = (disabled || postponeUsedYesterday) ? ' disabled' : '';
+    var postponeDisabled = (disabled || postponeUsedYesterdayForSel) ? ' disabled' : '';
     var hint = usedToday
       ? 'Aiuto di oggi già usato' + (usedToday.habitName ? ' su «' + esc(usedToday.habitName) + '»' : '') + '. Torna domani.'
-      : (postponeUsedYesterday
-        ? '⏭️ Rimanda già usato ieri. Gli altri aiuti restano disponibili.'
-        : (selHabit ? 'Aiuti per «' + esc(selHabit.name) + '» · max 1 al giorno' : (list.length ? 'Tocca un habit per selezionarlo, poi usa un aiuto (max 1 al giorno)' : '')));
+      : (postponeUsedYesterdayForSel
+        ? '⏭️ Rimanda già usato ieri per questo habit. Gli altri aiuti restano disponibili.'
+        : (postponeUsedYesterday
+          ? '⏭️ Rimanda già usato ieri su un altro habit.'
+          : (selHabit ? 'Aiuti per «' + esc(selHabit.name) + '» · max 1 al giorno' : (list.length ? 'Tocca un habit per selezionarlo, poi usa un aiuto (max 1 al giorno)' : ''))));
     var html = '<div class="habit-card ghc-card" data-ghc-card><div class="fzc ghc">';
     html += '<div class="ghc-head"><div class="ghc-title">🌟 Good Habit <span>· ' + esc(dayLabel(sel)) + '</span></div><div class="ghc-count">' + done + '/' + list.length + '</div></div>';
     html += '<div class="ghc-progress"><div class="ghc-pfill" style="width:' + pct + '%"></div></div>';
@@ -2362,10 +2394,21 @@
         gh.done = gh.done && typeof gh.done === 'object' ? gh.done : {};
         gh.frozen = gh.frozen && typeof gh.frozen === 'object' ? gh.frozen : {};
         gh.postponed = gh.postponed && typeof gh.postponed === 'object' ? gh.postponed : {};
+        gh.extraDays = Array.isArray(gh.extraDays) ? gh.extraDays : [];
+        gh.postponeMap = gh.postponeMap && typeof gh.postponeMap === 'object' && !Array.isArray(gh.postponeMap) ? gh.postponeMap : {};
         if (gh.done[ghKey] || gh.frozen[ghKey] || gh.postponed[ghKey]) {
           delete gh.done[ghKey]; delete gh.frozen[ghKey]; delete gh.postponed[ghKey];
+        } else if (gh.postponeMap[ghKey]) {
+          var originKey = gh.postponeMap[ghKey];
+          gh.done = gh.done && typeof gh.done === 'object' ? gh.done : {};
+          gh.done[originKey] = true;
+          if (gh.postponed) delete gh.postponed[originKey];
+          gh.extraDays = gh.extraDays.filter(function (k) { return k !== ghKey; });
+          delete gh.postponeMap[ghKey];
+          awardTalismans(0.10, 'Habit rimandato completato');
         } else {
           gh.done[ghKey] = true;
+          awardTalismans(0.10, 'Habit completato');
         }
         saveJSON(KEY_HABITS, state.habits);
         renderAll();
@@ -2377,9 +2420,21 @@
         if (!gl.length) { toast('Nessun good habit da convalidare.'); return; }
         gl.forEach(function (x) {
           x.done = x.done && typeof x.done === 'object' ? x.done : {};
-          x.done[selV] = true;
-          if (x.frozen) delete x.frozen[selV];
-          if (x.postponed) delete x.postponed[selV];
+          x.frozen = x.frozen && typeof x.frozen === 'object' ? x.frozen : {};
+          x.postponed = x.postponed && typeof x.postponed === 'object' ? x.postponed : {};
+          x.extraDays = Array.isArray(x.extraDays) ? x.extraDays : [];
+          x.postponeMap = x.postponeMap && typeof x.postponeMap === 'object' && !Array.isArray(x.postponeMap) ? x.postponeMap : {};
+          if (x.postponeMap[selV]) {
+            var oKey = x.postponeMap[selV];
+            x.done[oKey] = true;
+            delete x.postponed[oKey];
+            x.extraDays = x.extraDays.filter(function (k) { return k !== selV; });
+            delete x.postponeMap[selV];
+          } else {
+            x.done[selV] = true;
+            if (x.frozen) delete x.frozen[selV];
+            if (x.postponed) delete x.postponed[selV];
+          }
         });
         saveJSON(KEY_HABITS, state.habits);
         renderAll();
@@ -2409,6 +2464,8 @@
           var tmrKey2 = keyOf(addDays(parseDayKey(gpk), 1));
           gpH.extraDays = Array.isArray(gpH.extraDays) ? gpH.extraDays : [];
           if (gpH.extraDays.indexOf(tmrKey2) === -1) gpH.extraDays.push(tmrKey2);
+          gpH.postponeMap = gpH.postponeMap && typeof gpH.postponeMap === 'object' && !Array.isArray(gpH.postponeMap) ? gpH.postponeMap : {};
+          gpH.postponeMap[tmrKey2] = gpk;
         } else { return; }
         ghcPerkUse[gpk] = { perk: pk, habitId: gpH.id, habitName: gpH.name, at: Date.now() };
         saveJSON(KEY_HABITS, state.habits);
@@ -4249,6 +4306,8 @@
       });
     }
     saveJSON(KEY_SESSIONS, state.sessions);
+    var _wAward = 0.15 + (exercises.length || 0) * 0.03 + (full ? 0.10 : 0);
+    awardTalismans(_wAward, 'Sessione sport');
     exercises.forEach(function (ex) { queueAiMap('muscle', ex.name); });
     closeWSession();
     renderWorkouts();
@@ -4495,6 +4554,8 @@
       });
     }
     saveJSON(KEY_ZEN_SESSIONS, state.zenSessions);
+    var _zAward = 0.12 + (done.length || 0) * 0.02 + (full ? 0.08 : 0);
+    awardTalismans(_zAward, 'Sessione zen');
     done.forEach(function (a) { queueAiMap('chakra', a.name); });
     closeZSession();
     renderZen();
@@ -5510,6 +5571,7 @@
         if (rec && rec.noiseCount) entry.noiseCount = rec.noiseCount;
         state.sleep.push(entry);
         saveJSON(KEY_SLEEP, state.sleep);
+        if (minutes >= 360) awardTalismans(0.20, 'Sonno buono');
         if (rec && rec.audioData) saveSleepAudio(rec.audioId, rec.audioData, function () { renderSleep(); });
         state.sleepActive = null;
         try { localStorage.removeItem(KEY_SLEEP_ACTIVE); } catch (e) { /* blocked */ }
@@ -6429,6 +6491,7 @@
 
   buildTicks();
   renderAll();
+  renderTalismans();
   renderWorkouts();
   renderZen();
   renderSleep();
