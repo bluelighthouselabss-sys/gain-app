@@ -106,7 +106,7 @@
     try { if (window.GainGarden && window.GainGarden.refresh) window.GainGarden.refresh(); } catch (e) { /* ignore */ }
   }
   var activeTab = 'food';
-  var hubArea = 'hub'; // 'hub' | 'garden' | 'room'
+  var hubArea = (window.self !== window.top) ? 'garden' : 'hub'; // 'hub' | 'garden' | 'room'
   var hubRoom = null; // chiave stanza attiva (es. 'balance')
   var roomsOpen = { hub: false, garden: false };
   var ROOM_GROUP = { balance: 'hub', osservatorio: 'hub', sfida: 'hub', faro: 'hub', vivaio: 'garden', magazzino: 'garden' };
@@ -6831,6 +6831,18 @@
   });
 
   // Expose a small API for tests and future Mika integration.
+  window.gainOpenRoom = function (name) {
+    if (!ROOM_GROUP[name]) return;
+    if (hubRoom === name) { window.gainGoHome(); return; }
+    hubArea = ROOM_GROUP[name]; hubRoom = name; roomsOpen[hubArea] = true;
+    showHubView();
+  };
+  window.gainGoHome = function () {
+    hubRoom = null;
+    hubArea = (window.self !== window.top) ? 'garden' : 'hub';
+    roomsOpen.hub = false; roomsOpen.garden = false;
+    showHubView();
+  };
   window.GainApp = {
     parseMeal: parseMeal,
     computePlan: computePlan,
@@ -6842,6 +6854,8 @@
     renderWorkouts: renderWorkouts,
     renderZen: renderZen,
     renderSleep: renderSleep,
-    renderHabits: renderHabits
+    renderHabits: renderHabits,
+    openRoom: window.gainOpenRoom,
+    goHome: window.gainGoHome
   };
 })();

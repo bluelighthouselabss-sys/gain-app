@@ -1,9 +1,7 @@
 /* Ponte Minute5 -> Gain: apre le stanze del Hub (es. Balance) e torna alla Home di Gain. */
 (function () {
-  function roomBtn(name) {
-    return document.querySelector('.hub-room[data-hub-room="' + name + '"]');
-  }
   function toHubMain() {
+    try { if (typeof window.gainGoHome === 'function') { window.gainGoHome(); return; } } catch (e) {}
     var hub = document.querySelector('[data-hub-panel="hub"]');
     if (document.body.classList.contains("hub-other") && hub) hub.click();
   }
@@ -22,7 +20,8 @@
     var d = ev.data;
     if (!d || typeof d !== "object" || d.type !== "m5-gain") return;
     if (d.action === "room" && d.room) {
-      var b = roomBtn(d.room);
+      try { if (typeof window.gainOpenRoom === 'function') { window.gainOpenRoom(d.room); return; } } catch (e) {}
+      var b = document.querySelector('.hub-room[data-hub-room="' + d.room + '"]');
       if (!b) return;
       if (b.classList.contains("on")) toHubMain();
       else b.click();

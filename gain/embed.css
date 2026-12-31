@@ -1,4 +1,5 @@
-/* Gain: tabbar Sport/Zen/Habit/Cibo/Sonno in basso, stile pillola. La topbar Hub/Garden resta visibile. */
+/* Gain dentro Minute5: via i tasti Hub/Garden in alto; tabbar Sport/Zen/Habit/Cibo/Sonno in basso, stile pillola di Minute5. */
+.topbar { display: none !important; }
 #tabbar.tabbar {
   position: fixed;
   left: 10px;
