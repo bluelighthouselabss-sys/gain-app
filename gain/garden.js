@@ -66,6 +66,15 @@
     { id: 'radio', ico: '📻', name: 'Frequenze (+1h)', color: '#a78bfa', endKey: 'radioEnd', info: 'Richiede Energia: stabilizza acqua, concime e temperatura' },
     { id: 'tv', ico: '🟣', name: 'Fito-UV (+1h)', color: '#c084fc', endKey: 'tvEnd', info: 'Richiede Energia: stabilizza luce e temperatura' }
   ];
+  var APPLIANCE_ENDKEY = { radio: 'radioEnd', walk: 'walkEnd', care: 'sunEnd', tv: 'tvEnd' };
+  var APPLIANCES = [
+    { id: 'radio', ico: '📻', name: 'Radio (Frequenze)', kwh: 0.01, potion: 'radio' },
+    { id: 'gramo', ico: '🎵', name: 'Grammofono', kwh: 0.02, potion: 'walk' },
+    { id: 'neon', ico: '💡', name: 'Lampada al neon bianca', kwh: 0.03, potion: null },
+    { id: 'fan', ico: '🌀', name: 'Ventilatore', kwh: 0.05, potion: 'care' },
+    { id: 'uv', ico: '🟣', name: 'Lampada Fito-UV', kwh: 0.10, potion: 'tv' },
+    { id: 'lampadario', ico: '🕯️', name: 'Lampadario', kwh: 0.05, potion: null }
+  ];
 
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
   function r2(n) { return Math.round((Number(n) + Number.EPSILON) * 100) / 100; }
@@ -106,7 +115,7 @@
       sandbox: { timeMode: 'auto', skyHourOffset: 0, plantHot: false, plantCold: false, plantSad: false, windOverride: null, windAuto: false },
       simWeather: { cataniaTemp: 20, windSpeedKmh: 6, cloudCover: 15, humidity: 55 },
       gardenAccessUntil: 0, minutesSpent: 0,
-      kwhCredited: [], kwhTotal: 0,
+      kwhCredited: [], kwhTotal: 0, activeAppliances: [],
       talismanShop: { chestTier: 0, permItems: [], tempItems: {} },
       obs: { sealed: [], lastSealed: '' },
       challenge: { startTs: 0, failed: false, sessions: 0 },
@@ -126,12 +135,13 @@
           Object.keys(p[k]).forEach(function (kk) { d[k][kk] = p[k][kk]; });
         }
       });
-      ['gardenAccessUntil', 'minutesSpent', 'kwhCredited', 'kwhTotal', 'faroClaimed', 'lastTickTs'].forEach(function (k) {
+      ['gardenAccessUntil', 'minutesSpent', 'kwhCredited', 'kwhTotal', 'activeAppliances', 'faroClaimed', 'lastTickTs'].forEach(function (k) {
         if (p[k] !== undefined) d[k] = p[k];
       });
     } catch (e) { /* storage blocked */ }
     if (!Array.isArray(d.plant.potions)) d.plant.potions = defaults().plant.potions;
     if (!Array.isArray(d.kwhCredited)) d.kwhCredited = [];
+    if (!Array.isArray(d.activeAppliances)) d.activeAppliances = [];
     if (!Array.isArray(d.faroClaimed)) d.faroClaimed = [];
     if (!Array.isArray(d.talismanShop.permItems)) d.talismanShop.permItems = [];
     if (!d.talismanShop.tempItems || typeof d.talismanShop.tempItems !== 'object') d.talismanShop.tempItems = {};
@@ -306,6 +316,42 @@
   }
   function energyKwh() { return (Number(g.plant.energyLevel) || 0) / UNITS_PER_KWH; }
   function currentKw() { var a = api(), st = a && a.getStats ? a.getStats() : {}; return Number(st.kw) || 0; }
+  function applianceActive(id) {
+    var ap = null;
+    for (var i = 0; i < APPLIANCES.length; i++) { if (APPLIANCES[i].id === id) { ap = APPLIANCES[i]; break; } }
+    if (!ap) return false;
+    if (ap.potion) {
+      var ek = APPLIANCE_ENDKEY[ap.potion];
+      var end = Number(((g.plant.potions) || {})[ek]) || 0;
+      return end > Date.now();
+    }
+    return (g.activeAppliances || []).indexOf(id) !== -1;
+  }
+  function applianceConsumptionKwh() {
+    var t = 0;
+    APPLIANCES.forEach(function (ap) { if (applianceActive(ap.id)) t += ap.kwh; });
+    return Math.round(t * 1000) / 1000;
+  }
+  function toggleAppliance(id) {
+    var ap = null;
+    for (var i = 0; i < APPLIANCES.length; i++) { if (APPLIANCES[i].id === id) { ap = APPLIANCES[i]; break; } }
+    if (!ap) return;
+    if (ap.potion) {
+      var now = Date.now();
+      var p = g.plant.potions || {};
+      var ek = APPLIANCE_ENDKEY[ap.potion];
+      if ((Number(p[ek]) || 0) > now) p[ek] = 0;
+      else p[ek] = now + 3600000;
+      g.plant.potions = p;
+    } else {
+      if (!g.activeAppliances) g.activeAppliances = [];
+      var idx = g.activeAppliances.indexOf(id);
+      if (idx === -1) g.activeAppliances.push(id);
+      else g.activeAppliances.splice(idx, 1);
+    }
+    save(); updateVisible();
+    toast((applianceActive(id) ? '🔌' : '⏹️') + ' ' + ap.name);
+  }
   function chipList() { return { icon: '⚡', label: 'kW' }; }
 
   /* ---------------- Azioni ---------------- */
@@ -475,6 +521,7 @@
     }
     if (act === 'sb-energy:0') { ensureLivePlant(); g.plant.energyLevel = 0; g.plant.energyZeroSinceTs = Date.now(); save(); updateVisible(); toast('🌑 Energia 0'); return; }
     if (act === 'sb-energy:300') { ensureLivePlant(); g.plant.energyLevel = ENERGY_MAX; g.plant.energyZeroSinceTs = null; g.plant.energyZeroHours = 0; save(); updateVisible(); toast('⚡ Energia piena (10 kWh)'); return; }
+    if (act.indexOf('sb-appliance:') === 0) { toggleAppliance(act.slice(13)); return; }
     if (act === 'sb-boost-all') {
       ensureLivePlant();
       var now = Date.now(), p = g.plant.potions || {};
@@ -583,6 +630,7 @@
             '<div class="gg-vcol"><div class="gg-vico" title="Energia (kWh)">⚡</div><div class="gg-vtrack"><div class="gg-vfill energy" id="gardenEnergyBar"></div></div><div class="gg-vpct" id="gardenEnergyMins">0,0 kWh</div></div>' +
             '<div class="gg-vcol"><div class="gg-vico" title="Acqua">💧</div><div class="gg-vtrack"><div class="gg-vfill water" id="gardenWaterBar"></div></div><div class="gg-vpct" id="gardenWaterPct">0%</div></div>' +
           '</div>' +
+          '<div class="gg-hbar" id="gardenKwBarWrap" title="Potenza (kW) vs energia (kWh)"><div class="gg-hbar-track"><div class="gg-hbar-fill" id="gardenKwBar"></div></div><div class="gg-hbar-txt" id="gardenKwConsumption">0,00 kWh</div></div>' +
           '<div class="gg-vmeter right">' +
             '<div class="gg-vcol"><div class="gg-vico" title="Temperatura">☀️</div><div class="gg-vtrack temp"><div class="gg-temp-ind" id="gardenSunIndicator"></div></div><div class="gg-vico">❄️</div><div class="gg-vpct" id="gardenSunPct">20°</div></div>' +
             '<div class="gg-vcol"><div class="gg-vico" title="Concime">🌾</div><div class="gg-vtrack"><div class="gg-vfill fert" id="gardenFertBar"></div></div><div class="gg-vpct" id="gardenFertPct">0%</div></div>' +
@@ -699,6 +747,10 @@
           '<button type="button" class="gg-sb" id="ggTestAddTalismans" data-gg="sb-tal">🌀 +10 Talismani</button>' +
           '<button type="button" class="gg-sb" id="ggTestAddChalDay" data-gg="sb-chal30">⏱️ +30gg Sfida</button>' +
         '</div>' +
+        '<div class="gg-sb-title">Elettrodomestici (kWh)</div>' +
+        '<div class="gg-grid2" id="ggSbAppliances">' +
+          APPLIANCES.map(function (ap) { return '<button type="button" class="gg-sb" data-gg="sb-appliance:' + ap.id + '">' + ap.ico + ' ' + ap.name + ' • ' + ap.kwh.toFixed(2).replace('.', ',') + ' kWh</button>'; }).join('') +
+        '</div>' +
       '</section>';
   }
 
@@ -739,6 +791,12 @@
     setTxt('gardenEnergyMins', f1(kwh) + ' kWh');
     setTxt('ggKwhTotal', '🔋 ' + f1(kwh) + ' / ' + KWH_MAX + ' kWh');
     setTxt('ggKwChip', '⚡ ' + f1(currentKw()) + ' kW');
+    // Piccola barra kW sotto la barra energia (max 3 kW, limitata da kWh sopra)
+    var nutKw = currentKw();
+    var barKw = Math.min(nutKw, kwh);
+    var kwPct = (barKw / 3) * 100;
+    var kwFill = $('gardenKwBar'); if (kwFill) kwFill.style.width = clamp(kwPct, 0, 100).toFixed(1) + '%';
+    setTxt('gardenKwConsumption', f2(applianceConsumptionKwh()) + ' kWh');
     var rawWater = hasSeed ? Math.round(Number(g.plant.waterLevel) || 0) : 0;
     var waterFill = $('gardenWaterBar'); if (waterFill) waterFill.style.height = clamp(rawWater, 0, 100).toFixed(0) + '%';
     setTxt('gardenWaterPct', rawWater + '%');
@@ -852,6 +910,12 @@
     var tm = g.sandbox.timeMode || 'auto';
     setTxt('ggTestTimeAuto', tm === 'auto' ? '🔄 Meteo & Ora Live ✓' : '🔄 Meteo & Ora Live');
     var autoB = $('ggTestTimeAuto'); if (autoB) autoB.classList.toggle('active', tm === 'auto');
+    // Elettrodomestici
+    var apBtns = document.querySelectorAll('[data-gg^="sb-appliance:"]');
+    Array.prototype.forEach.call(apBtns, function (b) {
+      var id = (b.getAttribute('data-gg') || '').slice(13);
+      b.classList.toggle('active', applianceActive(id));
+    });
   }
 
   /* ---------------- Stanze ---------------- */
