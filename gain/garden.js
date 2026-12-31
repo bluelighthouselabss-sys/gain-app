@@ -461,6 +461,11 @@
       save(); updateVisible(); toast('🕒 +3 ore');
       return;
     }
+    if (act === 'sb-tal') {
+      awardTalismans(10, 'Sandbox');
+      save(); updateVisible(); toast('🌀 +10 Talismani accreditati');
+      return;
+    }
     if (act === 'sb-energy:0') { ensureLivePlant(); g.plant.energyLevel = 0; g.plant.energyZeroSinceTs = Date.now(); save(); updateVisible(); toast('🌑 Energia 0'); return; }
     if (act === 'sb-energy:300') { ensureLivePlant(); g.plant.energyLevel = ENERGY_MAX; g.plant.energyZeroSinceTs = null; g.plant.energyZeroHours = 0; save(); updateVisible(); toast('⚡ Energia piena (10 kWh)'); return; }
     if (act === 'sb-boost-all') {
@@ -643,6 +648,7 @@
           '<button type="button" class="gg-sb" id="ggSbEnergy0" data-gg="sb-energy:0">🌑 Energia 0</button>' +
           '<button type="button" class="gg-sb" id="ggSbEnergy300" data-gg="sb-energy:300">⚡ Energia 10 kWh</button>' +
           '<button type="button" class="gg-sb" id="ggSbSky3h" data-gg="sb-sky3h">🕒 +3h Sole / Luna</button>' +
+          '<button type="button" class="gg-sb" id="ggSbTal" data-gg="sb-tal">🌀 +10 Talismani</button>' +
         '</div>' +
         '<div class="gg-sb-title">Stadi</div>' +
         '<div class="gg-grid5">' +

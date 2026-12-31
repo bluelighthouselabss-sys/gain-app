@@ -2312,6 +2312,21 @@
       if (expiredCount > 0) lines.push(`🗑️ Portapranzo: <strong style="color:var(--red);">${expiredCount} pasti scaduti</strong>`);
       if (sundayRewards.length) lines.push(`🏆 <strong>Premio Domenicale:</strong> <span style="color:var(--green);">${sundayRewards.join(" • ")}</span>`);
       if (vt > 0) lines.push(`🫙 Video: <strong style="color:var(--green);">+${fZ(vt)}</strong>`);
+      try {
+        const gf = document.getElementById("gainFrame");
+        const api = gf && gf.contentWindow && gf.contentWindow.GainGardenAPI ? gf.contentWindow.GainGardenAPI : null;
+        if (api) {
+          const stg = typeof api.getStats === "function" ? api.getStats() : null;
+          const tal = typeof api.getTalismans === "function" ? Number(api.getTalismans()) || 0 : 0;
+          if (stg) {
+            if (Number(stg.sportMin) > 0) lines.push(`🏃 Sport: <strong>${fmtMin(stg.sportMin)} min</strong>`);
+            if (Number(stg.zenMin) > 0) lines.push(`🧘 Zen: <strong>${fmtMin(stg.zenMin)} min</strong>`);
+            if (Number(stg.kw) > 0) lines.push(`⚡ kW: <strong>${Number(stg.kw).toFixed(2)}</strong>`);
+            if (Number(stg.kwh) > 0) lines.push(`🔋 kWh: <strong>${Number(stg.kwh).toFixed(2)}</strong>`);
+          }
+          lines.push(`🌀 Talismani: <strong>${tal.toFixed(2)}</strong>`);
+        }
+      } catch (e) { /* ignore */ }
       setHtml("midnightSummaryText", lines.join("<br/><br/>"));
       document.getElementById("modalMidnightSummary")?.classList.add("open");
     }
