@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#05060a">
   <title>Gain control</title>
-  <link rel="stylesheet" href="style.css?v=20261230-39">
+  <link rel="stylesheet" href="style.css?v=20261231-40">
 </head>
 <body>
 
@@ -139,20 +139,37 @@
 
 <div class="app">
   <header class="topbar">
-    <div class="brand-pill">
-      <svg class="ic apple"><use href="#i-apple"/></svg>
-      <span class="brand-name">Gain control</span>
-      <span class="ai-badge"><svg class="ic"><use href="#i-sparkle"/></svg>AI</span>
+    <div class="hub-panels" aria-label="Hub e Garden">
+      <div class="hub-panel hub on" data-panel="hub">
+        <div class="hub-rooms" data-rooms="hub" hidden>
+          <button type="button" class="hub-room" data-hub-room="balance" aria-label="Balance" title="Balance">⚖️</button>
+          <button type="button" class="hub-room" data-hub-room="osservatorio" aria-label="Osservatorio" title="Osservatorio">🔭</button>
+          <button type="button" class="hub-room" data-hub-room="sfida" aria-label="Sfida" title="Sfida">🏔️</button>
+          <button type="button" class="hub-room" data-hub-room="faro" aria-label="Faro" title="Faro">🚨</button>
+        </div>
+        <button type="button" class="hub-neon" data-hub-panel="hub" aria-label="Hub" aria-expanded="false">Hub</button>
+      </div>
+      <div class="hub-panel garden" data-panel="garden">
+        <div class="hub-rooms" data-rooms="garden" hidden>
+          <button type="button" class="hub-room" data-hub-room="vivaio" aria-label="Vivaio" title="Vivaio">🏪</button>
+          <button type="button" class="hub-room" data-hub-room="magazzino" aria-label="Magazzino" title="Magazzino">🪵</button>
+        </div>
+        <button type="button" class="hub-neon" data-hub-panel="garden" aria-label="Garden" aria-expanded="false">Garden</button>
+      </div>
     </div>
-    <button class="round-btn" id="profileOpen" aria-label="I tuoi dati">
-      <svg class="ic"><use href="#i-sliders"/></svg>
-    </button>
-    <span class="talisman-pill" id="talismanTotal" aria-label="Talismani totali">🌀 0.00</span>
   </header>
+  <div class="page-head" id="pageHead" data-view="food">
+    <h2 class="section-title page-title" id="pageTitle">Cibo</h2>
+    <div class="page-head-right">
+      <button class="round-btn" id="profileOpen" aria-label="I tuoi dati">
+        <svg class="ic"><use href="#i-sliders"/></svg>
+      </button>
+      <span class="talisman-pill" id="talismanTotal" aria-label="Talismani totali">🌀 0.00</span>
+    </div>
+  </div>
 
   <!-- SPORT TAB -->
   <div class="tabpage" id="tabWorkout" hidden>
-    <h2 class="section-title page-title">Sport</h2>
     <p class="log-hint tab-hint">Conferma ogni serie in un allenamento: l'AI aggiorna la mappa muscolare e la linea di progresso.</p>
 
     <nav class="week" id="sportWeek" aria-label="Giorni"></nav>
@@ -195,7 +212,6 @@
 
   <!-- ZEN TAB -->
   <div class="tabpage" id="tabZen" hidden>
-    <h2 class="section-title page-title">Zen</h2>
     <p class="log-hint tab-hint">Conferma ogni asana: l'AI aggiorna l'equilibrio dei chakra e il tempo di pratica.</p>
 
     <nav class="week" id="zenWeek" aria-label="Giorni"></nav>
@@ -238,7 +254,6 @@
 
   <!-- HABIT TAB -->
   <div class="tabpage" id="tabHabit" hidden>
-    <h2 class="section-title page-title">Habit</h2>
     <p class="log-hint tab-hint">Scegli un giorno in alto: vedi solo gli habit previsti per quel giorno.</p>
 
     <nav class="week" id="habitWeek" aria-label="Giorni"></nav>
@@ -258,11 +273,6 @@
 
   <!-- FOOD TAB -->
   <div class="tabpage" id="tabFood">
-
-    <div class="setup" id="setupBanner" hidden>
-      <span>Dati predefiniti in uso</span>
-      <button id="setupBtn">Imposta i tuoi dati</button>
-    </div>
 
     <nav class="week" id="weekStrip" aria-label="Giorni"></nav>
 
@@ -335,11 +345,15 @@
       <svg class="ic"><use href="#i-plus"/></svg>Aggiungi piatto
     </button>
     <div id="foodScore" class="score-slot" hidden></div>
+
+    <div class="setup" id="setupBanner" hidden>
+      <span>Dati predefiniti in uso</span>
+      <button id="setupBtn">Imposta i tuoi dati</button>
+    </div>
   </div>
 
   <!-- SLEEP TAB -->
   <div class="tabpage" id="tabSleep" hidden>
-    <h2 class="section-title page-title">Sonno</h2>
     <nav class="week" id="sleepWeek" aria-label="Giorni"></nav>
     <section class="sleep-card card" id="sleepCard">
       <div class="sleep-ico"><svg class="ic"><use href="#i-moon"/></svg></div>
@@ -374,6 +388,10 @@
     <div id="sleepList"></div>
     <div id="sleepScore" class="score-slot" hidden></div>
   </div>
+
+  <!-- Aree Hub/Garden: per ora vuote -->
+  <div class="tabpage empty-view" id="gardenView" hidden></div>
+  <div class="tabpage empty-view" id="roomView" hidden></div>
 
 <section class="full" id="sleepAudioScreen" aria-hidden="true">
   <div class="full-inner sleep-audio-screen">
@@ -1010,8 +1028,8 @@
 </div>
 
 <script src="scenes.js"></script>
-<script src="app.js?v=20261230-39"></script>
-<script src="notes.js?v=20261230-39"></script>
+<script src="app.js?v=20261231-40"></script>
+<script src="notes.js?v=20261231-40"></script>
 <script>
 // Reset button: clear profile, meals, workouts, yoga, sleep and habits in this browser, keep AI settings, then reload.
 document.getElementById('resetData').addEventListener('click', function () {
