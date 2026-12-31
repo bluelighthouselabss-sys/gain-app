@@ -799,6 +799,7 @@
     var energyCap = kwh > 0 ? kwh : Infinity;
     var barKw = Math.min(consumption, nutCap, energyCap);
     var kwPct = (barKw / 3) * 100;
+    if (consumption > 0 && kwPct < 4) kwPct = 4;
     var kwFill = $('gardenKwBar'); if (kwFill) kwFill.style.width = clamp(kwPct, 0, 100).toFixed(1) + '%';
     setTxt('gardenKwConsumption', f2(consumption) + ' kWh');
     var rawWater = hasSeed ? Math.round(Number(g.plant.waterLevel) || 0) : 0;
