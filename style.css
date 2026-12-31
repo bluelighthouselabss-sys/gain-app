@@ -2248,6 +2248,9 @@ body.show-mode-bar .mode-bar { display: grid; }
 
 
 /* ===== Gain embedded (anteprima) ===== */
+/* Barra in alto di Minute5 nascosta: impostazioni, PIGGY SMOKE, Piggy AI */
+#topStickyBar { display: none !important; }
+
 .gain-embed { margin: 0 -12px; }
 #view-home > *:not(#gainEmbed) { display: none !important; }
 #gainEmbed iframe { display: block; width: 100%; height: 716px; border: 0; background: #06070b; }

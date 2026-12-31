@@ -7,6 +7,17 @@
     var hub = document.querySelector('[data-hub-panel="hub"]');
     if (document.body.classList.contains("hub-other") && hub) hub.click();
   }
+  /* Tasto tondo prima del saldo (ex "I tuoi dati"): apre le impostazioni di Minute5 */
+  document.addEventListener("click", function (ev) {
+    var t = ev.target;
+    if (t && t.closest && t.closest("#profileOpen")) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      if (typeof ev.stopImmediatePropagation === "function") ev.stopImmediatePropagation();
+      try { window.parent.postMessage({ type: "m5-gain", action: "settings" }, "*"); } catch (e) {}
+    }
+  }, true);
+
   window.addEventListener("message", function (ev) {
     var d = ev.data;
     if (!d || typeof d !== "object" || d.type !== "m5-gain") return;

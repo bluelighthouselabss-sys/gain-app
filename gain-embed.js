@@ -97,6 +97,16 @@
     if (piggy) piggy.addEventListener("click", function () {
       postToGain({ type: "m5-gain", action: "home" });
     });
+    window.addEventListener("message", function (ev) {
+      var d = ev.data;
+      if (!d || typeof d !== "object" || d.type !== "m5-gain") return;
+      if (d.action === "settings") {
+        var dr = document.getElementById("sideDrawer");
+        var bk = document.getElementById("drawerBackdrop");
+        if (dr) dr.classList.add("open");
+        if (bk) bk.classList.add("open");
+      }
+    });
     var views = document.querySelectorAll(".view");
     if (views.length && window.MutationObserver) {
       var mo = new MutationObserver(syncGainMode);
