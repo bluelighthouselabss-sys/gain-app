@@ -791,12 +791,16 @@
     setTxt('gardenEnergyMins', f1(kwh) + ' kWh');
     setTxt('ggKwhTotal', '🔋 ' + f1(kwh) + ' / ' + KWH_MAX + ' kWh');
     setTxt('ggKwChip', '⚡ ' + f1(currentKw()) + ' kW');
-    // Piccola barra kW sotto la barra energia (max 3 kW, limitata da kWh sopra)
+    // Piccola barra kW sotto la barra energia (max 3 kW, rispetta nutrizione e kWh sopra)
     var nutKw = currentKw();
-    var barKw = Math.min(nutKw, kwh);
+    var consumption = applianceConsumptionKwh();
+    // 0 = nessun vincolo (es. nessuna nutrizione/energia impostata): non blocca la visualizzazione
+    var nutCap = nutKw > 0 ? nutKw : Infinity;
+    var energyCap = kwh > 0 ? kwh : Infinity;
+    var barKw = Math.min(consumption, nutCap, energyCap);
     var kwPct = (barKw / 3) * 100;
     var kwFill = $('gardenKwBar'); if (kwFill) kwFill.style.width = clamp(kwPct, 0, 100).toFixed(1) + '%';
-    setTxt('gardenKwConsumption', f2(applianceConsumptionKwh()) + ' kWh');
+    setTxt('gardenKwConsumption', f2(consumption) + ' kWh');
     var rawWater = hasSeed ? Math.round(Number(g.plant.waterLevel) || 0) : 0;
     var waterFill = $('gardenWaterBar'); if (waterFill) waterFill.style.height = clamp(rawWater, 0, 100).toFixed(0) + '%';
     setTxt('gardenWaterPct', rawWater + '%');
