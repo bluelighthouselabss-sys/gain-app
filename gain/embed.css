@@ -32,11 +32,17 @@
   text-shadow: none;
 }
 #tabbar .tab-btn .ic { font-size: 1.24rem; width: 1.24rem; height: 1.24rem; }
-#tabbar .tab-btn.on { color: var(--gold2, #fff176); text-shadow: 0 0 10px rgba(248, 223, 165, .4); }
-#tabbar .tab-btn.sport.on,
-#tabbar .tab-btn.zen.on,
-#tabbar .tab-btn.habit.on,
-#tabbar .tab-btn.food.on,
-#tabbar .tab-btn.sleep.on { color: var(--gold2, #fff176); }
+#tabbar .tab-btn.sport { color: #5aa9ff; }
+#tabbar .tab-btn.zen { color: #c084fc; }
+#tabbar .tab-btn.habit { color: #ff8a3d; }
+#tabbar .tab-btn.food { color: #3ee38a; }
+#tabbar .tab-btn.sleep { color: #8fb7ff; }
+#tabbar .tab-btn:not(.on) { opacity: .55; }
+#tabbar .tab-btn.on { opacity: 1; text-shadow: none; }
+#tabbar .tab-btn.sport.on { color: #5aa9ff; }
+#tabbar .tab-btn.zen.on { color: #c084fc; }
+#tabbar .tab-btn.habit.on { color: #ff8a3d; }
+#tabbar .tab-btn.food.on { color: #3ee38a; }
+#tabbar .tab-btn.sleep.on { color: #8fb7ff; }
 #tabbar .tab-btn.on::before { display: none; }
 #tabbar .tab-btn:active { opacity: 1; }
