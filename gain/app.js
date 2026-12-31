@@ -186,6 +186,7 @@
     }
     head.setAttribute('data-view', view);
     title.textContent = txt;
+    if (document.body) document.body.classList.toggle('view-habit', view === 'habit');
   }
   function showHubView() {
     var ids = { workout: '#tabWorkout', zen: '#tabZen', habit: '#tabHabit', food: '#tabFood', sleep: '#tabSleep' };

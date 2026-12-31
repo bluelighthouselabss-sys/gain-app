@@ -2939,3 +2939,72 @@ body.hub-other .tabbar, body.hub-other #aiFab, body.hub-other #diaryFab { displa
 .gg-hbar-track { width: 72px; height: 8px; border-radius: 999px; background: rgba(6,4,14,.8); border: 1px solid rgba(255,255,255,.26); overflow: hidden; position: relative; }
 .gg-hbar-fill { height: 100%; width: 0%; border-radius: 999px; background: linear-gradient(90deg, #fde047, #f5a524); box-shadow: 0 0 6px rgba(250,204,21,.7); transition: width .35s ease; }
 .gg-hbar-txt { font-size: .48rem; line-height: 11px; font-weight: 800; color: #fff; text-shadow: 0 1px 3px #000; white-space: nowrap; }
+
+/* ================= v42: Habit night theme (rif. Blue Light) ================= */
+/* Sfondo notturno neutro quando si e' su Habit */
+body.view-habit {
+  background:
+    radial-gradient(120% 42% at 50% 0%, rgba(255, 138, 61, .07), transparent 60%),
+    #070709;
+}
+
+/* Banner alberi di notte sopra il titolo Habit */
+.night-banner { display: none; }
+body.view-habit .night-banner {
+  display: block;
+  position: relative;
+  margin: 4px -16px 0;
+  height: 132px;
+  pointer-events: none;
+  z-index: 0;
+}
+.night-banner-svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
+body.view-habit .page-head { position: relative; z-index: 2; margin-top: -44px; }
+body.view-habit .tabpage { position: relative; z-index: 1; }
+
+/* Pannelli Hub / Garden in stile pillola */
+.hub-panels { grid-template-columns: 1fr 1fr; gap: 10px; align-items: center; }
+.hub-panel .hub-neon {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  width: 100%; padding: 12px 10px; border-radius: 18px;
+  font-weight: 800; font-size: 15px; letter-spacing: 0; text-transform: none;
+  color: #9ba3a0; background: #121514; border: 1.5px solid rgba(255, 255, 255, .08);
+  text-shadow: none; box-shadow: none;
+  transition: background .2s ease, border-color .2s ease, box-shadow .2s ease, transform .15s ease;
+}
+.hub-panel .hub-neon .hub-ico { width: 20px; height: 20px; color: currentColor; }
+.hub-panel:not(.on) .hub-neon {
+  opacity: 1; border-color: rgba(255, 255, 255, .08);
+  background: #121514; color: #9ba3a0; text-shadow: none; box-shadow: none;
+}
+.hub-panel[data-panel="garden"] .hub-neon .hub-ico { color: #4ade80; }
+.hub-panel[data-panel="hub"].on .hub-neon {
+  color: #ff8a3d; border-color: rgba(255, 138, 61, .9);
+  background: linear-gradient(180deg, rgba(255, 138, 61, .20), rgba(255, 138, 61, .10));
+  box-shadow: 0 0 20px -6px rgba(255, 138, 61, .55), inset 0 1px 0 rgba(255, 255, 255, .06);
+  text-shadow: none;
+}
+.hub-panel[data-panel="garden"].on .hub-neon {
+  color: #4ade80; border-color: rgba(74, 222, 128, .75);
+  background: linear-gradient(180deg, rgba(74, 222, 128, .18), rgba(74, 222, 128, .08));
+  box-shadow: 0 0 20px -6px rgba(74, 222, 128, .5);
+  text-shadow: none;
+}
+
+/* Giorno selezionato arancione */
+.week .day.sel {
+  background: rgba(255, 138, 61, .10);
+  border-color: #ff8a3d;
+  box-shadow: 0 0 16px -4px rgba(255, 138, 61, .75);
+}
+.week .day.sel .dnum { background: transparent; color: #fff; }
+.week .day.sel::before { display: none; }
+.week .day.sel .dow { color: #ff8a3d; font-weight: 800; text-decoration: none; }
+.week .day.sel::after {
+  content: ''; position: absolute; left: 50%; bottom: -7px; transform: translateX(-50%);
+  width: 0; height: 0; border-left: 6px solid transparent; border-right: 6px solid transparent;
+  border-top: 7px solid #ff8a3d; filter: drop-shadow(0 0 6px rgba(255, 138, 61, .8));
+}
+
+/* Tab Habit attiva arancione */
+.tabbar .tab-btn.habit.on { color: #ff8a3d; }
