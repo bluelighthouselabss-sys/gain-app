@@ -578,6 +578,18 @@
             '<span class="gg-chip kwh" id="ggKwhTotal">🔋 0,0 kWh</span>' +
           '</div>' +
         '</div>' +
+        '<div class="gg-card" style="margin-bottom:12px;">' +
+          '<div class="gg-ctit"><span> Azioni quotidiane anti-voglia</span><span class="gg-tag">raccogli nello scaffale Boost</span></div>' +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;padding:6px 0;">' +
+            '<button type="button" class="gg-small" id="btnActWater">💧<br><small>Acqua</small></button>' +
+            '<button type="button" class="gg-small" id="btnActGum">🍬<br><small>Gomma</small></button>' +
+            '<button type="button" class="gg-small" id="btnActWalk">🚶‍♂️<br><small>Passeggia</small></button>' +
+            '<button type="button" class="gg-small" id="btnActCare">🌀<br><small>4-7-8</small></button>' +
+            '<button type="button" class="gg-small" id="btnActMem">🃏<br><small>Memory</small></button>' +
+            '<button type="button" class="gg-small" id="btnActRadio">📻<br><small>Radio</small></button>' +
+            '<button type="button" class="gg-small" id="btnActTv">📺<br><small>TV</small></button>' +
+          '</div>' +
+        '</div>' +
         '<div class="gg-hud" id="gardenEnvHud">' +
           '<button type="button" class="gg-hud-btn" data-gg="hud-window" id="btnHudCycleWindow">🪟 Finestra: 100%</button>' +
           '<button type="button" class="gg-hud-btn" data-gg="hud-shutter" id="btnHudCycleShutter">🎚️ Serranda: 100%</button>' +
