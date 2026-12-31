@@ -1,0 +1,39 @@
+name: Deploy Minute5 Gain
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.deploy-minute5-gain'
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download files
+        run: |
+          set -euo pipefail
+          BASE="https://minute5-gain-biz8oh-preview.freebuff.site"
+          rm -f notes.js .deploy-minute5-gain
+          rm -rf scenes gain
+          mkdir -p scenes gain/scenes
+          for f in index.html style.css app.js gain-embed.js garden-engine.js scenes.js; do
+            curl -fsSL "$BASE/$f" -o "$f"
+          done
+          for f in garden_day.png garden_night.png jar_light_off.png jar_light_on.png room_day.png room_light_off.png room_light_on.png room_night.png; do
+            curl -fsSL "$BASE/scenes/$f" -o "scenes/$f"
+          done
+          for f in index.html style.css app.js notes.js scenes.js garden.js garden-engine.js garden-scenes.js embed.css embed-bridge.js; do
+            curl -fsSL "$BASE/gain/$f" -o "gain/$f"
+          done
+          for f in room_day.png room_night.png room_light_off.png room_light_on.png; do
+            curl -fsSL "$BASE/gain/scenes/$f" -o "gain/scenes/$f"
+          done
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Deploy Minute5 with Gain"
+          git push
