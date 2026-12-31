@@ -7850,7 +7850,7 @@
   }
   function rPlan() {
     document.querySelectorAll(".plan-mode-card").forEach(c => {
-      c.style.display = c.classList.contains("is-modal-open") ? "" : "none";
+      c.style.display = (c.dataset.planmode === (st.activeMode || "smoke")) ? "" : "none";
     });
     const openBtn = document.getElementById("btnOpenPlanDataModal");
     if (openBtn) {

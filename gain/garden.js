@@ -74,7 +74,13 @@
   function f1(n) { return (Math.round((Number(n) || 0) * 10) / 10).toFixed(1).replace('.', ','); }
   function f2(n) { return (Math.round((Number(n) || 0) * 100) / 100).toFixed(2).replace('.', ','); }
   function fmtMin(n) { var v = Number(n) || 0; return Number.isInteger(v) ? String(v) : v.toFixed(1).replace('.', ','); }
-  function dkey(d) { d = d || new Date(); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+  function dkey(d) {
+    if (!d) {
+      try { var _sd = localStorage.getItem('m5_sim_day'); if (_sd && /^\d{4}-\d{2}-\d{2}$/.test(_sd)) { var _pp = _sd.split('-'); d = new Date(Number(_pp[0]), Number(_pp[1]) - 1, Number(_pp[2])); } } catch (e) {}
+    }
+    d = d || new Date();
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  }
   function $(id) { return document.getElementById(id); }
   function setTxt(id, t) { var el = $(id); if (el && el.textContent !== String(t)) el.textContent = t; }
   function setHtml(id, h) { var el = $(id); if (el && el._gh !== h) { el._gh = h; el.innerHTML = h; } }

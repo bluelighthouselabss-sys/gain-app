@@ -79,6 +79,7 @@
     TODAY = parseDayKey(day);
     TODAY_KEY = day;
     try { if (typeof renderAll === 'function') renderAll(); } catch (e) {}
+    try { if (window.GainGarden && window.GainGarden.refresh) window.GainGarden.refresh(); } catch (e) {}
   };
 
   function loadJSON(key, fallback) {
