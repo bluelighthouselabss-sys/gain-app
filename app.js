@@ -4,6 +4,15 @@
   const VIDEO_LIMIT = 15;
   const MIN_PAY = 100;
   const ENERGY_MAX = 300;
+  const APPLIANCES = [
+    { id: "radio", ico: "📻", name: "Radio (Frequenze)", kwh: 0.01, potion: "radio" },
+    { id: "gramo", ico: "🎵", name: "Grammofono", kwh: 0.02, potion: "walk" },
+    { id: "neon", ico: "💡", name: "Lampada al neon bianca", kwh: 0.03, potion: null },
+    { id: "fan", ico: "🌀", name: "Ventilatore", kwh: 0.05, potion: "care" },
+    { id: "uv", ico: "🟣", name: "Lampada Fito-UV", kwh: 0.10, potion: "tv" },
+    { id: "lampadario", ico: "🕯️", name: "Lampadario", kwh: 0.05, potion: null }
+  ];
+  const APPLIANCE_ENDKEY = { radio: "radioEnd", walk: "walkEnd", care: "sunEnd", tv: "tvEnd" };
   const MAX_FOOD_STASH = 5;
   const MAX_CUSTOM_HABITS = 6;
   const CAL_PER_OXY = 300;
@@ -1016,7 +1025,8 @@
         boostInventory: { water: 0, gum: 0, walk: 0, care: 0, mem: 0, radio: 0, tv: 0 },
         potions: { waterEnd: 0, gumEnd: 0, walkEnd: 0, sunEnd: 0, memEnd: 0, radioEnd: 0, tvEnd: 0 },
         potionCapMs: { waterEnd: 3600000, gumEnd: 3600000, walkEnd: 3600000, sunEnd: 3600000, memEnd: 3600000, radioEnd: 3600000, tvEnd: 3600000 },
-        usedToday: { water: false, gum: false, walk: false, care: false, mem: false, radio: false, tv: false }
+        usedToday: { water: false, gum: false, walk: false, care: false, mem: false, radio: false, tv: false },
+        activeAppliances: []
       },
       sandbox: {
         timeMode: "auto", skyHourOffset: 0, piggyTime: null, jarTime: null,
@@ -1270,7 +1280,8 @@
           boostInventory: { ...d.plant.boostInventory, ...(p.plant?.boostInventory || {}) },
           potions: { ...d.plant.potions, ...(p.plant?.potions || {}) },
           potionCapMs: { ...d.plant.potionCapMs, ...(p.plant?.potionCapMs || {}) },
-          usedToday: { ...d.plant.usedToday, ...(p.plant?.usedToday || {}) }
+          usedToday: { ...d.plant.usedToday, ...(p.plant?.usedToday || {}) },
+          activeAppliances: Array.isArray(p.plant?.activeAppliances) ? p.plant.activeAppliances : []
         },
         sandbox: {
           ...d.sandbox, ...(p.sandbox || {}),
@@ -1678,6 +1689,38 @@
     const p = st.plant.potions || {}, gramoOn = (p.walkEnd || 0) > now, radioOn = (p.radioEnd || 0) > now, uvOn = (p.tvEnd || 0) > now, fanOn = (p.sunEnd || 0) > now;
     const electricCount = (gramoOn ? 1 : 0) + (radioOn ? 1 : 0) + (uvOn ? 1 : 0) + (fanOn ? 1 : 0);
     return { rate: Math.min(3, 1 + electricCount), electricCount, gramoOn, radioOn, uvOn, fanOn };
+  }
+  function applianceActive(id) {
+    const ap = APPLIANCES.find(a => a.id === id);
+    if (!ap) return false;
+    if (ap.potion) {
+      const ek = APPLIANCE_ENDKEY[ap.potion];
+      const end = Number((st.plant.potions || {})[ek]) || 0;
+      return end > Date.now();
+    }
+    return (st.plant.activeAppliances || []).indexOf(id) !== -1;
+  }
+  function applianceConsumptionKwh() {
+    let t = 0;
+    APPLIANCES.forEach(ap => { if (applianceActive(ap.id)) t += ap.kwh; });
+    return Math.round(t * 1000) / 1000;
+  }
+  function toggleAppliance(id) {
+    const ap = APPLIANCES.find(a => a.id === id);
+    if (!ap) return;
+    if (ap.potion) {
+      const now = Date.now();
+      const p = st.plant.potions || (st.plant.potions = {});
+      const ek = APPLIANCE_ENDKEY[ap.potion];
+      if ((Number(p[ek]) || 0) > now) p[ek] = 0;
+      else p[ek] = now + 3600000;
+    } else {
+      if (!Array.isArray(st.plant.activeAppliances)) st.plant.activeAppliances = [];
+      const idx = st.plant.activeAppliances.indexOf(id);
+      if (idx === -1) st.plant.activeAppliances.push(id);
+      else st.plant.activeAppliances.splice(idx, 1);
+    }
+    save(); renderAll();
   }
   function getActiveBoostCount() {
     const now = Date.now(), p = st.plant?.potions || {}, energyMin = Math.max(0, Math.min(ENERGY_MAX, Number(st.plant?.energyLevel ?? 0)));
@@ -5025,6 +5068,14 @@
 
     if (document.getElementById("gardenEnergyBar")) document.getElementById("gardenEnergyBar").style.height = Math.min(100, (energyMin / ENERGY_MAX) * 100) + "%";
     setTxt("gardenEnergyMins", `${(energyMin / 30).toFixed(1).replace(".", ",")} kWh`);
+    const _kwhAbove = energyMin / 30;
+    const _consumption = applianceConsumptionKwh();
+    const _barKw = Math.min(_consumption, _kwhAbove > 0 ? _kwhAbove : Infinity);
+    let _kwPct = (_barKw / 3) * 100;
+    if (_consumption > 0 && _kwPct < 4) _kwPct = 4;
+    const _kwFill = document.getElementById("gardenKwBar");
+    if (_kwFill) _kwFill.style.width = Math.max(0, Math.min(100, _kwPct)).toFixed(1) + "%";
+    setTxt("gardenKwConsumption", `${_consumption.toFixed(2).replace(".", ",")} kWh`);
     const eDrainArr = document.getElementById("energyDrainArr"), eInfo = getEnergyConsumptionInfo();
     if (eDrainArr) { eDrainArr.className = "water-drain-arr" + (energyMin > 0 && eInfo.electricCount > 0 ? " down" : ""); eDrainArr.textContent = "▼"; }
     if (document.getElementById("gardenWaterBar")) document.getElementById("gardenWaterBar").style.height = Math.min(100, Math.max(0, rawWater)) + "%";
@@ -7933,6 +7984,10 @@
       openBtn.style.background = `${mCol}22`;
     }
     renderSessionPlan(); renderFoodMealsList(); renderCustomConfigPickers();
+    ["sbApplRadio","sbApplGramo","sbApplNeon","sbApplFan","sbApplUv","sbApplLamp"].forEach((id, i) => {
+      const b = document.getElementById(id);
+      if (b) b.classList.toggle("active", applianceActive(APPLIANCES[i].id));
+    });
     updatePlanTopBannersOnly("fitness"); updatePlanTopBannersOnly("zen");
     ["sober", "food", "bet", "custom", "fitness", "zen"].forEach(renderWeeklyProgramList);
     const wu = getWarmupInfo(), wb = document.getElementById("planWarmupBanner");
@@ -9288,6 +9343,12 @@
   });
   onClick("testTimeAuto", () => { st.sandbox.timeMode = "auto"; st.sandbox.skyHourOffset = 0; st.sandbox.piggyTime = null; st.sandbox.jarTime = null; st.sandbox.windOverride = null; st.sandbox.plantHot = false; st.sandbox.plantCold = false; if (!st.simWeather) st.simWeather = {}; st.simWeather.todaySnowMode = rollSeasonalSnowWeather(st.currentDayKey); fetchWeather(); nudgeTempTowardEquilibrium(0.75); save(); renderAll(); });
   onClick("testEnergyZero", () => { st.plant.seedPurchased = true; st.plant.energyLevel = 0; save(); renderAll(); });
+  onClick("sbApplRadio", () => { toggleAppliance("radio"); });
+  onClick("sbApplGramo", () => { toggleAppliance("gramo"); });
+  onClick("sbApplNeon", () => { toggleAppliance("neon"); });
+  onClick("sbApplFan", () => { toggleAppliance("fan"); });
+  onClick("sbApplUv", () => { toggleAppliance("uv"); });
+  onClick("sbApplLamp", () => { toggleAppliance("lampadario"); });
   onClick("testEnergyFull", () => { st.plant.energyLevel = 300; st.balances.fitness = Math.max(300, Number(st.balances.fitness) || 0); save(); renderAll(); });
   onClick("testPiggyDay", () => { st.sandbox.piggyTime = "morning"; save(); renderAll(); });
   onClick("testPiggyNight", () => { st.sandbox.piggyTime = "evening"; save(); renderAll(); });

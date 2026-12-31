@@ -2311,3 +2311,9 @@ body.nav-top .view:not(#view-home) { padding-top: 74px; }
 #bottomNav.jar-hidden #slotJar { display: none; }
 #bottomNav.jar-hidden #navPiggyBtn.active { border-radius: 999px 0 0 999px; }
 #bottomNav.jar-hidden #navGardenBtn.active { border-radius: 0 999px 999px 0; }
+
+/* kW bar under energy bar */
+.kw-bar-wrap { width: 100%; max-width: 60px; display: flex; flex-direction: column; gap: 2px; margin-top: 4px; }
+.kw-bar-track { width: 100%; height: 6px; border-radius: 999px; background: rgba(6,4,14,.8); border: 1px solid rgba(255,255,255,.26); overflow: hidden; }
+.kw-bar-fill { height: 100%; width: 0%; border-radius: 999px; background: linear-gradient(90deg, #fde047, #f5a524); transition: width .35s ease; }
+.kw-bar-txt { font-size: .5rem; font-weight: 800; color: #fff; text-shadow: 0 1px 3px #000; white-space: nowrap; }

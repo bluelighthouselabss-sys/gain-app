@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
   <meta name="theme-color" content="#07060b" />
   <title>Minute5 • Piggy Smoke</title>
-  <link rel="stylesheet" href="style.css?v=20261231-13" />
+  <link rel="stylesheet" href="style.css?v=20261231-14" />
 </head>
 <body>
   <div class="dbak" id="drawerBackdrop"></div>
@@ -347,6 +347,7 @@
             </div>
             <div class="vmeter-track"><div class="vmeter-fill energy" id="gardenEnergyBar"></div></div>
             <div class="vmeter-pct vmeter-pct-aligned" id="gardenEnergyMins">0,0 kWh</div>
+            <div class="kw-bar-wrap" id="gardenKwBarWrap" title="Potenza (kW) vs energia (kWh)"><div class="kw-bar-track"><div class="kw-bar-fill" id="gardenKwBar"></div></div><div class="kw-bar-txt" id="gardenKwConsumption">0,00 kWh</div></div>
             <div class="vmeter-pct-spacer" aria-hidden="true"></div>
             <div class="water-drain-arr" id="energyDrainArr">▼</div>
           </div>
@@ -1391,6 +1392,15 @@
           <button class="mbtn2" id="btnCreditTalismans" type="button" style="grid-column:1 / -1;border-color:#a78bfa;color:#ddd6fe;">🌀 +10 Talismani (Gain)</button>
           <button class="mbtn2" id="btnToggleJarSection" type="button" style="grid-column:1 / -1;border-color:#fbbf24;color:#fde68a;">🫙 Rimuovi sezione Jar</button>
         </div></div>
+        <div class="ctit" style="margin-top:10px;">🔌 Elettrodomestici (kWh)</div>
+        <div class="sbox"><div class="srow">
+          <button class="mbtn2" id="sbApplRadio" type="button">📻 Radio (Frequenze) • 0,01 kWh</button>
+          <button class="mbtn2" id="sbApplGramo" type="button">🎵 Grammofono • 0,02 kWh</button>
+          <button class="mbtn2" id="sbApplNeon" type="button">💡 Lampada al neon bianca • 0,03 kWh</button>
+          <button class="mbtn2" id="sbApplFan" type="button">🌀 Ventilatore • 0,05 kWh</button>
+          <button class="mbtn2" id="sbApplUv" type="button">🟣 Lampada Fito-UV • 0,10 kWh</button>
+          <button class="mbtn2" id="sbApplLamp" type="button">🕯️ Lampadario • 0,05 kWh</button>
+        </div></div>
         <button class="blux danger" id="btnResetApp" type="button">🗑️ Azzera Tutti i Dati</button>
       </div>
 
@@ -1730,7 +1740,7 @@
 
   <script src="garden-engine.js?v=20261202-3"></script>
   <script src="scenes.js?v=20261202-3"></script>
-  <script src="app.js?v=20261231-21"></script>
+  <script src="app.js?v=20261231-27"></script>
   <script src="gain-embed.js?v=13"></script>
 </body>
 </html>
