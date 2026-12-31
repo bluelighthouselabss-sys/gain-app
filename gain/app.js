@@ -106,7 +106,7 @@
     try { if (window.GainGarden && window.GainGarden.refresh) window.GainGarden.refresh(); } catch (e) { /* ignore */ }
   }
   var activeTab = 'food';
-  var hubArea = (window.self !== window.top) ? 'garden' : 'hub'; // 'hub' | 'garden' | 'room'
+  var hubArea = 'hub'; // 'hub' | 'garden' | 'room'
   var hubRoom = null; // chiave stanza attiva (es. 'balance')
   var roomsOpen = { hub: false, garden: false };
   var ROOM_GROUP = { balance: 'hub', osservatorio: 'hub', sfida: 'hub', faro: 'hub', vivaio: 'garden', magazzino: 'garden' };
@@ -6839,7 +6839,7 @@
   };
   window.gainGoHome = function () {
     hubRoom = null;
-    hubArea = (window.self !== window.top) ? 'garden' : 'hub';
+    hubArea = 'hub';
     roomsOpen.hub = false; roomsOpen.garden = false;
     showHubView();
   };
