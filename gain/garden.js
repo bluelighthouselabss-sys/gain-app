@@ -1017,6 +1017,7 @@
     var sc = SC();
     if (sc && sc.drawBalanceRoom) {
       var now = new Date();
+      try { var _sd = localStorage.getItem('m5_sim_day'); if (_sd && /^\d{4}-\d{2}-\d{2}$/.test(_sd)) { var _pp = _sd.split('-'); now = new Date(Number(_pp[0]), Number(_pp[1]) - 1, Number(_pp[2])); } } catch (e) {}
       sc.drawBalanceRoom('balanceSceneSvg', {
         isDay: ctx.atmo.indexOf('night') < 0, atmoMode: ctx.atmo, habits: [{ stoneCount: 4 }], skills: [],
         calInfo: { monthAbbr: ['GEN', 'FEB', 'MAR', 'APR', 'MAG', 'GIU', 'LUG', 'AGO', 'SET', 'OTT', 'NOV', 'DIC'][now.getMonth()], dayNum: String(now.getDate()), weekday: ['Domenica', 'Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato'][now.getDay()] },

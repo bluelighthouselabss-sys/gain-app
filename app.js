@@ -3676,8 +3676,8 @@
       st.activeMode = activeBad[0] || "smoke";
     }
 
-    const mb = document.getElementById("globalModeBar"), totTabs = activeBad.length + 3;
-    if (mb) { mb.style.gridTemplateColumns = `repeat(${totTabs}, 1fr)`; mb.classList.toggle("dense", totTabs >= 5); }
+    const mb = document.getElementById("globalModeBar");
+    if (mb) { mb.style.gridTemplateColumns = `repeat(1, 1fr)`; mb.classList.remove("dense"); }
 
     STD_BAD_HABITS.forEach(bh => {
       const isOn = activeBad.includes(bh);
@@ -9244,6 +9244,8 @@
     finalizeDay(st.currentDayKey, true, exp);
     st.currentDayKey = nextDk; ensurePeriods(st.currentDayKey); resetDailyCounters();
     st.lastRealDateKey = nextDk;
+    try { localStorage.setItem('m5_sim_day', nextDk); } catch (e) {}
+    try { var gf = document.getElementById('gainFrame'); if (gf && gf.contentWindow) gf.contentWindow.postMessage({ type: 'm5-gain', action: 'simDay', day: nextDk }, '*'); } catch (e) {}
     if (!st.simWeather) st.simWeather = {};
     st.simWeather.todaySnowMode = rollSeasonalSnowWeather(nextDk);
     save(); renderAll();

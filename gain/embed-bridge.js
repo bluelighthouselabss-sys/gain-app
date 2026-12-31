@@ -28,6 +28,8 @@
       else b.click();
     } else if (d.action === "home") {
       toHubMain();
+    } else if (d.action === "simDay" && d.day) {
+      try { if (typeof window.applySimDay === 'function') window.applySimDay(d.day); } catch (e) {}
     }
   });
 })();

@@ -59,8 +59,27 @@
     }
     return out.sort(function (a, b) { return a - b; });
   }
-  var TODAY = new Date();
-  var TODAY_KEY = keyOf(TODAY);
+  function getSimDayOverride() {
+    try {
+      var q = null;
+      try { q = new URLSearchParams(location.search).get('simDay'); } catch (e) { q = null; }
+      if (q && /^\d{4}-\d{2}-\d{2}$/.test(q)) return q;
+      var ls = null;
+      try { ls = localStorage.getItem('m5_sim_day'); } catch (e) { ls = null; }
+      if (ls && /^\d{4}-\d{2}-\d{2}$/.test(ls)) return ls;
+    } catch (e) { /* ignore */ }
+    return null;
+  }
+  var _simOverride = getSimDayOverride();
+  var TODAY = _simOverride ? parseDayKey(_simOverride) : new Date();
+  var TODAY_KEY = _simOverride || keyOf(TODAY);
+  window.applySimDay = function (day) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(day || ''))) return;
+    try { localStorage.setItem('m5_sim_day', day); } catch (e) {}
+    TODAY = parseDayKey(day);
+    TODAY_KEY = day;
+    try { if (typeof renderAll === 'function') renderAll(); } catch (e) {}
+  };
 
   function loadJSON(key, fallback) {
     try {
