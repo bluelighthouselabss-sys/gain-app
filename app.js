@@ -9243,9 +9243,11 @@
     const nextDk = addD(st.currentDayKey, 1), exp = expireFoodStashForDay(nextDk);
     finalizeDay(st.currentDayKey, true, exp);
     st.currentDayKey = nextDk; ensurePeriods(st.currentDayKey); resetDailyCounters();
+    st.lastRealDateKey = nextDk;
     if (!st.simWeather) st.simWeather = {};
     st.simWeather.todaySnowMode = rollSeasonalSnowWeather(nextDk);
     save(); renderAll();
+    toast(`📅 Nuovo giorno: ${WEEKDAY_FULL[weekdayOf(nextDk)]} ${dShort(nextDk)}`);
   });
 
   onClick("btnCreditTalismans", () => {
