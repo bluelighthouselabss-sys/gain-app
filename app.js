@@ -8130,8 +8130,11 @@
     save(); renderAll(); toast("⏳ Dedicati 10 minuti Zen!");
   });
   onClick("btnBuySeed", () => {
-    if (st.plant.seedPurchased || st.vaultEarningsTotal < 50) return;
-    st.vaultEarningsTotal = rD2(st.vaultEarningsTotal - 50);
+    const gainFrame = document.getElementById("gainFrame");
+    const gAPI = gainFrame && gainFrame.contentWindow && gainFrame.contentWindow.GainGardenAPI ? gainFrame.contentWindow.GainGardenAPI : null;
+    const tal = gAPI && typeof gAPI.getTalismans === "function" ? Number(gAPI.getTalismans()) || 0 : 0;
+    if (st.plant.seedPurchased || tal < 50) return;
+    if (gAPI && typeof gAPI.spendTalismans === "function") gAPI.spendTalismans(50);
     st.plant.fertInvested = rD2((st.plant.fertInvested || 0) + 50);
     st.plant.seedPurchased = true; st.plant.cycleDay = 1; st.plant.waterLevel = 0; st.plant.internalTempC = 20;
     st.plant.darkHours = 0; st.plant.lightHours = 0;
