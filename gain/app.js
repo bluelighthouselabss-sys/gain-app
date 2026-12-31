@@ -102,6 +102,7 @@
     var sign = amount > 0 ? '+' : '';
     toast('🌀 ' + sign + amount.toFixed(2) + ' Talismani' + (reason ? ' · ' + reason : ''));
     renderTalismans();
+    try { if (window.GainGarden && window.GainGarden.refresh) window.GainGarden.refresh(); } catch (e) { /* ignore */ }
   }
   var activeTab = 'food';
   var hubArea = 'hub'; // 'hub' | 'garden' | 'room'
@@ -4525,6 +4526,7 @@
     exercises.forEach(function (ex) { queueAiMap('muscle', ex.name); });
     closeWSession();
     renderWorkouts();
+    try { if (window.GainGarden && window.GainGarden.refresh) window.GainGarden.refresh(); } catch (e) { /* ignore */ }
   }
 
   function skipWorkout(r) {
@@ -4772,6 +4774,7 @@
     done.forEach(function (a) { queueAiMap('chakra', a.name); });
     closeZSession();
     renderZen();
+    try { if (window.GainGarden && window.GainGarden.refresh) window.GainGarden.refresh(); } catch (e) { /* ignore */ }
   }
 
   function skipZen(r) {
@@ -5815,6 +5818,7 @@
         try { localStorage.removeItem(KEY_SLEEP_ACTIVE); } catch (e) { /* blocked */ }
         startSleepTick();
         renderSleep();
+        try { if (window.GainGarden && window.GainGarden.refresh) window.GainGarden.refresh(); } catch (e) { /* ignore */ }
       });
       return;
     }

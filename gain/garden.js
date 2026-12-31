@@ -366,6 +366,7 @@
       if (a && a.openRoom) a.openRoom(rk);
       return;
     }
+    if (act === 'toggle-valute') { var _vp = $('gardenValutePanel'); if (_vp) _vp.style.display = _vp.style.display === 'none' ? 'block' : 'none'; return; }
     if (act === 'seed') {
       if (g.plant.seedPurchased) return;
       if (!spend(SEED_COST)) return;
@@ -562,6 +563,13 @@
   function gardenTemplate() {
     return '' +
       '<div class="gg-wrap" id="ggGardenWrap">' +
+        '<div class="gg-valute-wrap" style="display:flex;justify-content:flex-end;margin-bottom:8px;position:relative;">' +
+          '<button type="button" class="gg-small" data-gg="toggle-valute" id="btnGardenValute">💰 Valute ▾</button>' +
+          '<div id="gardenValutePanel" style="display:none;position:absolute;right:0;top:34px;z-index:5;background:rgba(14,12,22,.95);border:1px solid rgba(255,255,255,.15);border-radius:10px;padding:8px 10px;min-width:180px;">' +
+            '<div class="gg-row"><span>⏱️ Minuti (Sport+Zen)</span><strong id="gardenValuteMin">0 min</strong></div>' +
+            '<div class="gg-row"><span>🌀 Talismani</span><strong id="gardenValuteTal">0,00</strong></div>' +
+          '</div>' +
+        '</div>' +
         '<div class="gg-pillbar">' +
           '<div class="gg-pillgrow"><span id="ggStageLabel">Vaso Vuoto • Compra un Seme</span><div class="gg-prog"><div id="ggStageFill"></div></div></div>' +
           '<span class="gg-tag green" id="gardenWeekPill">Sett. 0/30</span>' +
@@ -772,6 +780,8 @@
     var rem = Math.max(0, (Number(g.gardenAccessUntil) || 0) - Date.now());
     var tStr = timeStr(rem);
     setTxt('gardenZenMinutesAvail', fmtMin(availMin) + ' min');
+    setTxt('gardenValuteMin', fmtMin(availMin) + ' min');
+    setTxt('gardenValuteTal', f2(talismans()));
     setTxt('gardenAccessPill', noEnergy ? '🔌 Spento' : (hasMinutes ? '⏳ ' + tStr : '🔒 In attesa'));
     setTxt('gardenAccessTimer', noEnergy ? '🔌 Energia 0' : (hasMinutes ? '⏳ Attivo: ' + tStr : '🔒 Dedica 10 min'));
     var dedBtn = $('btnDedicatePlant');
@@ -964,6 +974,7 @@
   }
 
   function updateVisible() {
+    try { syncKwh(); } catch (e) {}
     if (current.area === 'garden' && !current.room) updateGarden();
     else if (current.room) updateRoom(current.room);
   }
