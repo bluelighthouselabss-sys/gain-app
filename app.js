@@ -2303,7 +2303,7 @@
       if (ico) ico.textContent = "🌙";
       if (tit) { tit.textContent = "Riepilogo di Mezzanotte!"; tit.style.color = "var(--gold2)"; }
       if (smokeOn) lines.push(`🚬 Smoke: <strong style="color:${ttSmk >= 0 ? "var(--gold2)" : "var(--red)"};">${ttSmk >= 0 ? "+" : ""}${fEG(ttSmk)}</strong>`);
-      if (soberOn && !frozen) lines.push(isSunday ? (ttSob !== 0 ? `🍷 Sober (Dom.): <strong>${ttSob > 0 ? "+" : ""}${fEL(ttSob)}</strong>` : "🍷 Sober: Sett. chiusa") : `🍷 Sober: Dom. (${fmtMin(wDrank)}/${fmtMin(sobSubLim)})`);
+      if (soberOn && !frozen) lines.push(`🍷 Sober: <strong>${ttSob >= 0 ? "+" : ""}${fEL(ttSob)}</strong>`);
       if (foodOn && !frozen) lines.push(`🥐 Food: <strong>${ttFood >= 0 ? "+" : ""}${fECal(ttFood)}</strong>`);
       if (betOn && !frozen) lines.push(isSunday ? `🎰 Bet (Dom.): <strong>${fEBet(ttBet)}</strong>` : `🎰 Bet: Dom. (${fmtMin(wBet)}/${fmtMin(betSubLim)})`);
       if (!frozen && ttCustomOxy !== 0) lines.push(`🌟 Good Habit: <strong>🫧 ${ttCustomOxy >= 0 ? "+" : ""}${fOxy(ttCustomOxy)}</strong>`);
@@ -9246,6 +9246,13 @@
     if (!st.simWeather) st.simWeather = {};
     st.simWeather.todaySnowMode = rollSeasonalSnowWeather(nextDk);
     save(); renderAll();
+  });
+
+  onClick("btnCreditTalismans", () => {
+    const gf = document.getElementById("gainFrame");
+    const api = gf && gf.contentWindow && gf.contentWindow.GainGardenAPI ? gf.contentWindow.GainGardenAPI : null;
+    if (api && typeof api.addTalismans === "function") { api.addTalismans(10, "Sandbox"); toast("🌀 +10 Talismani accreditati"); }
+    else toast("Gain non pronto");
   });
 
   const openD = () => { document.getElementById("sideDrawer")?.classList.add("open"); document.getElementById("drawerBackdrop")?.classList.add("open"); };
