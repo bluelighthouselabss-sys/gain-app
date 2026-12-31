@@ -192,6 +192,9 @@
     });
     updatePageHead();
     renderTalismans();
+    if (window.GainGarden) {
+      try { window.GainGarden.render(hubArea, hubRoom); } catch (e) { /* modulo garden non disponibile */ }
+    }
   }
   function handleHubPanelClick(btn) {
     if (!btn || !btn.closest) return false;
@@ -6707,6 +6710,52 @@
     else if (logScreen.classList.contains('on')) closeLog();
     else closeSheet();
   });
+
+  /* ---------------- Ponte Garden (Minute5) ---------------- */
+  window.GainGardenAPI = {
+    getTalismans: function () { return talismansTotal; },
+    addTalismans: function (amount, reason) { awardTalismans(amount, reason); },
+    spendTalismans: function (amount) {
+      amount = Number(amount) || 0;
+      if (talismansTotal + 0.0001 < amount) return false;
+      talismansTotal = Math.round((talismansTotal - amount) * 100) / 100;
+      try { localStorage.setItem(KEY_TALISMANS, JSON.stringify(talismansTotal)); } catch (e) { /* storage blocked */ }
+      renderTalismans();
+      if (window.GainGarden && window.GainGarden.refresh) { try { window.GainGarden.refresh(); } catch (e) { /* ignore */ } }
+      return true;
+    },
+    refreshHeader: function () { renderTalismans(); },
+    getKw: function () { return foodGainKw(); },
+    getSleepNights: function () { return (state.sleep || []).slice(); },
+    getStats: function () {
+      var nights = state.sleep || [];
+      var sleepAvg = 0;
+      if (nights.length) sleepAvg = nights.reduce(function (a, s) { return a + (Number(s.minutes) || 0); }, 0) / nights.length;
+      var wd = new Date().getDay() || 7;
+      var todayDone = 0, todayTotal = 0;
+      (state.habits || []).forEach(function (h) {
+        if (h.kind === 'bad') return;
+        var days = Array.isArray(h.days) ? h.days : [];
+        if (days.length && days.indexOf(wd) === -1) return;
+        todayTotal++;
+        if (h.done && h.done[TODAY_KEY]) todayDone++;
+      });
+      return {
+        sportMin: sportTotalMinutes(), zenMin: zenTotalMinutes(), sleepAvgMin: sleepAvg, sleepCount: nights.length,
+        habitTodayPct: todayTotal ? Math.round(todayDone / todayTotal * 100) : 0,
+        kw: foodGainKw(), kwh: sleepGainKwh()
+      };
+    },
+    toast: function (m) { toast(m); },
+    openRoom: function (rk) {
+      if (rk === 'garden' || rk === 'hub') {
+        hubArea = rk === 'hub' ? 'hub' : 'garden'; hubRoom = null; roomsOpen[hubArea] = true;
+      } else if (ROOM_GROUP[rk]) {
+        hubArea = ROOM_GROUP[rk]; hubRoom = rk; roomsOpen[hubArea] = true;
+      }
+      showHubView();
+    }
+  };
 
   /* ---------------- Boot ---------------- */
 
