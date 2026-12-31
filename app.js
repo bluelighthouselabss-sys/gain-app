@@ -965,6 +965,7 @@
         custom: { title: "Good Habit", icon: "🌟", color: "#a3e635", freq: "daily", goal: "lose", spendsMoney: false, avgAmount: 3, unitPrice: 1 }
       },
       gardenAccessUntil: 0,
+      gainCreditedMin: { sport: 0, zen: 0 },
       gardenCollapsed: { dedicate: false, nutri: false, boost: false },
       gardenEngineConfig: defaultCfg,
       sandboxComboProfiles: {},
@@ -2247,6 +2248,32 @@
         }
       }
     });
+
+    // Accredito minuti guadagnati nell'Hub (Gain) al Garden di Minute5, dopo la mezzanotte.
+    try {
+      const gf = document.getElementById("gainFrame");
+      const api = gf && gf.contentWindow && gf.contentWindow.GainGardenAPI ? gf.contentWindow.GainGardenAPI : null;
+      if (api && typeof api.getStats === "function") {
+        if (!st.gainCreditedMin) st.gainCreditedMin = { sport: 0, zen: 0 };
+        const gs = api.getStats();
+        const curSport = Math.max(0, Number(gs.sportMin) || 0);
+        const curZen = Math.max(0, Number(gs.zenMin) || 0);
+        const dSport = Math.max(0, curSport - (Number(st.gainCreditedMin.sport) || 0));
+        const dZen = Math.max(0, curZen - (Number(st.gainCreditedMin.zen) || 0));
+        if (dSport > 0) {
+          st.balances.fitness = rD2((Number(st.balances.fitness) || 0) + dSport);
+          st.plant.energyLevel = Math.min(ENERGY_MAX, (Number(st.plant.energyLevel) || 0) + dSport);
+          if (st.plant.energyLevel > 0) { st.plant.energyZeroSinceTs = null; st.plant.energyZeroHours = 0; }
+          st.tokenHistory.unshift({ type: "purchase", date: dk, icon: "🏃", label: "Accredito Sport (Hub)", amountText: `+${fmtMin(dSport)} min` });
+        }
+        if (dZen > 0) {
+          st.balances.zen = rD2((Number(st.balances.zen) || 0) + dZen);
+          st.tokenHistory.unshift({ type: "purchase", date: dk, icon: "🧘", label: "Accredito Zen (Hub)", amountText: `+${fmtMin(dZen)} min` });
+        }
+        st.gainCreditedMin.sport = curSport;
+        st.gainCreditedMin.zen = curZen;
+      }
+    } catch (e) { /* gain non pronto */ }
 
     if (getPiggyLevel("fitness").idx > oldFitLvl) triggerHourglassFlip("fitness");
     if (getPiggyLevel("zen").idx > oldZenLvl) triggerHourglassFlip("zen");
@@ -3743,13 +3770,13 @@
     const euroSum = getTotalEuroSpendable();
     const euroArrow = st.euroSubOpen ? "▴" : "▾", oxyArrow = st.oxygenSubOpen ? "▴" : "▾";
 
-    [["homeEuroGroup", "homeEuroBtn", "homeEuroSub"], ["gardenEuroGroup", "gardenEuroBtn", "gardenEuroSub"], ["vivaioEuroGroup", "vivaioEuroBtn", "vivaioEuroSub"]].forEach(([gId, bId, sId]) => {
+    [["homeEuroGroup", "homeEuroBtn", "homeEuroSub"], ["vivaioEuroGroup", "vivaioEuroBtn", "vivaioEuroSub"]].forEach(([gId, bId, sId]) => {
       const grp = document.getElementById(gId), btn = document.getElementById(bId), sub = document.getElementById(sId);
       if (grp) grp.style.display = hasEuroAny ? "flex" : "none";
       if (btn) btn.textContent = `💶 ${fE(euroSum)} ${euroArrow}`;
       if (sub) sub.classList.toggle("open", Boolean(st.euroSubOpen) && hasEuroAny);
     });
-    [["homeOxygenGroup", "homeOxygenBtn", "homeOxygenSub"], ["gardenOxygenGroup", "gardenOxygenBtn", "gardenOxygenSub"], ["vivaioOxygenGroup", "vivaioOxygenBtn", "vivaioOxygenSub"]].forEach(([gId, bId, sId]) => {
+    [["homeOxygenGroup", "homeOxygenBtn", "homeOxygenSub"], ["vivaioOxygenGroup", "vivaioOxygenBtn", "vivaioOxygenSub"]].forEach(([gId, bId, sId]) => {
       const grp = document.getElementById(gId), btn = document.getElementById(bId), sub = document.getElementById(sId);
       if (grp) grp.style.display = hasOxygenAny ? "flex" : "none";
       if (btn) btn.textContent = `🌀 ${fOxy(oxy.totalOxy)} ${oxyArrow}`;
@@ -4874,7 +4901,32 @@
     return badge;
   }
 
+  function syncGardenSleepKwh() {
+    try {
+      const gf = (typeof gainFrame !== "undefined" && gainFrame) ? gainFrame : document.getElementById("gainFrame");
+      const api = gf && gf.contentWindow ? gf.contentWindow.GainGardenAPI : null;
+      if (!api || !api.getSleepNights) return;
+      const nights = api.getSleepNights() || [];
+      if (!st.plant) st.plant = {};
+      if (!Array.isArray(st.plant.sleepKwhCredited)) st.plant.sleepKwhCredited = [];
+      const credited = st.plant.sleepKwhCredited;
+      let changed = false;
+      nights.forEach(function (entry) {
+        const id = String((entry && entry.id) || "");
+        if (!id || credited.indexOf(id) !== -1) return;
+        credited.push(id); changed = true;
+        const kwh = Math.max(0, Number(entry.minutes) || 0) / 60;
+        if (kwh > 0) {
+          st.plant.energyLevel = Math.min(ENERGY_MAX, (Number(st.plant.energyLevel) || 0) + kwh * 30);
+          if (st.plant.energyLevel > 0) { st.plant.energyZeroSinceTs = null; st.plant.energyZeroHours = 0; }
+        }
+      });
+      if (changed) save();
+    } catch (e) { /* gain not ready */ }
+  }
+
   function rGarden() {
+    syncGardenSleepKwh();
     if (st.activeTab !== "view-garden") return;
     initGardenWindowDrag();
     const hasSeed = Boolean(st.plant.seedPurchased), cycleDay = getEffectiveCycleDay();
@@ -4899,6 +4951,16 @@
     const eChip = document.getElementById("btnGardenEnergyInfo");
     if (eChip) { eChip.classList.toggle("empty", energyMin <= 0); eChip.innerHTML = `${RED_BOLT_SVG} ${fmtMin(rD2(energyMin))} min`; }
     setTxt("gardenCornerZen", `🧘 ${fmtMin(st.balances.zen || 0)} min`);
+    try {
+      const totalMin = Math.max(0, Number(st.balances.fitness) || 0) + Math.max(0, Number(st.balances.zen) || 0);
+      const minEl = document.getElementById("gardenCornerMin");
+      if (minEl) minEl.textContent = `⏱️ ${fmtMin(totalMin)} min`;
+      const gf = document.getElementById("gainFrame");
+      const api = gf && gf.contentWindow ? gf.contentWindow.GainGardenAPI : null;
+      const tal = api && typeof api.getTalismans === "function" ? Number(api.getTalismans()) || 0 : 0;
+      const talEl = document.getElementById("gardenCornerTal");
+      if (talEl) talEl.textContent = `🌀 ${tal.toFixed(2).replace(".", ",")} Tal`;
+    } catch (e) { /* gain not ready */ }
     const gc = st.gardenCollapsed || { dedicate: false, nutri: false, boost: false };
     const gardenRemaining = Math.max(0, Number(st.gardenAccessUntil || 0) - Date.now()), gardenOpen = gardenRemaining > 0 && !noEnergy, remSec = Math.ceil(gardenRemaining / 1000), hasMinutes = gardenRemaining > 0;
     document.getElementById("gardenDedicateCard")?.classList.toggle("collapsed", noEnergy ? true : !!gc.dedicate);
@@ -4962,7 +5024,7 @@
     }
 
     if (document.getElementById("gardenEnergyBar")) document.getElementById("gardenEnergyBar").style.height = Math.min(100, (energyMin / ENERGY_MAX) * 100) + "%";
-    setTxt("gardenEnergyMins", `${Math.round(energyMin)}h`);
+    setTxt("gardenEnergyMins", `${(energyMin / 30).toFixed(1).replace(".", ",")} kWh`);
     const eDrainArr = document.getElementById("energyDrainArr"), eInfo = getEnergyConsumptionInfo();
     if (eDrainArr) { eDrainArr.className = "water-drain-arr" + (energyMin > 0 && eInfo.electricCount > 0 ? " down" : ""); eDrainArr.textContent = "▼"; }
     if (document.getElementById("gardenWaterBar")) document.getElementById("gardenWaterBar").style.height = Math.min(100, Math.max(0, rawWater)) + "%";
@@ -5031,14 +5093,25 @@
       else drainArr.className = "water-drain-arr";
     }
 
-    const zenMinutes = Math.max(0, Number(st.balances.zen) || 0);
-    setTxt("gardenZenMinutesAvail", `${fmtMin(zenMinutes)} min`);
+    const gardenMinutes = Math.max(0, Number(st.balances.fitness) || 0) + Math.max(0, Number(st.balances.zen) || 0);
+    setTxt("gardenZenMinutesAvail", `${fmtMin(gardenMinutes)} min`);
+    // Valute: Talismani + minuti unificati (Sport+Zen)
+    try {
+      const gf = document.getElementById("gainFrame");
+      const api = gf && gf.contentWindow ? gf.contentWindow.GainGardenAPI : null;
+      const tal = api && typeof api.getTalismans === "function" ? Number(api.getTalismans()) || 0 : 0;
+      const totalMin = Math.max(0, Number(st.balances.fitness) || 0) + Math.max(0, Number(st.balances.zen) || 0);
+      const minEl = document.getElementById("gardenCornerMin");
+      if (minEl) minEl.textContent = `⏱️ ${fmtMin(totalMin)} min`;
+      const talEl = document.getElementById("gardenCornerTal");
+      if (talEl) talEl.textContent = `🌀 ${tal.toFixed(2).replace(".", ",")} Tal`;
+    } catch (e) { /* gain not ready */ }
     const mm = Math.floor((remSec % 3600) / 60), ss = remSec % 60, hh = Math.floor(remSec / 3600), timeStr = `${hh > 0 ? String(hh).padStart(2, "0") + ":" : ""}${String(mm).padStart(2, "0")}:${String(ss).padStart(2, "0")}`;
     setTxt("gardenAccessTimer", noEnergy ? "🔌 Energia 0" : (hasMinutes ? `⏳ Attivo: ${timeStr}` : "🔒 Dedica 10 min"));
     setTxt("gardenAccessPill", noEnergy ? "🔌 Spento" : (hasMinutes ? `⏳ ${timeStr}` : "🔒 In attesa"));
     const dedicateBtn = document.getElementById("btnDedicatePlant");
     if (dedicateBtn) {
-      dedicateBtn.disabled = !hasSeed || noEnergy || hasMinutes || zenMinutes < 10;
+      dedicateBtn.disabled = !hasSeed || noEnergy || hasMinutes || gardenMinutes < 10;
       dedicateBtn.textContent = hasMinutes ? `⏳ IN CORSO (${timeStr})` : "⏳ DEDICA 10 MINUTI";
     }
     const whW = Math.round(st.warehouse?.water || 0), whF = Math.round(st.warehouse?.fert || 0);
@@ -8138,12 +8211,16 @@
     st.plant.lastFertTs = Date.now(); save(); renderAll(); toast("🌾 Concimata!");
   });
   onClick("btnDedicatePlant", () => {
-    if (!st.plant.seedPurchased || (st.gardenAccessUntil || 0) > Date.now() || (st.balances.zen || 0) < 10) return;
-    st.balances.zen = rD2(st.balances.zen - 10);
+    const fit = Math.max(0, Number(st.balances.fitness) || 0), zen = Math.max(0, Number(st.balances.zen) || 0);
+    if (!st.plant.seedPurchased || (st.gardenAccessUntil || 0) > Date.now() || (fit + zen) < 10) return;
+    let rem = 10;
+    if (zen >= rem) { st.balances.zen = rD2(zen - rem); rem = 0; }
+    else { rem -= zen; st.balances.zen = 0; st.balances.fitness = rD2(Math.max(0, fit - rem)); }
     st.gardenAccessUntil = Date.now() + 600000;
-    st.tokenHistory.unshift({ type: "purchase", date: st.currentDayKey, icon: "⏳", label: "Tempo dedicato (Zen)", amountText: "-10 min" });
-    save(); renderAll(); toast("⏳ Dedicati 10 minuti Zen!");
+    st.tokenHistory.unshift({ type: "purchase", date: st.currentDayKey, icon: "⏳", label: "Tempo dedicato (Sport + Zen)", amountText: "-10 min" });
+    save(); renderAll(); toast("⏳ Dedicati 10 minuti (Sport + Zen)!");
   });
+
   onClick("btnBuySeed", () => {
     const gainFrame = document.getElementById("gainFrame");
     const gAPI = gainFrame && gainFrame.contentWindow && gainFrame.contentWindow.GainGardenAPI ? gainFrame.contentWindow.GainGardenAPI : null;
@@ -9245,7 +9322,7 @@
     st.currentDayKey = nextDk; ensurePeriods(st.currentDayKey); resetDailyCounters();
     st.lastRealDateKey = nextDk;
     try { localStorage.setItem('m5_sim_day', nextDk); } catch (e) {}
-    try { var gf = document.getElementById('gainFrame'); if (gf && gf.contentWindow) gf.contentWindow.postMessage({ type: 'm5-gain', action: 'simDay', day: nextDk }, '*'); } catch (e) {}
+    try { var gf = document.getElementById('gainFrame'); if (gf && gf.contentWindow) { gf.contentWindow.postMessage({ type: 'm5-gain', action: 'simDay', day: nextDk }, '*'); try { if (typeof gf.contentWindow.applySimDay === 'function') gf.contentWindow.applySimDay(nextDk); } catch (e) {} try { if (gf.contentWindow.GainGarden && gf.contentWindow.GainGarden.refresh) gf.contentWindow.GainGarden.refresh(); } catch (e) {} } } catch (e) {}
     if (!st.simWeather) st.simWeather = {};
     st.simWeather.todaySnowMode = rollSeasonalSnowWeather(nextDk);
     save(); renderAll();

@@ -346,7 +346,7 @@
               <svg width="16" height="18" viewBox="0 0 24 26" style="filter:drop-shadow(0 0 5px rgba(255,45,85,0.85));"><polygon points="14,1 4,15 12,15 10,25 20,11 12,11" fill="#ff2d55" stroke="#fda4af" stroke-width="1.2" stroke-linejoin="round"/></svg>
             </div>
             <div class="vmeter-track"><div class="vmeter-fill energy" id="gardenEnergyBar"></div></div>
-            <div class="vmeter-pct vmeter-pct-aligned" id="gardenEnergyMins">0h</div>
+            <div class="vmeter-pct vmeter-pct-aligned" id="gardenEnergyMins">0,0 kWh</div>
             <div class="vmeter-pct-spacer" aria-hidden="true"></div>
             <div class="water-drain-arr" id="energyDrainArr">▼</div>
           </div>
@@ -387,29 +387,11 @@
             <div class="saldi-wrap" id="gardenSaldiWrap">
               <button class="saldi-btn" id="btnToggleGardenSaldi" type="button">💰 Valute ▾</button>
               <div class="room-time-chips saldi-dropdown" id="gardenSaldiPanel">
-                <div class="valute-group z-group">
-                  <div class="cur-chip green" id="gardenCornerFert">0,00 <span class="sl-z">Z</span></div>
-                </div>
-                <div class="valute-group euro-group" id="gardenEuroGroup">
-                  <button type="button" class="cur-chip gold euro-group-btn" id="gardenEuroBtn">💶 0,00 € ▾</button>
-                  <div class="euro-sub-list" id="gardenEuroSub">
-                    <div class="cur-chip gold" id="gardenCornerWater">0,00 €g</div>
-                    <div class="cur-chip sober" id="gardenCornerSober">0,00 €<span class="sl-l">L</span></div>
-                    <div class="cur-chip food" id="gardenCornerFoodEuro">0,00 €kal</div>
-                    <div class="cur-chip bet" id="gardenCornerBet" style="display:none;">0,00 €bet</div>
-                  </div>
-                </div>
                 <div class="valute-group oxygen-group" id="gardenOxygenGroup">
-                  <button type="button" class="cur-chip oxygen euro-group-btn" id="gardenOxygenBtn">🌀 0 Tal ▾</button>
-                  <div class="euro-sub-list" id="gardenOxygenSub">
-                    <div class="cur-chip food" id="gardenCornerFoodCal" style="display:none;">🍌 0 Tal</div>
-                    <div class="cur-chip porn" id="gardenCornerPorn" style="display:none;">💓 0 Tal</div>
-                    <div class="cur-chip custom" id="gardenCornerCustomPts" style="display:none;">🌟 0 Tal</div>
-                  </div>
+                  <div class="cur-chip oxygen" id="gardenCornerTal">🌀 0 Tal</div>
                 </div>
                 <div class="valute-group time-group">
-                  <button class="cur-chip energy" id="btnGardenEnergyInfo" type="button" title="Energia da Fitness e Zen">0 min</button>
-                  <div class="cur-chip zen" id="gardenCornerZen">🧘 0 min</div>
+                  <div class="cur-chip energy" id="gardenCornerMin" title="Minuti da Sport e Zen">⏱️ 0 min</div>
                 </div>
               </div>
             </div>
@@ -449,9 +431,9 @@
             </span>
           </div>
           <div class="coll-body" id="dedicateCardBody">
-            <p class="esub" id="gardenDedicateSubtitle" style="margin:0 0 10px;font-size:.75rem;text-align:left;">Usa 10 minuti Zen per sbloccare Innaffia, Concima, Boost e regolazione Finestra/Serranda. Attendi la scadenza prima di dedicarne altri.</p>
+            <p class="esub" id="gardenDedicateSubtitle" style="margin:0 0 10px;font-size:.75rem;text-align:left;">Usa 10 minuti (Sport + Zen) per sbloccare Innaffia, Concima, Boost e regolazione Finestra/Serranda. Attendi la scadenza prima di dedicarne altri.</p>
             <div class="ebox" id="gardenZenBox" style="cursor:pointer;border-color:rgba(56,189,248,.45);margin-bottom:10px;">
-              <div class="elbl">Minuti Zen disponibili ⓘ</div>
+              <div class="elbl">Minuti disponibili (Sport + Zen) ⓘ</div>
               <div class="eval zen-violet-num" id="gardenZenMinutesAvail">0 min</div>
               <div class="esub">Blocchi da 10 min • Attendi scadenza</div>
             </div>
@@ -1748,7 +1730,7 @@
 
   <script src="garden-engine.js?v=20261202-3"></script>
   <script src="scenes.js?v=20261202-3"></script>
-  <script src="app.js?v=20261231-14"></script>
+  <script src="app.js?v=20261231-21"></script>
   <script src="gain-embed.js?v=13"></script>
 </body>
 </html>

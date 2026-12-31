@@ -42,6 +42,7 @@
 
   function pad(n) { return String(n).padStart(2, '0'); }
   function keyOf(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function sessionDayKey(s) { if (s && s.dayKey) return String(s.dayKey); try { return keyOf(new Date((s && s.ts) || Date.now())); } catch (e) { return TODAY_KEY; } }
   function addDays(d, n) { var x = new Date(d.getTime()); x.setDate(x.getDate() + n); return x; }
   function parseDayKey(key) {
     var p = String(key || '').split('-');
@@ -579,9 +580,9 @@
     return false;
   }
   function sportDayStatus(k) {
-    var sess = state.sessions.filter(function (s) { return keyOf(new Date(s.ts)) === k; });
+    var sess = state.sessions.filter(function (s) { return sessionDayKey(s) === k; });
     if (!sess.length) {
-      var skips = state.skippedWorkouts.filter(function (s) { return keyOf(new Date(s.ts)) === k; });
+      var skips = state.skippedWorkouts.filter(function (s) { return sessionDayKey(s) === k; });
       if (skips.length) return 'red';
       return '';
     }
@@ -595,9 +596,9 @@
     return (Number(s && s.minutes) || 0) >= 10;
   }
   function zenDayStatus(k) {
-    var sess = state.zenSessions.filter(function (s) { return keyOf(new Date(s.ts)) === k; });
+    var sess = state.zenSessions.filter(function (s) { return sessionDayKey(s) === k; });
     if (!sess.length) {
-      var skips = state.skippedZen.filter(function (s) { return keyOf(new Date(s.ts)) === k; });
+      var skips = state.skippedZen.filter(function (s) { return sessionDayKey(s) === k; });
       if (skips.length) return 'red';
       return '';
     }
@@ -688,7 +689,7 @@
   function routineIsOnDay(r, dow) { return !!r && (r.days || []).indexOf(dow) !== -1; }
   function doneSessionsOn(link, key) {
     var list = link === 'zen' ? state.zenSessions : state.sessions;
-    return list.filter(function (s) { return keyOf(new Date(s.ts)) === key; });
+    return list.filter(function (s) { return sessionDayKey(s) === key; });
   }
   function routineDoneOn(link, routineId, key) {
     return doneSessionsOn(link, key).filter(function (s) { return s.routineId === routineId; });
@@ -735,7 +736,7 @@
     if (!box) return;
     var title = $('#sportDayTitle');
     var act = activeRoutineOf('sport');
-    var sess = state.sessions.filter(function (s) { return keyOf(new Date(s.ts)) === state.selected; });
+    var sess = state.sessions.filter(function (s) { return sessionDayKey(s) === state.selected; });
     if (act) {
       box.innerHTML = '';
       if (title) title.hidden = true;
@@ -765,7 +766,7 @@
     if (!box) return;
     var title = $('#zenDayTitle');
     var act = activeRoutineOf('zen');
-    var sess = state.zenSessions.filter(function (s) { return keyOf(new Date(s.ts)) === state.selected; });
+    var sess = state.zenSessions.filter(function (s) { return sessionDayKey(s) === state.selected; });
     if (act) {
       box.innerHTML = '';
       if (title) title.hidden = true;
@@ -853,13 +854,17 @@
       (s.asanas || []).forEach(function (a) { asanas.push({ name: a.name, sec: Number(a.sec) || 30, done: true }); });
     }
     if (!asanas.length) asanas = [{ name: 'Asana', sec: 30, done: false }];
-    zActive = { routineId: s.routineId, name: s.name, ts: s.ts, editId: sid, originalTs: s.ts, asanas: asanas };
+    zActive = { routineId: s.routineId, name: s.name, ts: s.ts, start: Date.now(), manualSeconds: null, editId: sid, originalTs: s.ts, originalMinutes: s.minutes, asanas: asanas };
     $('#zSessName').textContent = s.name || 'Yoga';
     $('#zSessErr').hidden = true;
+
     renderZSession();
     zSessionScreen.classList.add('on');
     zSessionScreen.setAttribute('aria-hidden', 'false');
     document.body.style.overflow = 'hidden';
+    if (zClockInt) clearInterval(zClockInt);
+    updateZClock();
+    zClockInt = setInterval(updateZClock, 1000);
   }
 
   /* ---------------- Habit: good habits, bad habits, sport/zen links ---------------- */
@@ -940,8 +945,8 @@
   function habitTimeLabel(h) { return h.time ? h.time : 'Orario da impostare'; }
   function habitDone(h, key) {
     if (h.frozen && h.frozen[key]) return true;
-    if (h.link === 'sport') return state.sessions.some(function (s) { return keyOf(new Date(s.ts)) === key; }) || !!(h.done && h.done[key]);
-    if (h.link === 'zen') return state.zenSessions.some(function (s) { return keyOf(new Date(s.ts)) === key; }) || !!(h.done && h.done[key]);
+    if (h.link === 'sport') return state.sessions.some(function (s) { return sessionDayKey(s) === key; }) || !!(h.done && h.done[key]);
+    if (h.link === 'zen') return state.zenSessions.some(function (s) { return sessionDayKey(s) === key; }) || !!(h.done && h.done[key]);
     return !!(h.done && h.done[key]);
   }
   function habitTimeMinutes(h) {
@@ -1705,7 +1710,7 @@
     var list = isFit ? state.sessions : state.zenSessions;
     var todayMin = 0, weekMin = 0, monthMin = 0;
     list.forEach(function (s) {
-      var k = keyOf(new Date(s.ts));
+      var k = sessionDayKey(s);
       var m = isFit ? (Number(s.minutes) || 0) : (sessionSec(s) / 60);
       if (k === sel) todayMin += m;
       if (weekKeys.indexOf(k) !== -1) weekMin += m;
@@ -4516,7 +4521,7 @@
       }
     } else {
       state.sessions.push({
-        id: 'w' + now, ts: now, routineId: wActive.routineId, name: wActive.name,
+        id: 'w' + now, ts: now, dayKey: TODAY_KEY, routineId: wActive.routineId, name: wActive.name,
         exercises: exercises, sets: totalSets, reps: totalReps, volume: Math.round(totalVol),
         minutes: (wActive.manualSeconds != null ? Math.max(1, Math.round((Number(wActive.manualSeconds) || 0) / 60)) : Math.max(1, Math.round((now - wActive.start) / 60000))), full: full
       });
@@ -4531,7 +4536,7 @@
 
   function skipWorkout(r) {
     var now = Date.now();
-    state.skippedWorkouts.push({ id: 'wsk' + now, ts: now, routineId: r.id, name: r.name });
+    state.skippedWorkouts.push({ id: 'wsk' + now, ts: now, dayKey: TODAY_KEY, routineId: r.id, name: r.name });
     saveJSON(KEY_SKIPPED_WORKOUTS, state.skippedWorkouts);
     renderSportWeek();
     renderWorkouts();
@@ -4698,7 +4703,7 @@
 
   function startZen(r) {
     zActive = {
-      routineId: r.id, name: r.name, ts: Date.now(),
+      routineId: r.id, name: r.name, ts: Date.now(), start: Date.now(), manualSeconds: null,
       asanas: (r.asanas || []).map(function (a) { return { name: a.name, sec: asanaSec(a) || 30, done: false }; })
     };
     $('#zSessName').textContent = r.name;
@@ -4707,10 +4712,14 @@
     zSessionScreen.classList.add('on');
     zSessionScreen.setAttribute('aria-hidden', 'false');
     document.body.style.overflow = 'hidden';
+    if (zClockInt) clearInterval(zClockInt);
+    updateZClock();
+    zClockInt = setInterval(updateZClock, 1000);
   }
 
   function closeZSession() {
     zActive = null;
+    if (zClockInt) { clearInterval(zClockInt); zClockInt = null; }
     zSessionScreen.classList.remove('on');
     zSessionScreen.setAttribute('aria-hidden', 'true');
     document.body.style.overflow = '';
@@ -4734,9 +4743,11 @@
 
   function updateZClock() {
     if (!zActive) return;
-    var secs = 0;
-    zActive.asanas.forEach(function (a) { if (a.done) secs += Number(a.sec) || 0; });
-    $('#zSessTimer').textContent = fmtTotalSec(secs);
+    var s;
+    if (zActive.manualSeconds != null) s = Math.max(0, Number(zActive.manualSeconds) || 0);
+    else s = Math.max(0, Math.floor((Date.now() - zActive.start) / 1000));
+    var el = $('#zSessTimer');
+    if (el) el.textContent = pad(Math.floor(s / 60)) + ':' + pad(s % 60);
   }
 
   function finishZen() {
@@ -4745,9 +4756,9 @@
     errEl.hidden = true;
     var done = zActive.asanas.filter(function (a) { return a.done; });
     if (!done.length) {        errEl.textContent = 'Conferma almeno un asana con ✓ prima di terminare.'; errEl.hidden = false; return; }
-    var totalSec = 0;
-    done.forEach(function (a) { totalSec += Number(a.sec) || 0; });
     var now = Date.now();
+    var mins = (zActive.editId && zActive.originalMinutes != null) ? zActive.originalMinutes : (zActive.manualSeconds != null ? Math.max(1, Math.round((Number(zActive.manualSeconds) || 0) / 60)) : Math.max(1, Math.round((now - zActive.start) / 60000)));
+    var durSec = mins * 60;
     var full = done.length >= (zActive.asanas || []).length && (zActive.asanas || []).length > 0;
     var asanaList = done.map(function (a) { return { name: a.name, sec: Number(a.sec) || 0 }; });
     if (zActive.editId) {
@@ -4757,16 +4768,16 @@
         zs.name = zActive.name;
         zs.ts = zActive.originalTs || zs.ts;
         zs.asanas = asanaList;
-        zs.seconds = totalSec;
-        zs.minutes = totalSec / 60;
+        zs.seconds = durSec;
+        zs.minutes = mins;
         zs.count = done.length;
         zs.full = full;
       }
     } else {
       state.zenSessions.push({
-        id: 'zs' + now, ts: now, routineId: zActive.routineId, name: zActive.name,
+        id: 'zs' + now, ts: now, dayKey: TODAY_KEY, routineId: zActive.routineId, name: zActive.name,
         asanas: asanaList,
-        seconds: totalSec, minutes: totalSec / 60, count: done.length, full: full
+        seconds: durSec, minutes: mins, count: done.length, full: full
       });
     }
     saveJSON(KEY_ZEN_SESSIONS, state.zenSessions);
@@ -4779,7 +4790,7 @@
 
   function skipZen(r) {
     var now = Date.now();
-    state.skippedZen.push({ id: 'zsk' + now, ts: now, routineId: r.id, name: r.name });
+    state.skippedZen.push({ id: 'zsk' + now, ts: now, dayKey: TODAY_KEY, routineId: r.id, name: r.name });
     saveJSON(KEY_SKIPPED_ZEN, state.skippedZen);
     renderZenWeek();
     renderZen();
@@ -4830,7 +4841,7 @@
       } else {
         var asanas = (r.asanas || []).map(function (a) { return { name: a.name, sec: asanaSec(a) || 30 }; });
         state.zenSessions.push({
-          id: 'zs' + now, ts: now, routineId: r.id, name: r.name,
+          id: 'zs' + now, ts: now, dayKey: TODAY_KEY, routineId: r.id, name: r.name,
           asanas: asanas, seconds: minutes * 60, minutes: minutes, count: asanas.length, full: false, manual: true
         });
       }
@@ -4854,7 +4865,7 @@
           });
         });
         state.sessions.push({
-          id: 'w' + now, ts: now, routineId: r.id, name: r.name,
+          id: 'w' + now, ts: now, dayKey: TODAY_KEY, routineId: r.id, name: r.name,
           exercises: exercises, sets: totalSets, reps: totalReps, volume: Math.round(totalVol),
           minutes: minutes, full: false, manual: true
         });
@@ -5122,6 +5133,19 @@
 
     $('#zSessClose').addEventListener('click', closeZSession);
     $('#zSessFinish').addEventListener('click', finishZen);
+    var zManualBtn = $('#zSessManual');
+    if (zManualBtn) zManualBtn.addEventListener('click', function () {
+      if (!zActive) return;
+      var curMin = (zActive.manualSeconds != null) ? Math.max(1, Math.round(Number(zActive.manualSeconds) / 60)) : Math.max(0, Math.floor((Date.now() - zActive.start) / 60000));
+      var val = window.prompt('Minuti totali della sessione yoga (manuale):', String(curMin));
+      if (val === null) return;
+      var n = Math.round(Number(String(val).trim().replace(',', '.')));
+      if (!isFinite(n) || n < 1) { toast('Valore non valido.'); return; }
+      zActive.manualSeconds = n * 60;
+      if (zClockInt) { clearInterval(zClockInt); zClockInt = null; }
+      updateZClock();
+      toast('Durata impostata: ' + n + ' min');
+    });
 
     $('#zSessList').addEventListener('input', function (ev) {
       if (!zActive) return;
@@ -6098,12 +6122,12 @@
           Object.keys(byRoutine).forEach(function (rid) {
             var grp = byRoutine[rid];
             var si = -1;
-            state.sessions.forEach(function (s, i) { if (si === -1 && keyOf(new Date(s.ts)) === dk && s.routineId === grp.r.id) si = i; });
+            state.sessions.forEach(function (s, i) { if (si === -1 && sessionDayKey(s) === dk && s.routineId === grp.r.id) si = i; });
             var sess;
             if (si !== -1) {
               sess = state.sessions[si];
             } else {
-              sess = { id: 'w' + ts + Math.floor(Math.random() * 1000), ts: ts, routineId: grp.r.id, name: grp.r.name, exercises: [], full: false };
+              sess = { id: 'w' + ts + Math.floor(Math.random() * 1000), ts: ts, dayKey: TODAY_KEY, routineId: grp.r.id, name: grp.r.name, exercises: [], full: false };
               state.sessions.push(sess);
             }
             grp.exs.forEach(function (ex) {
@@ -6152,12 +6176,12 @@
           Object.keys(zby).forEach(function (rid) {
             var grp = zby[rid];
             var si = -1;
-            state.zenSessions.forEach(function (s, i) { if (si === -1 && keyOf(new Date(s.ts)) === zdk && s.routineId === grp.r.id) si = i; });
+            state.zenSessions.forEach(function (s, i) { if (si === -1 && sessionDayKey(s) === zdk && s.routineId === grp.r.id) si = i; });
             var zsess;
             if (si !== -1) {
               zsess = state.zenSessions[si];
             } else {
-              zsess = { id: 'zs' + zts + Math.floor(Math.random() * 1000), ts: zts, routineId: grp.r.id, name: grp.r.name, asanas: [], full: false };
+              zsess = { id: 'zs' + zts + Math.floor(Math.random() * 1000), ts: zts, dayKey: TODAY_KEY, routineId: grp.r.id, name: grp.r.name, asanas: [], full: false };
               state.zenSessions.push(zsess);
             }
             grp.as.forEach(function (as) {
@@ -6204,10 +6228,10 @@
     var zRoutines = state.zen.map(function (r) {
       return '- ' + r.name + ': ' + (r.asanas || []).map(function (a) { return a.name + ' ' + asanaSec(a) + 's'; }).join('; ');
     }).join('\n') || '- nessuna';
-    var todayW = state.sessions.filter(function (s) { return keyOf(new Date(s.ts)) === TODAY_KEY; }).map(function (s) {
+    var todayW = state.sessions.filter(function (s) { return sessionDayKey(s) === TODAY_KEY; }).map(function (s) {
       return (s.name || 'Allenamento') + ': ' + (s.exercises || []).map(function (ex) { return ex.name; }).join(', ');
     }).join(' | ') || 'nessuno';
-    var todayZ = state.zenSessions.filter(function (s) { return keyOf(new Date(s.ts)) === TODAY_KEY; }).map(function (s) {
+    var todayZ = state.zenSessions.filter(function (s) { return sessionDayKey(s) === TODAY_KEY; }).map(function (s) {
       return (s.name || 'Yoga') + ': ' + (s.asanas || []).map(function (a) { return a.name; }).join(', ');
     }).join(' | ') || 'nessuna';
     var recentSleep = state.sleep.slice().sort(function (a, b) { return b.start - a.start; }).slice(0, 5).map(function (s) {
