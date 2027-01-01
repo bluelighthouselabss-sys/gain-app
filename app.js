@@ -5017,9 +5017,8 @@
     else if (foodKw >= 2.2 || (hasSeed && (kwh <= 2 || hoursLeft <= 24))) lvl = 3;
     else if (foodKw >= 1.1 || (hasSeed && (kwh <= 4 || hoursLeft <= 72 || rate >= 2))) lvl = 2;
     setTxt("emeterLcd", foodKw.toFixed(2));
-    setTxt("emeterKwh", `🔋 ${kwh.toFixed(1).replace(".", ",")} / 10 kWh`);
-    const lastGain = Math.max(0, Number(st.plant && st.plant.lastSleepKwhGain) || 0);
-    setTxt("emeterSleepGain", `😴 +${lastGain.toFixed(1).replace(".", ",")} kWh`);
+    const kwhFill = document.getElementById("emeterKwhFill");
+    if (kwhFill) kwhFill.style.width = Math.max(0, Math.min(100, (kwh / 10) * 100)).toFixed(1) + "%";
     const meter = document.getElementById("energyMeterMini");
     if (meter) meter.dataset.level = String(lvl);
     for (let i = 1; i <= 4; i++) {
