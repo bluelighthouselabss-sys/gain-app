@@ -229,15 +229,7 @@
       metaName = today ? 'Oggi' : 'Sonno · ' + esc(fmtDay(last.start));
     }
     box.innerHTML = '<div class="fzc rt-card sleep">' +
-      '<div class="rt-table">' +
-        '<div class="rt-row rt-head"><span class="rt-c-name">sessione sonno</span><span>durata</span><span>guadagno</span></div>' +
-        '<div class="rt-row rt-main">' +
-          '<span class="rt-state' + (active ? ' on' : '') + '" id="sgState">' + (active ? 'in sonno' : 'a riposo') + '</span>' +
-          '<span class="rt-val" id="sgDur">' + durTxt + '</span>' +
-          '<span class="rt-val rt-gain" id="sgGain">' + accTxt + '</span>' +
-        '</div>' +
-      '</div>' +
-      '<div class="rt-meta"><span class="rt-name">' + metaName + (last && !active ? '<span class="rt-done">accreditato</span>' : '') + '</span><span>🌙 accredito immediato</span></div>' +
+      '<div class="rt-meta rt-meta-top"><span class="rt-name">' + metaName + (last && !active ? '<span class="rt-done">accreditato</span>' : '') + '</span><span>🌙 accredito immediato</span></div>' +
       '<div class="fzc-egrid rt-acc">' +
         '<div class="fzc-ebox"><div class="fzc-elbl">Accredito</div><div class="fzc-eval" style="color:#8fb7ff;" id="sgAcc">' + accTxt + '</div><div class="fzc-esub">' + accSub + '</div></div>' +
         '<div class="fzc-ebox"><div class="fzc-elbl">Ultima notte</div><div class="fzc-eval" style="color:#8fb7ff;">' + (last ? fmtDurShort(last.minutes) : '--') + '</div><div class="fzc-esub">' + (last ? esc(fmtDay(last.start)) : 'nessuna sessione') + '</div></div>' +

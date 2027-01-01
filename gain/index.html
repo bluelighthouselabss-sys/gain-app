@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#05060a">
   <title>Gain control</title>
-  <link rel="stylesheet" href="style.css?v=20270101-61">
+  <link rel="stylesheet" href="style.css?v=20270101-62">
   <script>if (window.self !== window.top) document.write('<link rel="stylesheet" href="embed.css?v=8">');</script>
 </head>
 <body>
@@ -70,6 +70,12 @@
     </symbol>
     <symbol id="i-close" viewBox="0 0 24 24">
       <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>
+    </symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24">
+      <g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="6.5" y="2.5" width="11" height="19" rx="2.6"/>
+        <path d="M10.5 5.5h3M11 18.5h2"/>
+      </g>
     </symbol>
     <symbol id="i-edit" viewBox="0 0 24 24">
       <g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
@@ -654,12 +660,12 @@
   </div>
 </section>
 
-<button class="ai-fab diary-fab" id="diaryFab" type="button" aria-label="Diario" title="Diario">
-  <svg class="ic"><use href="#i-book"/></svg><span>Diario</span>
+<button class="ai-fab ph-hidden" id="aiFab" type="button" aria-label="Chat AI" title="Chat AI">
+  <svg class="ic"><use href="#i-sparkle"/></svg>
 </button>
 
-<button class="ai-fab" id="aiFab" type="button" aria-label="Chat AI" title="Chat AI">
-  <svg class="ic"><use href="#i-sparkle"/></svg>
+<button class="ai-fab phone-fab" id="phoneFab" type="button" aria-label="Telefono" title="Telefono">
+  <svg class="ic"><use href="#i-phone"/></svg>
 </button>
 
 <section class="full" id="aiChat" aria-hidden="true" aria-label="Chat AI">
@@ -708,20 +714,6 @@
       </div>
     </div>
     <div class="diary-grid">
-      <section class="diary-col diary-col-video" aria-label="YouTube">
-        <div class="diary-col-title"><svg class="ic"><use href="#i-yt"/></svg>YouTube</div>
-        <form class="diary-form" id="diaryYtSearch" autocomplete="off">
-          <input class="diary-input" id="diaryYtQuery" type="text" placeholder="Cerca video su YouTube…" autocomplete="off" spellcheck="false">
-          <button class="diary-btn" type="submit">Cerca</button>
-        </form>
-        <a class="diary-search-link" id="diaryYtSearchLink" href="https://www.youtube.com/" target="_blank" rel="noopener" hidden>Apri ricerca su YouTube ↗</a>
-        <form class="diary-form" id="diaryYtSave" autocomplete="off">
-          <input class="diary-input" id="diaryYtLink" type="text" placeholder="Incolla link YouTube…" autocomplete="off" spellcheck="false">
-          <button class="diary-btn primary" type="submit">Salva nei preferiti</button>
-        </form>
-        <p class="diary-msg" id="diaryYtMsg" hidden></p>
-        <div class="diary-favs" id="diaryFavs"></div>
-      </section>
       <section class="diary-col diary-col-foto" aria-label="Foto">
         <div class="diary-col-title"><svg class="ic"><use href="#i-camera"/></svg>Foto</div>
         <div class="diary-photos" id="diaryPhotos"></div>
@@ -772,6 +764,118 @@
     </section>
   </div>
 </section>
+
+<audio id="spAudio" preload="metadata"></audio>
+
+<div class="phone-overlay" id="phoneOverlay" hidden aria-hidden="true">
+  <div class="phone-frame" role="dialog" aria-modal="true" aria-label="Telefono">
+    <div class="phone-notch"></div>
+    <button class="phone-close" id="phoneClose" type="button" aria-label="Chiudi telefono">✕</button>
+    <div class="phone-screen">
+      <div class="ph-view" id="phHome">
+        <div class="ph-status"><span class="ph-carrier">Gain</span><span id="phClock">--:--</span></div>
+        <div class="ph-greet">Telefono</div>
+        <div class="ph-apps">
+          <button type="button" class="ph-icon ai" data-ph-open="ai" aria-label="AI">
+            <span class="ph-sq"><svg class="ic"><use href="#i-sparkle"/></svg></span><span class="ph-lbl">AI</span>
+          </button>
+          <button type="button" class="ph-icon lotube" data-ph-open="lotube" aria-label="loTube">
+            <span class="ph-sq"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="10" width="40" height="28" rx="8" fill="#e11d2e"/><path d="M21 18.5l10 5.5-10 5.5z" fill="#fff"/></svg></span><span class="ph-lbl">loTube</span>
+          </button>
+          <button type="button" class="ph-icon spicify" data-ph-open="spicify" aria-label="spicify">
+            <span class="ph-sq"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20" fill="#1db954"/><g fill="none" stroke="#062b12" stroke-width="3.4" stroke-linecap="round"><path d="M14 18c7-2 14-1.5 20 1.5"/><path d="M15.5 24.5c6-1.6 12-1 17 1.4"/><path d="M17 30.5c4.6-1.2 9.4-.8 13.4 1"/></g></svg></span><span class="ph-lbl">spicify</span>
+          </button>
+          <button type="button" class="ph-icon gallery" data-ph-open="gallery" aria-label="Galleria">
+            <span class="ph-sq"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="8" width="40" height="32" rx="8" fill="#0ea5e9"/><circle cx="17" cy="19" r="4" fill="#fde68a"/><path d="M8 35l11-11 8 8 6-5 7 8z" fill="#e0f2fe"/></svg></span><span class="ph-lbl">Galleria</span>
+          </button>
+          <button type="button" class="ph-icon notes" data-ph-open="notes" aria-label="Note">
+            <span class="ph-sq"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="9" y="5" width="30" height="38" rx="6" fill="#facc15"/><g fill="none" stroke="#7a5b00" stroke-width="3" stroke-linecap="round"><path d="M15 16h18M15 23h18M15 30h11"/></g></svg></span><span class="ph-lbl">Note</span>
+          </button>
+        </div>
+        <div class="ph-mini" id="phMini" hidden>
+          <div class="ph-mini-art">♪</div>
+          <div class="ph-mini-info"><div class="ph-mini-title" id="phMiniTitle">—</div><div class="ph-mini-sub" id="phMiniSub">spicify</div></div>
+          <button type="button" class="ph-mini-btn" id="phMiniPlay" aria-label="Riproduci o pausa">▶</button>
+          <button type="button" class="ph-mini-btn" id="phMiniNext" aria-label="Successiva">⏭</button>
+        </div>
+      </div>
+
+      <div class="ph-view" id="phLoTtube" hidden>
+        <div class="ph-head lt">
+          <button type="button" class="ph-back" data-ph-home aria-label="Indietro">‹</button>
+          <span class="ph-head-title"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="10" width="40" height="28" rx="8" fill="#e11d2e"/><path d="M21 18.5l10 5.5-10 5.5z" fill="#fff"/></svg>loTube</span>
+        </div>
+        <div class="ph-body">
+          <form class="diary-form" id="diaryYtSearch" autocomplete="off">
+            <input class="diary-input" id="diaryYtQuery" type="text" placeholder="Cerca video su loTube…" autocomplete="off" spellcheck="false">
+            <button class="diary-btn" type="submit">Cerca</button>
+          </form>
+          <a class="diary-search-link" id="diaryYtSearchLink" href="https://www.youtube.com/" target="_blank" rel="noopener" hidden>Apri ricerca ↗</a>
+          <form class="diary-form" id="diaryYtSave" autocomplete="off">
+            <input class="diary-input" id="diaryYtLink" type="text" placeholder="Incolla link video…" autocomplete="off" spellcheck="false">
+            <button class="diary-btn primary" type="submit">Salva nei preferiti</button>
+          </form>
+          <p class="diary-msg" id="diaryYtMsg" hidden></p>
+          <div class="diary-favs" id="diaryFavs"></div>
+        </div>
+      </div>
+
+      <div class="ph-view" id="phSpicify" hidden>
+        <div class="ph-head sp">
+          <button type="button" class="ph-back" data-ph-home aria-label="Indietro">‹</button>
+          <span class="ph-head-title"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20" fill="#1db954"/><g fill="none" stroke="#062b12" stroke-width="3.4" stroke-linecap="round"><path d="M14 18c7-2 14-1.5 20 1.5"/><path d="M15.5 24.5c6-1.6 12-1 17 1.4"/><path d="M17 30.5c4.6-1.2 9.4-.8 13.4 1"/></g></svg>spicify</span>
+        </div>
+        <div class="ph-body">
+          <label class="sp-add">＋ Aggiungi i tuoi MP3 / audio<input type="file" id="spFile" accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac" multiple hidden></label>
+          <p class="ph-msg" id="spMsg" hidden></p>
+          <div class="sp-list" id="spList"></div>
+          <div class="sp-player" id="spPlayer" hidden>
+            <div class="sp-now">
+              <div class="sp-cover">♪</div>
+              <div class="sp-now-info"><div class="sp-title" id="spTitle">—</div><div class="sp-sub" id="spSub">spicify</div></div>
+            </div>
+            <input class="sp-seek" id="spSeek" type="range" min="0" max="1000" value="0" aria-label="Avanzamento">
+            <div class="sp-times"><span id="spCur">0:00</span><span id="spDur">0:00</span></div>
+            <div class="sp-ctrls">
+              <button type="button" id="spPrev" aria-label="Precedente">⏮</button>
+              <button type="button" id="spPlay" class="sp-play" aria-label="Riproduci">▶</button>
+              <button type="button" id="spNext" aria-label="Successiva">⏭</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="ph-view" id="phGallery" hidden>
+        <div class="ph-head gl">
+          <button type="button" class="ph-back" data-ph-home aria-label="Indietro">‹</button>
+          <span class="ph-head-title">Galleria</span>
+        </div>
+        <div class="ph-body">
+          <label class="gl-add">＋ Aggiungi foto o video<input type="file" id="glFile" accept="image/*,video/*" multiple hidden></label>
+          <p class="ph-msg" id="glMsg" hidden></p>
+          <div class="gl-grid" id="glGrid"></div>
+        </div>
+        <div class="ph-viewer" id="phViewer" hidden>
+          <div class="ph-viewer-head"><button type="button" class="ph-back" id="phViewerClose" aria-label="Chiudi anteprima">‹</button><span id="phViewerName"></span></div>
+          <div class="ph-viewer-body" id="phViewerBody"></div>
+        </div>
+      </div>
+
+      <div class="ph-view" id="phNotes" hidden>
+        <div class="ph-head nt">
+          <button type="button" class="ph-back" data-ph-home aria-label="Indietro">‹</button>
+          <span class="ph-head-title">Note</span>
+        </div>
+        <div class="ph-body">
+          <textarea class="nt-input" id="ntInput" rows="3" placeholder="Scrivi una nota…"></textarea>
+          <button type="button" class="nt-save" id="ntSave">Salva nota</button>
+          <p class="ph-msg" id="ntMsg" hidden></p>
+          <div class="nt-list" id="ntList"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
 
 <div class="yt-dock" id="ytDock" hidden aria-label="YouTube in riproduzione">
   <div class="yt-dock-frame">
@@ -1056,8 +1160,9 @@
 <script src="garden-engine.js?v=20261231-41"></script>
 <script src="garden-scenes.js?v=20261231-41"></script>
 <script src="garden.js?v=20261231-49"></script>
-<script src="app.js?v=20270101-61"></script>
-<script src="notes.js?v=20261231-41"></script>
+<script src="app.js?v=20270101-62"></script>
+<script src="notes.js?v=20270101-62"></script>
+<script src="phone.js?v=20270101-62"></script>
 <script src="embed-bridge.js?v=3"></script>
 <script>
 // Reset button: clear profile, meals, workouts, yoga, sleep and habits in this browser, keep AI settings, then reload.

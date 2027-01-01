@@ -826,12 +826,14 @@
     syncFab();
 
     var panel = $('#diaryPanel');
-    if (panel) {
-      panel.addEventListener('click', function (ev) {
+    var phoneOverlay = $('#phoneOverlay');
+    [panel, phoneOverlay].forEach(function (host) {
+      if (!host) return;
+      host.addEventListener('click', function (ev) {
         if (ev.target.closest && ev.target.closest('.diary-viewer')) return;
         onDiaryClick(ev);
       });
-    }
+    });
 
     document.addEventListener('change', function (ev) {
       var input = ev.target;
@@ -1058,6 +1060,10 @@
     document.addEventListener('gain:tab', function (ev) {
       var tab = ev && ev.detail && ev.detail.tab;
       syncFab(tab);
+      if (SECTIONS[tab]) {
+        activeSection = tab;
+        renderFavs();
+      }
       if (panel && panel.classList.contains('on') && SECTIONS[tab]) openSection(tab);
     });
 
