@@ -841,39 +841,69 @@ input[type="range"] { width: 100%; accent-color: #25d46f; height: 28px; margin: 
 /* ---------- Sleep ---------- */
 .sleep-card {
   margin-top: 8px;
-  padding: 22px 18px 20px;
-  text-align: center;
+  padding: 16px 16px 18px;
+  text-align: left;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 6px;
+  align-items: stretch;
+  gap: 12px;
 }
-.sleep-ico {
-  width: 58px;
-  height: 58px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  font-size: 29px;
-  color: #8fb7ff;
-  background: radial-gradient(circle at 50% 35%, #1c2840, #111826 70%);
-  border: 1px solid #22304a;
-  margin-bottom: 6px;
-}
-.sleep-card.running .sleep-ico {
-  color: #3ee38a;
-  background: radial-gradient(circle at 50% 35%, #16302a, #0f1f1c 70%);
-  border-color: #234a3c;
-}
-.sleep-state { color: var(--muted); font-size: 14px; font-weight: 600; }
-.sleep-time { font-size: 38px; font-weight: 800; letter-spacing: -1.2px; font-variant-numeric: tabular-nums; line-height: 1.15; }
-.sleep-sub { color: #8a929a; font-size: 13.5px; line-height: 1.4; }
-.sleep-btn { margin-top: 14px; }
+.sleep-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.sleep-tl { min-width: 0; }
+.sleep-gain { text-align: right; flex-shrink: 0; }
+.sg-lbl { color: var(--muted); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; }
+.sg-val { font-size: 22px; font-weight: 800; color: #8fb7ff; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.sg-sub { color: #8a929a; font-size: 11.5px; }
+.sleep-card.running .sg-val { color: #3ee38a; }
+.sleep-state { color: var(--muted); font-size: 12.5px; font-weight: 600; }
+.sleep-time { font-size: 26px; font-weight: 800; letter-spacing: -.8px; font-variant-numeric: tabular-nums; line-height: 1.15; }
+.sleep-sub { color: #8a929a; font-size: 12px; line-height: 1.4; }
+.sleep-btn { margin-top: 0; width: 100%; }
 .sleep-card.running .sleep-btn {
   background: linear-gradient(90deg, #ff4f82, #ff7b54);
   color: #1a0707;
   box-shadow: 0 10px 24px rgba(255, 90, 110, .25);
 }
+.sleep-last { border-top: 1px solid var(--line); padding-top: 10px; }
+.sleep-last-head {
+  display: flex; justify-content: space-between; align-items: center;
+  color: var(--muted); font-size: 11px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: .5px; margin-bottom: 6px;
+}
+.sleep-last-empty { color: #8a929a; font-size: 12.5px; }
+.sleep-last-row {
+  display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  background: linear-gradient(180deg, #181c20, #111417);
+  border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px;
+}
+.sleep-last-row .sll-info { min-width: 0; }
+.sleep-last-row .sl-day { font-size: 13.5px; font-weight: 700; }
+.sleep-last-row .sl-time { color: var(--muted); font-size: 12px; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.sl-audio {
+  flex-shrink: 0; width: 38px; height: 38px; border-radius: 12px;
+  border: 1px solid var(--line); background: #1a1f25; color: #cbd5e1;
+  font-size: 16px; cursor: pointer; display: grid; place-items: center;
+}
+.sl-audio:active { transform: scale(.95); }
+.sleep-radio { border-top: 1px solid var(--line); padding-top: 10px; }
+.sr-head {
+  display: flex; align-items: center; gap: 6px; margin-bottom: 8px;
+  color: var(--muted); font-size: 11px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: .5px;
+}
+.sr-exp {
+  background: rgba(143, 183, 255, .14); color: #8fb7ff;
+  border: 1px solid rgba(143, 183, 255, .3); border-radius: 999px;
+  padding: 1px 7px; font-size: 10px; text-transform: none; letter-spacing: 0;
+}
+.sr-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.sr-chip {
+  background: #181c20; border: 1px solid var(--line); color: #cbd5e1;
+  border-radius: 999px; padding: 7px 11px; font-size: 12.5px; font-weight: 700;
+  cursor: pointer; font-family: inherit;
+}
+.sr-chip.on { background: rgba(143, 183, 255, .18); border-color: #8fb7ff; color: #dbeafe; }
+.sr-sub { color: #8a929a; font-size: 11.5px; margin-top: 7px; }
 .sleep-row {
   background: linear-gradient(180deg, #181c20, #111417);
   border: 1px solid var(--line);
@@ -891,7 +921,8 @@ input[type="range"] { width: 100%; accent-color: #25d46f; height: 28px; margin: 
 .sleep-row .sl-time { color: var(--muted); font-size: 12.5px; margin-top: 2px; font-variant-numeric: tabular-nums; }
 .sleep-row .sl-dur { font-size: 17px; font-weight: 800; color: #8fb7ff; white-space: nowrap; font-variant-numeric: tabular-nums; }
 @media (max-width: 360px) {
-  .sleep-time { font-size: 32px; }
+  .sleep-time { font-size: 22px; }
+  .sg-val { font-size: 19px; }
 }
 
 /* ================= Sport & Zen theme (custom dark look) ================= */

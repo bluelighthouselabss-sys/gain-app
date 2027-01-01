@@ -208,34 +208,27 @@
     var b = box.querySelector('[data-food-end]');
     if (b) b.addEventListener('click', endFoodDay);
   }
-  /* Sonno: l'accredito in kWh arriva subito, appena si termina la sessione. */
-  function renderSleepGainCard() {
-    var box = document.getElementById('sleepGainCard');
+  /* Sonno: ultima sessione in cronologia (durata in minuti + clip audio). */
+  function renderSleepLast() {
+    var box = document.getElementById('sleepLast');
     if (!box) return;
-    var active = sleepRunning();
     var list = state.sleep.slice().sort(function (a, b) { return (Number(b.end) || Number(b.start) || 0) - (Number(a.end) || Number(a.start) || 0); });
     var last = list[0] || null;
-    var lastKwh = last ? Math.round(((Number(last.minutes) || 0) / 60) * 10) / 10 : 0;
-    var lastTxt = last ? '+' + lastKwh.toFixed(1).replace('.', ',') + ' kWh' : '--';
-    var accTxt = active ? '--' : lastTxt;
-    var accSub = active ? 'in corso' : (last ? '✓ accreditato subito' : '+ per una notte');
-    box.innerHTML = '<div class="fzc rt-card sleep">' +
-      '<div class="rt-table">' +
-        '<div class="rt-row rt-head"><span class="rt-c-name">sessione sonno</span><span>durata</span><span>guadagno</span></div>' +
-        '<div class="rt-row rt-main">' +
-          '<button type="button" class="rt-start" data-sleep-gain>' + (active ? 'mi sono svegliato' : 'inizia sonno') + '</button>' +
-          '<span class="rt-val">' + (active ? 'in corso' : (last ? fmtDurShort(last.minutes) : '--')) + '</span>' +
-          '<span class="rt-val rt-gain">' + accTxt + '</span>' +
-        '</div>' +
-      '</div>' +
-      '<div class="rt-meta"><span class="rt-name">Sonno' + (last ? ' · ' + esc(fmtDay(last.start)) : '') + (last && !active ? '<span class="rt-done">accreditato</span>' : '') + '</span><span>🔋 kWh nel Garden</span></div>' +
-      '<div class="fzc-egrid rt-acc">' +
-        '<div class="fzc-ebox"><div class="fzc-elbl">Accredito</div><div class="fzc-eval" style="color:#8fb7ff;">' + accTxt + '</div><div class="fzc-esub">' + accSub + '</div></div>' +
-        '<div class="fzc-ebox"><div class="fzc-elbl">Ultima notte</div><div class="fzc-eval" style="color:#8fb7ff;">' + (last ? fmtDurShort(last.minutes) : '--') + '</div><div class="fzc-esub">' + (last ? esc(fmtDay(last.start)) : 'nessuna sessione') + '</div></div>' +
-      '</div>' +
-    '</div>';
-    var b = box.querySelector('[data-sleep-gain]');
-    if (b) b.addEventListener('click', toggleSleep);
+    if (!last) {
+      box.innerHTML = '<div class="sleep-last-head"><span>ultima sessione</span></div>' +
+        '<div class="sleep-last-empty">Nessuna sessione precedente</div>';
+      return;
+    }
+    var sameDay = new Date(last.start).getDate() === new Date(last.end).getDate();
+    var range = fmtClock(last.start) + ' → ' + (sameDay ? '' : 'next day ') + fmtClock(last.end);
+    var mins = Math.max(0, Math.round(Number(last.minutes) || 0));
+    var kwh = Math.round((mins / 60) * 10) / 10;
+    box.innerHTML = '<div class="sleep-last-head"><span>ultima sessione</span><span class="rt-done">✓ accreditato</span></div>' +
+      '<div class="sleep-last-row">' +
+        '<div class="sll-info"><div class="sl-day">' + fmtDay(last.start) + ' · ' + range + '</div>' +
+        '<div class="sl-time">' + mins + ' min · +' + kwh.toFixed(1).replace('.', ',') + ' kWh</div></div>' +
+        '<button type="button" class="sl-audio" data-audio="' + esc(last.audioId || last.id) + '" aria-label="Ascolta clip audio">🔊</button>' +
+      '</div>';
   }
   function renderTalismans() {
     var el = document.getElementById('talismanTotal');
@@ -5916,10 +5909,19 @@
   }
   function sleepRunning() { return sleepStart() > 0; }
 
+  function sleepKwhFromMs(ms) {
+    return Math.round((Math.max(0, ms) / 3600000) * 10) / 10;
+  }
+  function setSleepLiveKwh(txt) {
+    var el = document.getElementById('sleepLiveKwh');
+    if (el) el.textContent = txt;
+  }
   function updateSleepTick() {
     var start = sleepStart();
     if (!start) return;
-    $('#sleepTime').textContent = fmtHMS(Date.now() - start);
+    var elapsed = Date.now() - start;
+    $('#sleepTime').textContent = fmtHMS(elapsed);
+    setSleepLiveKwh('+' + sleepKwhFromMs(elapsed).toFixed(1).replace('.', ',') + ' kWh');
   }
 
   function startSleepTick() {
@@ -5935,7 +5937,7 @@
     renderSleepScore();
     renderSleepPhases();
     renderSleepStock();
-    renderSleepGainCard();
+    renderSleepLast();
     var card = $('#sleepCard');
     if (!card) return;
     var active = sleepRunning();
@@ -5949,6 +5951,7 @@
     } else {
       $('#sleepState').textContent = 'Non in sonno';
       $('#sleepTime').textContent = '0h 00m 00s';
+      setSleepLiveKwh('+0,0 kWh');
       $('#sleepSub').textContent = 'Avvia il timer quando vai a dormire.';
       btn.textContent = 'Inizia sonno';
     }
@@ -6137,6 +6140,145 @@
     startSleepMic();
     startSleepTick();
     renderSleep();
+  }
+
+  /* ---------------- Radio ambientale sonno (sperimentale) ---------------- */
+  var SLEEP_RADIO_KEY = 'gain.sleepradio.v1';
+  var SLEEP_RADIO_KINDS = [
+    { id: 'rain', name: 'Pioggia', ico: '🌧️' },
+    { id: 'fire', name: 'Fuoco', ico: '🔥' },
+    { id: 'wind', name: 'Vento', ico: '🌬️' },
+    { id: 'sea', name: 'Mare', ico: '🌊' }
+  ];
+  var sleepRadioState = { kind: 'rain', playing: false };
+  var sleepRadioAudio = null;
+  try {
+    var srSaved = JSON.parse(localStorage.getItem(SLEEP_RADIO_KEY) || 'null');
+    if (srSaved && typeof srSaved.kind === 'string' && SLEEP_RADIO_KINDS.some(function (k) { return k.id === srSaved.kind; })) sleepRadioState.kind = srSaved.kind;
+  } catch (e) { /* storage blocked */ }
+
+  function sleepRadioNoiseBuffer(ctx, brown) {
+    var len = Math.floor(ctx.sampleRate * 2);
+    var buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    var d = buf.getChannelData(0), last = 0;
+    for (var i = 0; i < len; i++) {
+      var w = Math.random() * 2 - 1;
+      if (brown) { last = (last + 0.02 * w) / 1.02; d[i] = last * 3.5; }
+      else d[i] = w;
+    }
+    return buf;
+  }
+
+  function sleepRadioKind(id) {
+    return SLEEP_RADIO_KINDS.filter(function (k) { return k.id === id; })[0] || SLEEP_RADIO_KINDS[0];
+  }
+
+  function renderSleepRadio() {
+    var box = document.getElementById('sleepRadio');
+    if (!box) return;
+    var html = '<div class="sr-head"><span>Radio ambientale</span><span class="sr-exp">sperimentale</span></div><div class="sr-chips">';
+    SLEEP_RADIO_KINDS.forEach(function (k) {
+      var on = sleepRadioState.playing && sleepRadioState.kind === k.id;
+      html += '<button type="button" class="sr-chip' + (on ? ' on' : '') + '" data-sleep-snd="' + k.id + '">' + k.ico + ' ' + k.name + (on ? ' ⏸' : '') + '</button>';
+    });
+    html += '</div><div class="sr-sub">' + (sleepRadioState.playing
+      ? '▶︎ ' + sleepRadioKind(sleepRadioState.kind).name + ' in riproduzione · tocca per fermare'
+      : 'Tocca un suono per ascoltarlo') + '</div>';
+    box.innerHTML = html;
+  }
+
+  function stopSleepRadio() {
+    sleepRadioState.playing = false;
+    var a = sleepRadioAudio;
+    sleepRadioAudio = null;
+    if (a) {
+      (a.timers || []).forEach(function (t) { clearInterval(t); });
+      (a.nodes || []).forEach(function (n) { try { if (n.stop) n.stop(); if (n.disconnect) n.disconnect(); } catch (e) {} });
+      try { a.ctx.close(); } catch (e) {}
+    }
+    renderSleepRadio();
+  }
+
+  function startSleepRadio(kind) {
+    stopSleepRadio();
+    sleepRadioState.kind = kind;
+    sleepRadioState.playing = true;
+    saveJSON(SLEEP_RADIO_KEY, { kind: kind });
+    try {
+      var C = window.AudioContext || window.webkitAudioContext;
+      var ctx = new C();
+      var nodes = [], timers = [];
+      var out = ctx.createGain();
+      out.gain.value = 0.0001;
+      out.connect(ctx.destination);
+      nodes.push(out);
+      function noise(brown) {
+        var s = ctx.createBufferSource();
+        s.buffer = sleepRadioNoiseBuffer(ctx, brown);
+        s.loop = true;
+        s.start();
+        nodes.push(s);
+        return s;
+      }
+      function filt(type, freq, q) {
+        var f = ctx.createBiquadFilter();
+        f.type = type; f.frequency.value = freq; if (q != null) f.Q.value = q;
+        nodes.push(f);
+        return f;
+      }
+      function lfo(freq, depth, target) {
+        var o = ctx.createOscillator(), g = ctx.createGain();
+        o.frequency.value = freq; g.gain.value = depth;
+        o.connect(g); g.connect(target); o.start();
+        nodes.push(o, g);
+      }
+      if (kind === 'rain') {
+        var hp = filt('highpass', 700), lp = filt('lowpass', 7000);
+        var g = ctx.createGain(); g.gain.value = 0.5; nodes.push(g);
+        noise(false).connect(hp); hp.connect(lp); lp.connect(g); g.connect(out);
+        var hp2 = filt('bandpass', 2400, 0.6), g2 = ctx.createGain(); g2.gain.value = 0.35; nodes.push(g2);
+        noise(false).connect(hp2); hp2.connect(g2); g2.connect(out);
+        out.gain.linearRampToValueAtTime(0.5, ctx.currentTime + 1.2);
+      } else if (kind === 'wind') {
+        var bp = filt('bandpass', 380, 1.4), g = ctx.createGain(); g.gain.value = 0.6; nodes.push(g);
+        noise(true).connect(bp); bp.connect(g); g.connect(out);
+        lfo(0.07, 220, bp.frequency);
+        lfo(0.11, 0.22, g.gain);
+        out.gain.linearRampToValueAtTime(0.9, ctx.currentTime + 1.5);
+      } else if (kind === 'sea') {
+        var lp = filt('lowpass', 650, 0.7), g = ctx.createGain(); g.gain.value = 0.4; nodes.push(g);
+        noise(true).connect(lp); lp.connect(g); g.connect(out);
+        lfo(0.12, 0.28, g.gain);
+        lfo(0.12, 180, lp.frequency);
+        out.gain.linearRampToValueAtTime(0.85, ctx.currentTime + 1.5);
+      } else {
+        var lp2 = filt('lowpass', 420, 0.8), gf = ctx.createGain(); gf.gain.value = 0.55; nodes.push(gf);
+        noise(true).connect(lp2); lp2.connect(gf); gf.connect(out);
+        lfo(0.6, 0.12, gf.gain);
+        out.gain.linearRampToValueAtTime(0.8, ctx.currentTime + 1.2);
+        timers.push(setInterval(function () {
+          if (!sleepRadioAudio || sleepRadioAudio.ctx !== ctx) return;
+          try {
+            var n = ctx.createBufferSource();
+            n.buffer = sleepRadioNoiseBuffer(ctx, false);
+            var chp = ctx.createBiquadFilter(); chp.type = 'highpass'; chp.frequency.value = 2000 + Math.random() * 2500;
+            var cg = ctx.createGain();
+            var t = ctx.currentTime;
+            cg.gain.setValueAtTime(0.0001, t);
+            cg.gain.linearRampToValueAtTime(0.12 + Math.random() * 0.2, t + 0.005);
+            cg.gain.exponentialRampToValueAtTime(0.0001, t + 0.04 + Math.random() * 0.08);
+            n.connect(chp); chp.connect(cg); cg.connect(out);
+            n.start(t, Math.random() * 1.5, 0.15);
+          } catch (e) { /* ignore */ }
+        }, 140));
+      }
+      sleepRadioAudio = { ctx: ctx, nodes: nodes, timers: timers };
+    } catch (e) {
+      sleepRadioState.playing = false;
+      sleepRadioAudio = null;
+      toast('Audio non disponibile in questo browser.');
+    }
+    renderSleepRadio();
   }
 
   /* ---------------- Backup export / import ---------------- */
@@ -6919,43 +7061,65 @@
 
   $('#sleepBtn').addEventListener('click', toggleSleep);
 
+  function openSleepAudioClip(aid, entry) {
+    loadSleepAudio(aid, function (blob) {
+      if (!blob) { window.alert('Nessun audio registrato per questa notte.'); return; }
+      var url = URL.createObjectURL(blob);
+      var screen = $('#sleepAudioScreen');
+      if (screen) {
+        screen.classList.add('on');
+        screen.setAttribute('aria-hidden', 'false');
+        document.body.style.overflow = 'hidden';
+      }
+      var meta = $('#sleepAudioMeta');
+      if (meta) {
+        var startTs = entry && (entry.audioStart || entry.start);
+        meta.textContent = startTs ? 'Registrazione avviata alle ' + fmtClock(startTs) : 'Clip audio';
+      }
+      var audio = $('#sleepAudioPlayerEl');
+      if (audio) {
+        try { audio.pause(); } catch (e) { /* blocked */ }
+        audio.src = url;
+        audio.onended = function () { URL.revokeObjectURL(url); };
+        try { audio.play(); } catch (e) { /* blocked */ }
+      }
+      var closeBtn = $('#sleepAudioClose');
+      if (closeBtn) {
+        closeBtn.onclick = function () {
+          try { if (audio) { audio.pause(); audio.src = ''; } } catch (e) { /* blocked */ }
+          URL.revokeObjectURL(url);
+          if (screen) { screen.classList.remove('on'); screen.setAttribute('aria-hidden', 'true'); }
+          document.body.style.overflow = '';
+        };
+      }
+    });
+  }
+
+  renderSleepRadio();
+  var sleepRadioBox = $('#sleepRadio');
+  if (sleepRadioBox) sleepRadioBox.addEventListener('click', function (ev) {
+    var chip = ev.target.closest('[data-sleep-snd]');
+    if (!chip) return;
+    var kind = chip.getAttribute('data-sleep-snd');
+    if (sleepRadioState.playing && sleepRadioState.kind === kind) stopSleepRadio();
+    else startSleepRadio(kind);
+  });
+  var sleepLastBox = $('#sleepLast');
+  if (sleepLastBox) sleepLastBox.addEventListener('click', function (ev) {
+    var audioBtn = ev.target.closest('.sl-audio');
+    if (!audioBtn) return;
+    var aid = audioBtn.getAttribute('data-audio');
+    var entry = state.sleep.find(function (x) { return (x.audioId || x.id) === aid; });
+    openSleepAudioClip(aid, entry);
+  });
+
   $('#sleepList').addEventListener('click', function (ev) {
     var audioBtn = ev.target.closest('.sl-audio');
     if (audioBtn) {
       ev.stopPropagation();
       var aid = audioBtn.getAttribute('data-audio');
       var entry = state.sleep.find(function (x) { return (x.audioId || x.id) === aid; });
-      loadSleepAudio(aid, function (blob) {
-        if (!blob) { window.alert('Nessun audio registrato per questa notte.'); return; }
-        var url = URL.createObjectURL(blob);
-        var screen = $('#sleepAudioScreen');
-        if (screen) {
-          screen.classList.add('on');
-          screen.setAttribute('aria-hidden', 'false');
-          document.body.style.overflow = 'hidden';
-        }
-        var meta = $('#sleepAudioMeta');
-        if (meta) {
-          var startTs = entry && (entry.audioStart || entry.start);
-          meta.textContent = startTs ? 'Registrazione avviata alle ' + fmtClock(startTs) : 'Clip audio';
-        }
-        var audio = $('#sleepAudioPlayerEl');
-        if (audio) {
-          try { audio.pause(); } catch (e) { /* blocked */ }
-          audio.src = url;
-          audio.onended = function () { URL.revokeObjectURL(url); };
-          try { audio.play(); } catch (e) { /* blocked */ }
-        }
-        var closeBtn = $('#sleepAudioClose');
-        if (closeBtn) {
-          closeBtn.onclick = function () {
-            try { if (audio) { audio.pause(); audio.src = ''; } } catch (e) { /* blocked */ }
-            URL.revokeObjectURL(url);
-            if (screen) { screen.classList.remove('on'); screen.setAttribute('aria-hidden', 'true'); }
-            document.body.style.overflow = '';
-          };
-        }
-      });
+      openSleepAudioClip(aid, entry);
       return;
     }
     var row = ev.target.closest('.sleep-row');

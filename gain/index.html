@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#05060a">
   <title>Gain control</title>
-  <link rel="stylesheet" href="style.css?v=20270101-59">
+  <link rel="stylesheet" href="style.css?v=20270101-60">
   <script>if (window.self !== window.top) document.write('<link rel="stylesheet" href="embed.css?v=8">');</script>
 </head>
 <body>
@@ -366,13 +366,22 @@
   <!-- SLEEP TAB -->
   <div class="tabpage" id="tabSleep" hidden>
     <nav class="week" id="sleepWeek" aria-label="Giorni"></nav>
-    <div id="sleepGainCard"></div>
     <section class="sleep-card card" id="sleepCard">
-      <div class="sleep-ico"><svg class="ic"><use href="#i-moon"/></svg></div>
-      <div class="sleep-state" id="sleepState">Non in sonno</div>
-      <div class="sleep-time" id="sleepTime">0h 00m 00s</div>
-      <div class="sleep-sub" id="sleepSub">Avvia il timer quando vai a dormire.</div>
+      <div class="sleep-top">
+        <div class="sleep-tl">
+          <div class="sleep-state" id="sleepState">Non in sonno</div>
+          <div class="sleep-time" id="sleepTime">0h 00m 00s</div>
+          <div class="sleep-sub" id="sleepSub">Avvia il timer quando vai a dormire.</div>
+        </div>
+        <div class="sleep-gain">
+          <div class="sg-lbl">Guadagno</div>
+          <div class="sg-val" id="sleepLiveKwh">+0,0 kWh</div>
+          <div class="sg-sub">🔋 nel Garden</div>
+        </div>
+      </div>
+      <div id="sleepLast" class="sleep-last"></div>
       <button class="save-btn sleep-btn" id="sleepBtn">Inizia sonno</button>
+      <div id="sleepRadio" class="sleep-radio"></div>
     </section>
     <section class="chart-card card sleep-phases-card">
       <div class="chart-head">
@@ -1044,7 +1053,7 @@
 <script src="garden-engine.js?v=20261231-41"></script>
 <script src="garden-scenes.js?v=20261231-41"></script>
 <script src="garden.js?v=20261231-49"></script>
-<script src="app.js?v=20270101-59"></script>
+<script src="app.js?v=20270101-60"></script>
 <script src="notes.js?v=20261231-41"></script>
 <script src="embed-bridge.js?v=3"></script>
 <script>
