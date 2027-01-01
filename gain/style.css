@@ -859,27 +859,31 @@ input[type="range"] { width: 100%; accent-color: #25d46f; height: 28px; margin: 
 .sleep-state { color: var(--muted); font-size: 12.5px; font-weight: 600; }
 .sleep-time { font-size: 26px; font-weight: 800; letter-spacing: -.8px; font-variant-numeric: tabular-nums; line-height: 1.15; }
 .sleep-sub { color: #8a929a; font-size: 12px; line-height: 1.4; }
-.sleep-btn { margin-top: 0; width: 100%; }
+.sleep-btn { margin-top: 0; width: 100%; position: relative; z-index: 2; }
 .sleep-card.running .sleep-btn {
   background: linear-gradient(90deg, #ff4f82, #ff7b54);
   color: #1a0707;
   box-shadow: 0 10px 24px rgba(255, 90, 110, .25);
 }
-.sleep-last { padding-top: 2px; }
-.sleep-last-head {
-  display: flex; justify-content: space-between; align-items: center;
-  color: var(--muted); font-size: 11px; font-weight: 700;
-  text-transform: uppercase; letter-spacing: .5px; margin-bottom: 6px;
-}
-.sleep-last-empty { color: #8a929a; font-size: 12.5px; }
-.sleep-last-row {
+.sleep-last { padding-top: 2px; position: relative; z-index: 1; }
+.sleep-last-empty { color: #d6dde6; font-size: 12.5px; text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+.sleep-last-overlay {
   display: flex; justify-content: space-between; align-items: center; gap: 10px;
-  background: linear-gradient(180deg, #181c20, #111417);
-  border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px;
+  padding: 8px 2px;
+  position: relative; z-index: 1;
 }
-.sleep-last-row .sll-info { min-width: 0; }
-.sleep-last-row .sl-day { font-size: 13.5px; font-weight: 700; }
-.sleep-last-row .sl-time { color: var(--muted); font-size: 12px; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.sleep-last-overlay .slo-text {
+  font-size: 13.5px; font-weight: 700; color: #fff;
+  text-shadow: 0 1px 4px rgba(0,0,0,.75);
+  letter-spacing: .3px;
+}
+.sleep-last-overlay .sl-audio {
+  flex-shrink: 0; width: 38px; height: 38px; border-radius: 12px;
+  border: 1px solid rgba(255,255,255,.25); background: rgba(0,0,0,.35); color: #fff;
+  font-size: 16px; cursor: pointer; display: grid; place-items: center;
+  backdrop-filter: blur(4px);
+}
+.sleep-last-overlay .sl-audio:active { transform: scale(.95); }
 .sl-audio {
   flex-shrink: 0; width: 38px; height: 38px; border-radius: 12px;
   border: 1px solid var(--line); background: #1a1f25; color: #cbd5e1;
@@ -887,13 +891,55 @@ input[type="range"] { width: 100%; accent-color: #25d46f; height: 28px; margin: 
 }
 .sl-audio:active { transform: scale(.95); }
 .sleep-radio-card { padding: 14px 16px 16px; margin-top: 10px; margin-bottom: 12px; }
-/* tenda.png come sfondo della sezione Sonno quando non in sonno */
-.sleep-card:not(.running) {
-  background-image: linear-gradient(180deg, rgba(10,12,16,.55), rgba(10,12,16,.75)), url('../scenes/tenda.png');
+
+/* ---------- Food card (come Sonno) ---------- */
+.food-card {
+  margin-top: 8px;
+  margin-bottom: 12px;
+  padding: 16px 16px 18px;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  background-image: linear-gradient(180deg, rgba(10,12,16,.45), rgba(10,12,16,.7)), url('../scenes/bracere.png');
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
+  color: #fff;
+  border-radius: 16px;
+  border: 1px solid var(--line);
 }
+.food-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.food-tl { min-width: 0; flex: 1; }
+.food-state { color: #d6dde6; font-size: 12.5px; font-weight: 600; text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+.food-targets { margin-top: 6px; display: flex; flex-direction: column; gap: 4px; }
+.ft-row { display: flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 700; text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+.ft-ico { font-size: 15px; }
+.ft-lbl { color: #e5e7eb; flex: 1; }
+.ft-val { color: #fff; font-variant-numeric: tabular-nums; }
+.food-gain { text-align: right; flex-shrink: 0; }
+.food-gain .sg-lbl { color: #d6dde6; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+.food-gain .sg-val { font-size: 20px; font-weight: 800; color: #86efac; font-variant-numeric: tabular-nums; line-height: 1.2; text-shadow: 0 1px 4px rgba(0,0,0,.7); }
+.food-gain .sg-sub { color: #d6dde6; font-size: 11.5px; text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+.food-gain .food-end { margin-top: 8px; }
+.food-meals { position: relative; z-index: 1; }
+.food-meals .meal { background: rgba(0,0,0,.35); border: 1px solid rgba(255,255,255,.12); border-radius: 12px; backdrop-filter: blur(4px); }
+.food-meals .empty { color: #d6dde6; text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+.food-btn { margin-top: 0; width: 100%; position: relative; z-index: 2; }
+/* tenda.png come sfondo della sezione Sonno quando non in sonno */
+.sleep-card:not(.running) {
+  background-image: linear-gradient(180deg, rgba(10,12,16,.45), rgba(10,12,16,.7)), url('../scenes/tenda.png');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  color: #fff;
+}
+.sleep-card:not(.running) .sleep-state,
+.sleep-card:not(.running) .sleep-sub,
+.sleep-card:not(.running) .sg-sub { color: #d6dde6; text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+.sleep-card:not(.running) .sleep-time { text-shadow: 0 1px 4px rgba(0,0,0,.7); }
+.sleep-card:not(.running) .sg-val { text-shadow: 0 1px 4px rgba(0,0,0,.7); }
 .sleep-radio { min-width: 0; }
 .sr-head {
   display: flex; align-items: center; gap: 6px; margin-bottom: 8px;

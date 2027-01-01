@@ -175,6 +175,7 @@
     var kwTxt = kw.toFixed(2).replace('.', ',');
     toast(k === TODAY_KEY ? '🍎 Giornata terminata: +' + kwTxt + ' kW accreditati a mezzanotte' : '🍎 Giornata terminata: +' + kwTxt + ' kW');
     renderFoodDayCard();
+    renderMeals();
   }
   function renderFoodDayCard() {
     var box = document.getElementById('foodDayCard');
@@ -187,26 +188,32 @@
     var kwTxt = kw.toFixed(2).replace('.', ',');
     var credited = ended && (rec.credited || !isToday);
     var subTxt = ended ? (credited ? '✓ accreditato' : '✓ a mezzanotte') : '+ a mezzanotte';
-    var totals = dayTotals(sel), plan = computePlan(state.profile);
-    box.innerHTML = '<div class="fzc rt-card food">' +
-      '<div class="rt-table">' +
-        '<div class="rt-row rt-head"><span class="rt-c-name">giornata cibo</span><span>stato</span><span>guadagno</span></div>' +
-        '<div class="rt-row rt-main">' +
-          '<button type="button" class="rt-start" data-food-end' + (ended ? ' disabled' : '') + '>' + (ended ? '✅ terminata' : 'termina giornata') + '</button>' +
-          '<span class="rt-val">' + (ended ? 'chiusa' : 'aperta') + '</span>' +
-          '<span class="rt-val rt-gain">⚡ ' + kwTxt + ' kW</span>' +
+    var plan = computePlan(state.profile);
+    var pT = plan.protein || 0, cT = plan.carbs || 0, fT = plan.fats || 0;
+    box.innerHTML = '<div class="food-card">' +
+      '<div class="food-top">' +
+        '<div class="food-tl">' +
+          '<div class="food-state">Target da raggiungere</div>' +
+          '<div class="food-targets">' +
+            '<div class="ft-row"><span class="ft-ico">🥩</span><span class="ft-lbl">Proteine</span><span class="ft-val">' + pT + ' g</span></div>' +
+            '<div class="ft-row"><span class="ft-ico">🌾</span><span class="ft-lbl">Carboidrati</span><span class="ft-val">' + cT + ' g</span></div>' +
+            '<div class="ft-row"><span class="ft-ico">💧</span><span class="ft-lbl">Grassi</span><span class="ft-val">' + fT + ' g</span></div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="food-gain">' +
+          '<div class="sg-lbl">Guadagno</div>' +
+          '<div class="sg-val">⚡ ' + kwTxt + ' kW</div>' +
+          '<div class="sg-sub">🍎 ' + subTxt + '</div>' +
+          '<button type="button" class="rt-start food-end" data-food-end' + (ended ? ' disabled' : '') + '>' + (ended ? '✅ terminata' : 'termina giornata') + '</button>' +
         '</div>' +
       '</div>' +
-      '<div class="rt-meta"><span class="rt-name">' + esc(dayLabel(sel)) + (ended ? '<span class="rt-done">terminata</span>' : '') + '</span>' +
-        '<span>🌙 accredito a mezzanotte</span>' +
-      '</div>' +
-      '<div class="fzc-egrid rt-acc">' +
-        '<div class="fzc-ebox"><div class="fzc-elbl">Accredito</div><div class="fzc-eval" style="color:#86efac;">+' + kwTxt + ' kW</div><div class="fzc-esub">' + subTxt + '</div></div>' +
-        '<div class="fzc-ebox"><div class="fzc-elbl">Calorie</div><div class="fzc-eval" style="color:#86efac;">' + Math.round(totals.kcal) + ' kcal</div><div class="fzc-esub">su ' + (plan.target || 0) + ' kcal</div></div>' +
-      '</div>' +
+      '<div class="food-meals" id="foodMeals"></div>' +
+      '<button type="button" class="save-btn food-btn" id="foodAddBtn">Aggiungi piatto</button>' +
     '</div>';
     var b = box.querySelector('[data-food-end]');
     if (b) b.addEventListener('click', endFoodDay);
+    var ab = box.querySelector('#foodAddBtn');
+    if (ab) ab.addEventListener('click', function () { var ob = document.getElementById('addBtn'); if (ob) ob.click(); });
   }
   /* Sonno: riepilogo sessione come la card giornata del Cibo (accredito immediato in kWh). */
   function renderSleepGainCard() {
@@ -251,8 +258,8 @@
     var asc = state.sleep.slice().sort(function (a, b) { return (Number(a.start) || 0) - (Number(b.start) || 0); });
     var n = 1;
     for (var i = 0; i < asc.length; i++) { if (asc[i].id === last.id) { n = i + 1; break; } }
-    box.innerHTML = '<div class="sleep-last-row">' +
-        '<div class="sll-info"><div class="sl-day">notte ' + n + '   ' + dur + '</div></div>' +
+    box.innerHTML = '<div class="sleep-last-overlay">' +
+        '<span class="slo-text">notte ' + n + '   ' + dur + '</span>' +
         '<button type="button" class="sl-audio" data-audio="' + esc(last.audioId || last.id) + '" aria-label="Ascolta clip audio">🔊</button>' +
       '</div>';
   }
@@ -691,7 +698,8 @@
   }
 
   function renderMeals() {
-    var box = $('#meals');
+    var box = document.getElementById('foodMeals') || $('#meals');
+    if (!box) return;
     var list = dayMeals(state.selected);
     if (!list.length) {
       box.innerHTML = '<div class="empty">Nessun pasto registrato' + (state.selected === TODAY_KEY ? ' oggi' : '') +
@@ -7305,7 +7313,7 @@
   updateHeroBanner();
   updateHubClock();
   fetchBannerWeather();
-  window.setInterval(function () { updateHeroBanner(); updateHubClock(); fetchBannerWeather(); processFoodDayCredits(); renderFoodDayCard(); }, 60 * 1000);
+  window.setInterval(function () { updateHeroBanner(); updateHubClock(); fetchBannerWeather(); processFoodDayCredits(); renderFoodDayCard(); renderMeals(); }, 60 * 1000);
   window.setInterval(updateHubClock, 15 * 1000);
   window.addEventListener('storage', function (ev) {
     if (ev.key === 'gain.garden.v1' || ev.key === 'gain.bannerWeather.v1') { loadBannerWeather(); updateHeroBanner(); updateHubClock(); }
