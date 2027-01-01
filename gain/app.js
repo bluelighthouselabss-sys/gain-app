@@ -174,32 +174,27 @@
     saveJSON(KEY_FOOD_DAYS, foodDays);
     var kwTxt = kw.toFixed(2).replace('.', ',');
     toast(k === TODAY_KEY ? '🍎 Giornata terminata: +' + kwTxt + ' kW accreditati a mezzanotte' : '🍎 Giornata terminata: +' + kwTxt + ' kW');
-    renderFoodGainCard();
     renderFoodDayCard();
     renderMeals();
   }
-  function renderFoodGainCard() {
-    var box = document.getElementById('foodGainCard');
+  function renderFoodDayCard() {
+    var box = document.getElementById('foodDayCard');
     if (!box) return;
     var sel = state.selected || TODAY_KEY;
-    var isToday = sel === TODAY_KEY;
     var rec = foodDayRec(sel);
     var ended = !!rec;
     var kw = ended ? (Number(rec.kw) || 0) : foodGainKw();
     var kwTxt = kw.toFixed(2).replace('.', ',');
-    var credited = ended && (rec.credited || !isToday);
+    var credited = ended && (rec.credited || sel !== TODAY_KEY);
     var subTxt = ended ? (credited ? '✓ accreditato' : '✓ a mezzanotte') : '+ a mezzanotte';
-    var plan = computePlan(state.profile);
-    var pT = plan.protein || 0, cT = plan.carbs || 0, fT = plan.fats || 0;
-    box.innerHTML = '<div class="food-card food-gain-only">' +
+    var consumed = dayTotals(sel);
+    var pC = consumed.protein || 0, fC = consumed.fats || 0, cC = consumed.carbs || 0;
+    box.innerHTML = '<section class="food-card card" id="foodDayCardInner">' +
       '<div class="food-top">' +
         '<div class="food-tl">' +
-          '<div class="food-state">' + (ended ? 'Giornata terminata' : 'Target da raggiungere') + '</div>' +
-          '<div class="food-targets">' +
-            '<div class="ft-row"><span class="ft-ico">🥩</span><span class="ft-lbl">Proteine</span><span class="ft-val">' + pT + ' g</span></div>' +
-            '<div class="ft-row"><span class="ft-ico">🌾</span><span class="ft-lbl">Carboidrati</span><span class="ft-val">' + cT + ' g</span></div>' +
-            '<div class="ft-row"><span class="ft-ico">💧</span><span class="ft-lbl">Grassi</span><span class="ft-val">' + fT + ' g</span></div>' +
-          '</div>' +
+          '<div class="food-macro-line"><span class="fm-ico m-pink"><svg class="ic"><use href="#i-meat"/></svg></span><span class="fm-lbl">Proteine</span><span class="fm-val">' + pC + ' g</span></div>' +
+          '<div class="food-macro-line"><span class="fm-ico m-yellow"><svg class="ic"><use href="#i-drop"/></svg></span><span class="fm-lbl">Grassi</span><span class="fm-val">' + fC + ' g</span></div>' +
+          '<div class="food-macro-line"><span class="fm-ico m-blue"><svg class="ic"><use href="#i-wheat"/></svg></span><span class="fm-lbl">Carboidrati</span><span class="fm-val">' + cC + ' g</span></div>' +
         '</div>' +
         '<div class="food-gain">' +
           '<div class="sg-lbl">Guadagno</div>' +
@@ -208,35 +203,13 @@
           '<button type="button" class="rt-start food-end" data-food-end' + (ended ? ' disabled' : '') + '>' + (ended ? '✅ terminata' : 'termina giornata') + '</button>' +
         '</div>' +
       '</div>' +
-    '</div>';
-    var b = box.querySelector('[data-food-end]');
-    if (b) b.addEventListener('click', endFoodDay);
-  }
-  function renderFoodDayCard() {
-    var box = document.getElementById('foodDayCard');
-    if (!box) return;
-    var sel = state.selected || TODAY_KEY;
-    var plan = computePlan(state.profile);
-    var pT = plan.protein || 0, cT = plan.carbs || 0, fT = plan.fats || 0;
-    var consumed = dayTotals(sel);
-    var pC = consumed.protein || 0, fC = consumed.fats || 0, cC = consumed.carbs || 0;
-    var pR = pT - pC, fR = fT - fC, cR = cT - cC;
-    function rimTxt(v) { return (v >= 0 ? v : Math.abs(v)) + ' g ' + (v >= 0 ? 'rim' : 'eccesso'); }
-    box.innerHTML = '<div class="food-card">' +
-      '<div class="food-macro-head">' +
-        '<span>Proteine</span><span>Grasso</span><span>Carboidrati</span>' +
-      '</div>' +
-      '<div class="food-macro-consumed">' +
-        '<span>' + pC + ' g</span><span>' + fC + ' g</span><span>' + cC + ' g</span>' +
-      '</div>' +
-      '<div class="food-macro-left">' +
-        '<span>' + rimTxt(pR) + '</span><span>' + rimTxt(fR) + '</span><span>' + rimTxt(cR) + '</span>' +
-      '</div>' +
       '<div class="food-meals" id="foodMeals"></div>' +
       '<button type="button" class="save-btn food-btn" id="foodAddBtn">Aggiungi piatto</button>' +
-    '</div>';
+    '</section>';
     var ab = box.querySelector('#foodAddBtn');
     if (ab) ab.addEventListener('click', function () { var ob = document.getElementById('addBtn'); if (ob) ob.click(); });
+    var eb = box.querySelector('[data-food-end]');
+    if (eb) eb.addEventListener('click', endFoodDay);
   }
   /* Sonno: riepilogo sessione come la card giornata del Cibo (accredito immediato in kWh). */
   function renderSleepGainCard() {
@@ -731,16 +704,10 @@
     }
     var html = '';
     list.forEach(function (m) {
-      var thumb = m.photo
-        ? '<div class="meal-thumb"><img src="' + esc(m.photo) + '" alt=""></div>'
-        : '<div class="meal-thumb"><svg class="ic"><use href="#i-fork"/></svg></div>';
-      html += '<div class="meal" data-id="' + esc(m.id) + '" title="Tocca per rimuovere">' +
-        thumb +
-        '<div class="meal-main">' +
-          '<div class="meal-top"><span class="meal-name">' + esc(m.name) + '</span><span class="meal-time">' + esc(m.time) + '</span></div>' +
-          '<div class="meal-kcal">' + Math.round(m.kcal) + ' kcal</div>' +
-          '<div class="macro-pills">' + macroPills(m.p, m.f, m.c) + '</div>' +
-        '</div></div>';
+      html += '<div class="food-meal-item" data-id="' + esc(m.id) + '" title="Tocca per rimuovere">' +
+        '<span class="fmi-name">' + esc(m.name) + '</span>' +
+        '<span class="fmi-meta">' + esc(m.time) + ' · ' + Math.round(m.kcal) + ' kcal</span>' +
+      '</div>';
     });
     box.innerHTML = html;
   }
@@ -770,7 +737,6 @@
     renderRing(consumed, plan);
     renderFoodScore();
     renderFoodCharts();
-    renderFoodGainCard();
     renderFoodDayCard();
   }
 
@@ -7005,6 +6971,19 @@
     saveJSON(KEY_MEALS, state.meals);
     renderAll();
   });
+  var foodDayCardEl = document.getElementById('foodDayCard');
+  if (foodDayCardEl) foodDayCardEl.addEventListener('click', function (ev) {
+    var card = ev.target.closest('.food-meal-item');
+    if (!card) return;
+    var id = card.getAttribute('data-id');
+    var list = state.meals[state.selected] || [];
+    var meal = list.find(function (m) { return m.id === id; });
+    if (!meal) return;
+    if (!window.confirm('Remove "' + meal.name + '"? This cannot be undone.')) return;
+    state.meals[state.selected] = list.filter(function (m) { return m.id !== id; });
+    saveJSON(KEY_MEALS, state.meals);
+    renderAll();
+  });
 
   $('#profileOpen').addEventListener('click', openProfile);
   $('#setupBtn').addEventListener('click', openProfile);
@@ -7337,7 +7316,7 @@
   updateHeroBanner();
   updateHubClock();
   fetchBannerWeather();
-  window.setInterval(function () { updateHeroBanner(); updateHubClock(); fetchBannerWeather(); processFoodDayCredits(); renderFoodGainCard(); renderFoodDayCard(); renderMeals(); }, 60 * 1000);
+  window.setInterval(function () { updateHeroBanner(); updateHubClock(); fetchBannerWeather(); processFoodDayCredits(); renderFoodDayCard(); renderMeals(); }, 60 * 1000);
   window.setInterval(updateHubClock, 15 * 1000);
   window.addEventListener('storage', function (ev) {
     if (ev.key === 'gain.garden.v1' || ev.key === 'gain.bannerWeather.v1') { loadBannerWeather(); updateHeroBanner(); updateHubClock(); }
