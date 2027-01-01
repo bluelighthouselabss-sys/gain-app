@@ -841,6 +841,7 @@ input[type="range"] { width: 100%; accent-color: #25d46f; height: 28px; margin: 
 /* ---------- Sleep ---------- */
 .sleep-card {
   margin-top: 8px;
+  margin-bottom: 12px;
   padding: 16px 16px 18px;
   text-align: left;
   display: flex;
@@ -864,7 +865,7 @@ input[type="range"] { width: 100%; accent-color: #25d46f; height: 28px; margin: 
   color: #1a0707;
   box-shadow: 0 10px 24px rgba(255, 90, 110, .25);
 }
-.sleep-last { border-top: 1px solid var(--line); padding-top: 10px; }
+.sleep-last { padding-top: 2px; }
 .sleep-last-head {
   display: flex; justify-content: space-between; align-items: center;
   color: var(--muted); font-size: 11px; font-weight: 700;
@@ -885,7 +886,8 @@ input[type="range"] { width: 100%; accent-color: #25d46f; height: 28px; margin: 
   font-size: 16px; cursor: pointer; display: grid; place-items: center;
 }
 .sl-audio:active { transform: scale(.95); }
-.sleep-radio { border-top: 1px solid var(--line); padding-top: 10px; }
+.sleep-radio-card { padding: 14px 16px 16px; margin-top: 10px; margin-bottom: 12px; }
+.sleep-radio { min-width: 0; }
 .sr-head {
   display: flex; align-items: center; gap: 6px; margin-bottom: 8px;
   color: var(--muted); font-size: 11px; font-weight: 700;
@@ -3118,6 +3120,8 @@ body.view-tab .page-head .hub-clock { background: rgba(8, 10, 14, .62); backdrop
 .rt-card.zen .rt-start, .fzc[data-fzc-card="zen"] .rt-start { background: linear-gradient(100deg, #d8a6ff, #ff9ad5); color: #1a0b26; }
 .rt-card.food .rt-start { background: linear-gradient(100deg, #6ff0b0, #5fe0d0); color: #052012; }
 .rt-card.sleep .rt-start { background: linear-gradient(100deg, #8fb7ff, #b9a8ff); color: #0b1226; }
+.rt-state { display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--fbs); border-radius: 10px; padding: 8px 6px; font-size: .72rem; font-weight: 900; text-transform: uppercase; letter-spacing: .4px; color: #8fb7ff; background: rgba(143, 183, 255, .1); }
+.rt-state.on { color: #0b1226; background: linear-gradient(100deg, #8fb7ff, #b9a8ff); border-color: transparent; }
 .rt-start:disabled { opacity: .55; cursor: default; }
 .rt-val { font-size: .95rem; font-weight: 900; color: #00fff9; font-variant-numeric: tabular-nums; }
 .rt-gain { color: #00ff88; }

@@ -208,6 +208,42 @@
     var b = box.querySelector('[data-food-end]');
     if (b) b.addEventListener('click', endFoodDay);
   }
+  /* Sonno: riepilogo sessione come la card giornata del Cibo (accredito immediato in kWh). */
+  function renderSleepGainCard() {
+    var box = document.getElementById('sleepGainCard');
+    if (!box) return;
+    var active = sleepRunning();
+    var list = state.sleep.slice().sort(function (a, b) { return (Number(b.end) || Number(b.start) || 0) - (Number(a.end) || Number(a.start) || 0); });
+    var last = list[0] || null;
+    var lastKwh = last ? Math.round(((Number(last.minutes) || 0) / 60) * 10) / 10 : 0;
+    var lastTxt = last ? '+' + lastKwh.toFixed(1).replace('.', ',') + ' kWh' : '--';
+    var liveMs = active ? Math.max(0, Date.now() - sleepStart()) : 0;
+    var liveTxt = active ? '+' + sleepKwhFromMs(liveMs).toFixed(1).replace('.', ',') + ' kWh' : '';
+    var accTxt = active ? liveTxt : lastTxt;
+    var accSub = active ? 'in corso' : (last ? '✓ accreditato subito' : '+ per una notte');
+    var durTxt = active ? fmtDurShort(Math.round(liveMs / 60000)) : (last ? fmtDurShort(last.minutes) : '--');
+    var metaName = 'Sonno';
+    if (last) {
+      var sd = new Date(last.start), nd = new Date();
+      var today = sd.getFullYear() === nd.getFullYear() && sd.getMonth() === nd.getMonth() && sd.getDate() === nd.getDate();
+      metaName = today ? 'Oggi' : 'Sonno · ' + esc(fmtDay(last.start));
+    }
+    box.innerHTML = '<div class="fzc rt-card sleep">' +
+      '<div class="rt-table">' +
+        '<div class="rt-row rt-head"><span class="rt-c-name">sessione sonno</span><span>durata</span><span>guadagno</span></div>' +
+        '<div class="rt-row rt-main">' +
+          '<span class="rt-state' + (active ? ' on' : '') + '" id="sgState">' + (active ? 'in sonno' : 'a riposo') + '</span>' +
+          '<span class="rt-val" id="sgDur">' + durTxt + '</span>' +
+          '<span class="rt-val rt-gain" id="sgGain">' + accTxt + '</span>' +
+        '</div>' +
+      '</div>' +
+      '<div class="rt-meta"><span class="rt-name">' + metaName + (last && !active ? '<span class="rt-done">accreditato</span>' : '') + '</span><span>🌙 accredito immediato</span></div>' +
+      '<div class="fzc-egrid rt-acc">' +
+        '<div class="fzc-ebox"><div class="fzc-elbl">Accredito</div><div class="fzc-eval" style="color:#8fb7ff;" id="sgAcc">' + accTxt + '</div><div class="fzc-esub">' + accSub + '</div></div>' +
+        '<div class="fzc-ebox"><div class="fzc-elbl">Ultima notte</div><div class="fzc-eval" style="color:#8fb7ff;">' + (last ? fmtDurShort(last.minutes) : '--') + '</div><div class="fzc-esub">' + (last ? esc(fmtDay(last.start)) : 'nessuna sessione') + '</div></div>' +
+      '</div>' +
+    '</div>';
+  }
   /* Sonno: ultima sessione in cronologia (durata in minuti + clip audio). */
   function renderSleepLast() {
     var box = document.getElementById('sleepLast');
@@ -5921,7 +5957,14 @@
     if (!start) return;
     var elapsed = Date.now() - start;
     $('#sleepTime').textContent = fmtHMS(elapsed);
-    setSleepLiveKwh('+' + sleepKwhFromMs(elapsed).toFixed(1).replace('.', ',') + ' kWh');
+    var kwhTxt = '+' + sleepKwhFromMs(elapsed).toFixed(1).replace('.', ',') + ' kWh';
+    setSleepLiveKwh(kwhTxt);
+    var gDur = document.getElementById('sgDur');
+    if (gDur) gDur.textContent = fmtDurShort(Math.round(elapsed / 60000));
+    var gGain = document.getElementById('sgGain');
+    if (gGain) gGain.textContent = kwhTxt;
+    var gAcc = document.getElementById('sgAcc');
+    if (gAcc) gAcc.textContent = kwhTxt;
   }
 
   function startSleepTick() {
@@ -5937,6 +5980,7 @@
     renderSleepScore();
     renderSleepPhases();
     renderSleepStock();
+    renderSleepGainCard();
     renderSleepLast();
     var card = $('#sleepCard');
     if (!card) return;
