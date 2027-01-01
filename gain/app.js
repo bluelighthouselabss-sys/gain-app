@@ -229,7 +229,8 @@
     return '<div class="fzc porta-pranzo">' +
       '<div class="pp-head"><span class="pp-ico">🍱</span><span class="pp-title">Porta pranzo</span></div>' +
       '<div class="pp-sub">Conserva i pasti per dopo</div>' +
-    '</div>';
+    '</div>' +
+    '<div class="fzc-ptrack"></div>';
   }
   function aidsCardHtml(color) {
     color = color || '#38bdf8';
