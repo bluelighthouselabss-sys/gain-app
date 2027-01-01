@@ -192,6 +192,7 @@
     }
     layoutHero();
     updateHeroBanner();
+    updateHubClock();
   }
   // Banner meteo/ora: stessa logica della piantina (ora reale + meteo Catania, oppure sandbox del Garden).
   var BANNER_WEATHER_KEY = 'gain.bannerWeather.v1';
@@ -245,6 +246,31 @@
     if (banner.getAttribute('data-file') === file) return;
     banner.setAttribute('data-file', file);
     banner.style.setProperty('--banner-img', 'url("scenes/' + file + '?v=20270101-1")');
+  }
+  // Orario in Hub: stessa ora della piantina/Garden (ora locale + offset Sandbox).
+  function updateHubClock() {
+    var el = document.getElementById('hubClock');
+    if (!el) return;
+    var sb = gardenSandbox() || {};
+    var mode = String(sb.timeMode || 'auto');
+    var d = new Date();
+    var hour = d.getHours() + d.getMinutes() / 60 + (Number(sb.skyHourOffset) || 0);
+    hour = ((hour % 24) + 24) % 24;
+    var hh = Math.floor(hour), mm = Math.floor((hour - hh) * 60);
+    var ico;
+    if (mode.indexOf('snow') >= 0) ico = '❄️';
+    else if (mode.indexOf('thunder') >= 0) ico = '⛈️';
+    else if (mode.indexOf('rain') >= 0) ico = '🌧️';
+    else if (mode === 'clear-day') ico = '☀️';
+    else if (mode === 'clear-night') ico = '🌙';
+    else if (hour >= 5 && hour < 8) ico = '🌅';
+    else if (hour >= 8 && hour < 18) ico = '☀️';
+    else if (hour >= 18 && hour < 20) ico = '🌇';
+    else ico = '🌙';
+    var txt = (hh < 10 ? '0' : '') + hh + ':' + (mm < 10 ? '0' : '') + mm;
+    el.textContent = ico + ' ' + txt;
+    var off = Number(sb.skyHourOffset) || 0;
+    el.title = 'Ora' + (off ? ' (Sandbox +' + (Math.abs(off) === 1 ? '1 ora' : off + ' ore') + ')' : ' (segue la Sandbox del Garden)');
   }
   // Mini foto in cima: la stringo in altezza e la faccio arrivare fino ai giorni del calendario.
   function layoutHero() {
@@ -1056,12 +1082,8 @@
   }
   function plannedRoutinesHtml(link, sessions, dow) {
     var list = link === 'sport' ? state.workouts : state.zen;
-    var h = linkedHabit(link);
     return (list || []).filter(function (r) { return (r.days || []).indexOf(dow) !== -1; }).map(function (r) {
-      var done = (sessions || []).some(function (s) { return s.routineId === r.id; });
-      return '<div class="day-sess planned' + (link === 'zen' ? ' zen' : '') + '">' +
-        '<div class="day-sess-head"><span class="meal-name">' + esc(r.name) + (h && h.time ? ' · ' + esc(h.time) : '') + '</span>' +
-        '<div class="meal-kcal">' + (done ? 'Fatto ✓' : 'Previsto') + ' · da ' + linkName(link) + '</div></div></div>';
+      return routineProgramCardHtml(link, r);
     }).join('');
   }
   function habitDiffHtml(h) {
@@ -1724,9 +1746,10 @@
       var stEl = document.getElementById('zenAudioState_' + id);
       var duEl = document.getElementById('zenAudioDur_' + id);
       var eaEl = document.getElementById('zenAudioEarned_' + id);
+      var fixed = card.hasAttribute('data-rt-fixed');
       if (stEl) stEl.textContent = stateTxt;
-      if (duEl) duEl.textContent = durTxt;
-      if (eaEl) eaEl.textContent = earnedTxt;
+      if (duEl && !fixed) duEl.textContent = durTxt;
+      if (eaEl && !fixed) eaEl.textContent = earnedTxt;
       card.classList.toggle('fzc-playing', zenAudioPlayingGain);
     });
   }
@@ -1811,13 +1834,13 @@
       weekDone: weekDone, monthDone: monthDone, monthGoal: Math.max(1, monthGoal)
     };
   }
-  function zenRadioHtml(h) {
+  function zenRadioHtml(h, fixed) {
     var hid = esc(h.id);
-    return '<div class="fzc-zenbox" data-zen-card="' + hid + '">' +
+    return '<div class="fzc-zenbox" data-zen-card="' + hid + '"' + (fixed ? ' data-rt-fixed' : '') + '>' +
       '<button type="button" class="fzc-lbanner fzc-zenbanner" data-zen-play="' + hid + '">' +
         '<div><span>Frequenze</span><strong id="zenAudioState_' + hid + '" style="color:#fff;">▶ Avvia</strong></div>' +
-        '<div><span>Durata</span><strong id="zenAudioDur_' + hid + '" style="color:#00fff9;">00:00</strong></div>' +
-        '<div><span>Guadagno</span><strong id="zenAudioEarned_' + hid + '" style="color:#00ff88;">+0 min</strong></div>' +
+        '<div><span>Durata</span><strong id="zenAudioDur_' + hid + '" style="color:#00fff9;">' + (fixed ? fixed.dur : '00:00') + '</strong></div>' +
+        '<div><span>Guadagno</span><strong id="zenAudioEarned_' + hid + '" style="color:#00ff88;">' + (fixed ? fixed.gain : '+0 min') + '</strong></div>' +
       '</button>' +
       '<div class="fzc-deck">' +
         '<div class="fzc-face">' +
@@ -1856,19 +1879,6 @@
     html += '<div class="fzc-wk"><span>Settimana: <b>' + fmtFxMin(st.weekMin) + '/' + st.weekGoalMin + ' min</b></span><span>Oggi: <b>' + fmtFxMin(st.todayMin) + '/' + st.planMin + ' min</b></span>' +
       (todayRem > 0 ? '<span>Mancano: <b>' + fmtFxMin(todayRem) + ' min</b></span>' : '<span>✓ Completata</span>') + '</div>';
     html += '<div class="fzc-ptrack"><div class="fzc-pfill" style="width:' + Math.max(0, Math.min(100, weekRatio * 100)).toFixed(1) + '%;background:' + pInfo.col + ';box-shadow:' + pInfo.glow + '"></div></div>';
-    html += '<div class="fzc-egrid">' +
-        '<div class="fzc-ebox"><div class="fzc-elbl">Accredito Convalida</div><div class="fzc-eval" style="color:' + mCol + '">+' + fmtFxMin(st.todayMin) + ' min</div><div class="fzc-esub">' + (st.todayMin >= st.planMin ? '✓ Fatta (+ per +5m)' : '+ per +' + st.planMin + 'm') + '</div></div>' +
-        '<div class="fzc-ebox"><div class="fzc-elbl">Sessioni Mese</div><div class="fzc-eval" style="color:' + mCol + '">' + st.monthDone + ' / ' + st.monthGoal + '</div><div class="fzc-esub">' + fmtFxMin(st.monthMin) + ' min mese</div></div>' +
-      '</div>';
-    if (isFit) {
-      html += '<div class="fzc-lbanner">' +
-          '<div><span>Passi</span><strong style="color:#fff;">0</strong></div>' +
-          '<div><span>Durata</span><strong style="color:#00fff9;">' + Math.round(st.todayMin) + ' min</strong></div>' +
-          '<div><span>Guadagno</span><strong style="color:#00ff88;">+' + Math.floor(st.todayMin) + ' min</strong></div>' +
-        '</div>';
-    } else {
-      html += zenRadioHtml(h);
-    }
     html += '<div class="fzc-mbar"><span>🌙 Conversione automatica tra:</span><strong data-smoke-countdown>--:--:--</strong></div>';
     html += '<button type="button" class="fzc-postpone" data-fzc-postpone="' + hid + '">⏭️ Posticipa sessione di oggi</button>';
     html += '<div class="fzc-perks">' +
@@ -1881,48 +1891,103 @@
     html += '</div>';
     return html;
   }
+  function routineProgramMin(link, r) {
+    var sec = 0;
+    if (link === 'zen') {
+      (r.asanas || []).forEach(function (a) { sec += Number(asanaSec(a)) || 0; });
+    } else {
+      (r.exercises || []).forEach(function (ex) {
+        var sets = ex.sets || [];
+        sets.forEach(function (s) {
+          var t = Number(s.sec) || 0;
+          if (!t) t = (Number(s.reps) || 0) > 0 ? Math.max(20, (Number(s.reps) || 0) * 3) : 30;
+          sec += t;
+        });
+        sec += (Number(ex.rest) || 0) * Math.max(0, sets.length - 1);
+      });
+    }
+    var mins = Math.round(sec / 60);
+    return mins > 0 ? mins : (link === 'zen' ? 20 : 40);
+  }
+  function routineProgramStats(link, r) {
+    var sel = state.selected || TODAY_KEY;
+    var monthPrefix = sel.slice(0, 7);
+    var list = link === 'zen' ? state.zenSessions : state.sessions;
+    var todayMin = 0, monthMin = 0, monthCount = 0;
+    list.forEach(function (s) {
+      if (s.routineId !== r.id) return;
+      var k = sessionDayKey(s);
+      var m = link === 'zen' ? ((typeof sessionSec === 'function' ? sessionSec(s) : (Number(s.minutes) || 0) * 60) / 60) : (Number(s.minutes) || 0);
+      if (k === sel) todayMin += m;
+      if (k.slice(0, 7) === monthPrefix) { monthMin += m; monthCount++; }
+    });
+    var days = normDays(r.days);
+    var sd = parseDayKey(sel);
+    var dim = new Date(sd.getFullYear(), sd.getMonth() + 1, 0).getDate();
+    var goal = 0;
+    for (var d = 1; d <= dim; d++) { if (days.indexOf(isoDow(monthPrefix + '-' + pad(d))) !== -1) goal++; }
+    return {
+      sel: sel, todayMin: Math.round(todayMin * 10) / 10, monthMin: Math.round(monthMin * 10) / 10,
+      monthDone: monthCount, monthGoal: Math.max(1, goal), planMin: routineProgramMin(link, r)
+    };
+  }
+  /* Card routine in programma: routine N | durata | guadagno · avvia | Xm | Xm · Passi/Frequenze · Accredito Convalida + Sessione Mese.
+     I minuti sono unificati: sessione, Accredito Convalida e Passi/Frequenze mostrano lo stesso importo. */
+  function routineProgramCardHtml(link, r) {
+    if (!r) return '';
+    var isFit = link !== 'zen';
+    var list = routinesOf(link), idx = 0;
+    for (var i = 0; i < list.length; i++) { if (list[i].id === r.id) { idx = i + 1; break; } }
+    if (!idx) idx = 1;
+    var stt = routineProgramStats(link, r);
+    var lh = linkedHabitFor(link);
+    var sessSel = doneSessionsOn(link, stt.sel).filter(function (s) { return s.routineId === r.id; });
+    var scheduledToday = (r.days || []).indexOf(isoDow(stt.sel)) !== -1;
+    var isRest = !scheduledToday && !sessSel.length;
+    var isDone = sessSel.length > 0 || stt.todayMin > 0;
+    var isToday = stt.sel === TODAY_KEY;
+    var durMin = stt.todayMin > 0 ? stt.todayMin : stt.planMin;
+    var durTxt = fmtFxMin(durMin) + 'm';
+    var gainTxt = fmtFxMin(durMin) + 'm';
+    var gainMinTxt = '+' + fmtFxMin(durMin) + ' min';
+    var accTxt = (stt.todayMin > 0 ? '+' : '') + fmtFxMin(stt.todayMin) + ' min';
+    var qty = isFit ? 'passi' : 'frequenze';
+    var mCol = isFit ? '#fb7185' : '#38bdf8';
+    var startLabel = isRest ? (isToday ? '⏩ anticipa' : '⏩ avvia') : 'avvia';
+    var sectionHtml = isFit
+      ? '<div class="fzc-lbanner rt-lbanner">' +
+          '<div><span>Passi</span><strong style="color:#fff;">' + (isDone ? '✓ ' + fmtFxMin(stt.todayMin) + 'm' : '🧍') + '</strong></div>' +
+          '<div><span>Durata</span><strong style="color:#00fff9;">' + durTxt + '</strong></div>' +
+          '<div><span>Guadagno</span><strong style="color:#00ff88;">' + gainMinTxt + '</strong></div>' +
+        '</div>'
+      : zenRadioHtml({ id: r.id }, { dur: durTxt, gain: gainMinTxt });
+    return '<div class="fzc rt-card' + (isFit ? '' : ' zen') + '" data-rt-id="' + esc(r.id) + '">' +
+      '<div class="rt-table">' +
+        '<div class="rt-row rt-head"><span class="rt-c-name">routine ' + idx + '</span><span>durata</span><span>guadagno</span></div>' +
+        '<div class="rt-row rt-main">' +
+          '<button type="button" class="rt-start" data-start-active="' + link + '">' + startLabel + '</button>' +
+          '<span class="rt-val">' + durTxt + '</span>' +
+          '<span class="rt-val rt-gain">' + gainTxt + '</span>' +
+        '</div>' +
+      '</div>' +
+      '<div class="rt-meta"><span class="rt-name">' + esc(r.name) + (isDone ? '<span class="rt-done">fatta</span>' : '') + '</span>' +
+        '<span>🗓️ ' + esc(routineDaysLabel(r)) + '</span>' +
+        '<button type="button" class="fzc-ar-edit" data-edit-linked="' + link + '">🕒 ' + (lh.time ? 'Orario ' + esc(lh.time) : 'Imposta orario') + '</button>' +
+      '</div>' +
+      (isRest ? '<div class="rt-rest">🛌 Giorno di riposo' + (isToday ? ' · puoi anticipare la sessione' : '') + '</div>' : '') +
+      sectionHtml +
+      '<div class="fzc-egrid rt-acc">' +
+        '<div class="fzc-ebox"><div class="fzc-elbl">Accredito Convalida</div><div class="fzc-eval" style="color:' + mCol + '">' + accTxt + '</div><div class="fzc-esub">' + (isDone ? '✓ sessione + ' + qty : '+ per ' + fmtFxMin(stt.planMin) + 'm') + '</div></div>' +
+        '<div class="fzc-ebox"><div class="fzc-elbl">Sessione Mese</div><div class="fzc-eval" style="color:' + mCol + '">' + stt.monthDone + ' / ' + stt.monthGoal + '</div><div class="fzc-esub">' + fmtFxMin(stt.monthMin) + ' min mese</div></div>' +
+      '</div>' +
+    '</div>';
+  }
   function activeRoutineCardHtml(link) {
     var r = activeRoutineOf(link);
     if (!r) {
       return '<div class="fzc-ar fzc-ar-empty"><strong>Nessuna routine attiva</strong><span>Tocca «Attiva» su una scheda qui sotto per scegliere la routine del giorno.</span></div>';
     }
-    var all = link === 'sport' ? (r.exercises || []) : (r.asanas || []);
-    var shown = all.slice(0, 6);
-    var items = shown.map(function (it) {
-      return '<div class="fzc-ar-item"><span>' + esc(it.name || '') + '</span><b>' + esc(routineItemMeta(link, it)) + '</b></div>';
-    }).join('');
-    if (all.length > shown.length) items += '<div class="fzc-ar-more">… e ' + (all.length - shown.length) + ' ' + (link === 'sport' ? 'esercizi' : 'asana') + ' in più</div>';
-    var lh = linkedHabitFor(link);
-    var selKey = state.selected || TODAY_KEY;
-    var selDow = isoDow(selKey);
-    var sessSel = doneSessionsOn(link, selKey);
-    var isToday = selKey === TODAY_KEY;
-    var rest = !routineIsOnDay(r, selDow) && !sessSel.length;
-    var doneMin = 0;
-    sessSel.forEach(function (s) { doneMin += link === 'zen' ? sessionSec(s) / 60 : (Number(s.minutes) || 0); });
-    var isDone = sessSel.length > 0;
-    var activeSession = (link === 'sport' && !!wActive);
-    var restHtml = '<div class="fzc-ar-rest">' +
-        '<div class="rest-ico">🛌</div>' +
-        '<strong>Giorno di riposo</strong>' +
-        '<span>' + (isToday ? 'Oggi non è prevista una sessione in programma.' : 'In questo giorno non è prevista una sessione in programma.') + '</span>' +
-        '<button type="button" class="rest-anticipate" data-start-active="' + link + '">' + (isToday ? '⏩ Anticipa sessione oggi' : '⏩ Avvia sessione') + '</button>' +
-      '</div>';
-    var timerHtml = '<button type="button" class="fzc-ar-go fzc-ar-timer" data-start-active="' + link + '"><span class="sess-dot"></span> <span data-fzc-timer>00:00</span> · Tocca per aprire</button>';
-    var bodyHtml;
-    if (activeSession) {
-      bodyHtml = (items ? '<div class="fzc-ar-list">' + items + '</div>' : '') + timerHtml;
-    } else {
-      bodyHtml = rest ? restHtml : ((items ? '<div class="fzc-ar-list">' + items + '</div>' : '') +
-        '<button type="button" class="fzc-ar-go" data-start-active="' + link + '">' + (isDone ? '▶ Avvia di nuovo' : '▶ Avvia sessione') + '</button>');
-    }
-    return '<div class="fzc-ar' + (isDone ? ' is-done' : '') + (rest ? ' is-rest' : '') + '">' +
-      '<div class="fzc-ar-head"><span class="fzc-ar-lbl">Routine attiva</span><span class="fzc-ar-days">🗓️ ' + esc(routineDaysLabel(r)) + '</span></div>' +
-      '<div class="fzc-ar-name">' + esc(r.name) + '</div>' +
-      '<button type="button" class="fzc-ar-edit" data-edit-linked="' + link + '">🕒 ' + (lh.time ? 'Orario ' + esc(lh.time) : 'Imposta orario') + '</button>' +
-      (!rest && isDone ? '<div class="fzc-ar-done-row"><span>' + (isToday ? '✅ Sessione di oggi completata' : '✅ Sessione completata') + '</span><b>' + fmtFxMin(doneMin) + ' min</b></div>' : '') +
-      bodyHtml +
-      '</div>';
+    return routineProgramCardHtml(link, r);
   }
   function renderZenRadioGain() {
     var cards = document.querySelectorAll('[data-zen-card]');
@@ -5913,6 +5978,8 @@
         state.sleep.push(entry);
         saveJSON(KEY_SLEEP, state.sleep);
         // Sonno guadagna kWh, non talismani.
+        var _sleepKwh = Math.round((minutes / 60) * 10) / 10;
+        toast('😴 Sonno ' + fmtDurShort(minutes) + ' → +' + _sleepKwh.toFixed(1).replace('.', ',') + ' kWh');
         if (rec && rec.audioData) saveSleepAudio(rec.audioId, rec.audioData, function () { renderSleep(); });
         state.sleepActive = null;
         try { localStorage.removeItem(KEY_SLEEP_ACTIVE); } catch (e) { /* blocked */ }
@@ -6894,8 +6961,18 @@
   startSleepTick();
   loadBannerWeather();
   updateHeroBanner();
+  updateHubClock();
   fetchBannerWeather();
-  window.setInterval(function () { updateHeroBanner(); fetchBannerWeather(); }, 60 * 1000);
+  window.setInterval(function () { updateHeroBanner(); updateHubClock(); fetchBannerWeather(); }, 60 * 1000);
+  window.setInterval(updateHubClock, 15 * 1000);
+  window.addEventListener('storage', function (ev) {
+    if (ev.key === 'gain.garden.v1' || ev.key === 'gain.bannerWeather.v1') { loadBannerWeather(); updateHeroBanner(); updateHubClock(); }
+  });
+  window.addEventListener('message', function (ev) {
+    var d = ev.data;
+    if (!d || typeof d !== 'object' || d.type !== 'm5-gain') return;
+    if (d.action === 'time' || d.action === 'simDay') { updateHeroBanner(); updateHubClock(); }
+  });
   window.addEventListener('resize', layoutHero);
   window.addEventListener('load', layoutHero);
 

@@ -4945,10 +4945,11 @@
   }
 
   function syncGardenSleepKwh() {
+    const out = { kwh: 0, minutes: 0, count: 0 };
     try {
       const gf = (typeof gainFrame !== "undefined" && gainFrame) ? gainFrame : document.getElementById("gainFrame");
       const api = gf && gf.contentWindow ? gf.contentWindow.GainGardenAPI : null;
-      if (!api || !api.getSleepNights) return;
+      if (!api || !api.getSleepNights) return out;
       const nights = api.getSleepNights() || [];
       if (!st.plant) st.plant = {};
       if (!Array.isArray(st.plant.sleepKwhCredited)) st.plant.sleepKwhCredited = [];
@@ -4958,18 +4959,81 @@
         const id = String((entry && entry.id) || "");
         if (!id || credited.indexOf(id) !== -1) return;
         credited.push(id); changed = true;
-        const kwh = Math.max(0, Number(entry.minutes) || 0) / 60;
+        const mins = Math.max(0, Number(entry.minutes) || 0);
+        const kwh = mins / 60;
         if (kwh > 0) {
           st.plant.energyLevel = Math.min(ENERGY_MAX, (Number(st.plant.energyLevel) || 0) + kwh * 30);
           if (st.plant.energyLevel > 0) { st.plant.energyZeroSinceTs = null; st.plant.energyZeroHours = 0; }
+          out.kwh += kwh; out.minutes += mins; out.count += 1;
         }
       });
       if (changed) save();
     } catch (e) { /* gain not ready */ }
+    out.kwh = Math.round(out.kwh * 10) / 10;
+    return out;
+  }
+
+  /* Sandbox ora: il +3h (e meteo simulato) del Garden vale anche per l'Hub (orario + banner). */
+  let _gainTimeSig = "";
+  function syncGainTimeSandbox(force) {
+    try {
+      const mode = (st.sandbox && st.sandbox.timeMode) ? String(st.sandbox.timeMode) : "auto";
+      const off = (((Number(st.sandbox && st.sandbox.skyHourOffset) || 0) % 24) + 24) % 24;
+      const sig = mode + "|" + off;
+      if (!force && sig === _gainTimeSig) return;
+      _gainTimeSig = sig;
+      try {
+        let g = JSON.parse(localStorage.getItem("gain.garden.v1") || "null");
+        if (!g || typeof g !== "object") g = {};
+        if (!g.sandbox || typeof g.sandbox !== "object") g.sandbox = {};
+        if (g.sandbox.timeMode !== mode || Number(g.sandbox.skyHourOffset) !== off) {
+          g.sandbox.timeMode = mode;
+          g.sandbox.skyHourOffset = off;
+          localStorage.setItem("gain.garden.v1", JSON.stringify(g));
+        }
+      } catch (e) { /* storage blocked */ }
+      try {
+        const gf = document.getElementById("gainFrame");
+        if (gf && gf.contentWindow) gf.contentWindow.postMessage({ type: "m5-gain", action: "time", timeMode: mode, skyHourOffset: off }, "*");
+      } catch (e) { /* frame non pronto */ }
+    } catch (e) { /* ignore */ }
+  }
+  function getGainFoodKw() {
+    try {
+      const gf = document.getElementById("gainFrame");
+      const api = gf && gf.contentWindow && gf.contentWindow.GainGardenAPI ? gf.contentWindow.GainGardenAPI : null;
+      if (api && typeof api.getKw === "function") return Math.max(0, Math.min(3, Number(api.getKw()) || 0));
+    } catch (e) { /* gain non pronto */ }
+    return 0;
+  }
+  /* Contatore kW (schermo blu) + 4 spie: verde, arancione, rossa, quarta rossa lampeggiante. */
+  function updateEnergyMeter(hasSeed, energyMin, eInfo) {
+    const foodKw = getGainFoodKw();
+    const kwh = Math.max(0, Number(energyMin) || 0) / 30;
+    const rate = Math.max(1, Number(eInfo && eInfo.rate) || 1);
+    const hoursLeft = (Number(energyMin) || 0) / rate;
+    let lvl = 1;
+    if (hasSeed && energyMin <= 0) lvl = 4;
+    else if (foodKw >= 2.2 || (hasSeed && (kwh <= 2 || hoursLeft <= 24))) lvl = 3;
+    else if (foodKw >= 1.1 || (hasSeed && (kwh <= 4 || hoursLeft <= 72 || rate >= 2))) lvl = 2;
+    setTxt("emeterLcd", foodKw.toFixed(2));
+    setTxt("emeterKwh", `🔋 ${kwh.toFixed(1).replace(".", ",")} / 10 kWh`);
+    const lastGain = Math.max(0, Number(st.plant && st.plant.lastSleepKwhGain) || 0);
+    setTxt("emeterSleepGain", `😴 +${lastGain.toFixed(1).replace(".", ",")} kWh`);
+    const meter = document.getElementById("energyMeterMini");
+    if (meter) meter.dataset.level = String(lvl);
+    for (let i = 1; i <= 4; i++) {
+      const led = document.getElementById("emeterLed" + i);
+      if (!led) continue;
+      const on = (lvl === 4) ? (i === 4) : (i <= lvl);
+      led.classList.toggle("on", on);
+      led.classList.toggle("blink", i === 4);
+    }
   }
 
   function rGarden() {
-    syncGardenSleepKwh();
+    const sleepGain = syncGardenSleepKwh();
+    syncGainTimeSandbox();
     if (st.activeTab !== "view-garden") return;
     initGardenWindowDrag();
     const hasSeed = Boolean(st.plant.seedPurchased), cycleDay = getEffectiveCycleDay();
@@ -5068,15 +5132,15 @@
 
     if (document.getElementById("gardenEnergyBar")) document.getElementById("gardenEnergyBar").style.height = Math.min(100, (energyMin / ENERGY_MAX) * 100) + "%";
     setTxt("gardenEnergyMins", `${(energyMin / 30).toFixed(1).replace(".", ",")} kWh`);
-    const _kwhAbove = energyMin / 30;
-    const _consumption = applianceConsumptionKwh();
-    const _barKw = Math.min(_consumption, _kwhAbove > 0 ? _kwhAbove : Infinity);
-    let _kwPct = (_barKw / 3) * 100;
-    if (_consumption > 0 && _kwPct < 4) _kwPct = 4;
-    const _kwFill = document.getElementById("gardenKwBar");
-    if (_kwFill) _kwFill.style.width = Math.max(0, Math.min(100, _kwPct)).toFixed(1) + "%";
-    setTxt("gardenKwConsumption", `${_consumption.toFixed(2).replace(".", ",")} kWh`);
     const eDrainArr = document.getElementById("energyDrainArr"), eInfo = getEnergyConsumptionInfo();
+    updateEnergyMeter(hasSeed, energyMin, eInfo);
+    if (sleepGain && sleepGain.kwh > 0) {
+      st.plant.lastSleepKwhGain = sleepGain.kwh;
+      save();
+      const _hm = Math.max(0, Number(sleepGain.minutes) || 0), _h = Math.floor(_hm / 60), _m = Math.round(_hm % 60);
+      const _durTxt = ((_h > 0 ? _h + "h " : "") + (_m > 0 ? _m + "m" : (_h > 0 ? "" : Math.round(_hm) + "m"))).trim();
+      toast(`😴 Sonno ${_durTxt}: +${sleepGain.kwh.toFixed(1).replace(".", ",")} kWh`);
+    }
     if (eDrainArr) { eDrainArr.className = "water-drain-arr" + (energyMin > 0 && eInfo.electricCount > 0 ? " down" : ""); eDrainArr.textContent = "▼"; }
     if (document.getElementById("gardenWaterBar")) document.getElementById("gardenWaterBar").style.height = Math.min(100, Math.max(0, rawWater)) + "%";
     if (document.getElementById("gardenFertBar")) document.getElementById("gardenFertBar").style.height = fLvl + "%";
@@ -9183,6 +9247,7 @@
   }
 
   function syncSandboxBtns() {
+    syncGainTimeSandbox();
     const wOv = st.sandbox.windOverride;
     const isHot = Boolean(st.sandbox.plantHot), isCold = Boolean(st.sandbox.plantCold);
     setTxt("testPlantHot", isHot ? "🥵 Pianta Calda: ON" : "🥵 Pianta Calda: OFF");

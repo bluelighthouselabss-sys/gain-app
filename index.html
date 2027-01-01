@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
   <meta name="theme-color" content="#07060b" />
   <title>Minute5 • Piggy Smoke</title>
-  <link rel="stylesheet" href="style.css?v=20261231-14" />
+  <link rel="stylesheet" href="style.css?v=20270101-15" />
 </head>
 <body>
   <div class="dbak" id="drawerBackdrop"></div>
@@ -97,7 +97,7 @@
 
     <!-- 1. PIGGY / CLESSIDRA -->
     <section id="view-home" class="view active">
-      <div class="gain-embed" id="gainEmbed"><iframe id="gainFrame" src="gain/index.html?v=20270101-56" title="Gain" loading="eager"></iframe></div>
+      <div class="gain-embed" id="gainEmbed"><iframe id="gainFrame" src="gain/index.html?v=20270101-57" title="Gain" loading="eager"></iframe></div>
       <div class="view-head">
         <div class="view-title-row piggy-view-title-row">
           <h1 class="view-title" id="homeMainTitle">🐷 Smoke</h1>
@@ -347,7 +347,6 @@
             </div>
             <div class="vmeter-track"><div class="vmeter-fill energy" id="gardenEnergyBar"></div></div>
             <div class="vmeter-pct vmeter-pct-aligned" id="gardenEnergyMins">0,0 kWh</div>
-            <div class="kw-bar-wrap" id="gardenKwBarWrap" title="Potenza (kW) vs energia (kWh)"><div class="kw-bar-track"><div class="kw-bar-fill" id="gardenKwBar"></div></div><div class="kw-bar-txt" id="gardenKwConsumption">0,00 kWh</div></div>
             <div class="vmeter-pct-spacer" aria-hidden="true"></div>
             <div class="water-drain-arr" id="energyDrainArr">▼</div>
           </div>
@@ -411,6 +410,23 @@
             </div>
           </div>
         </div>
+      </div>
+
+      <div class="emeter-mini" id="energyMeterMini" title="Contatore: numero dal Cibo (kW), spie di consumo e blackout">
+        <div class="emeter-brand">MIRTHBUY</div>
+        <div class="emeter-sub">ENERGY METER</div>
+        <div class="emeter-screen-row">
+          <div class="emeter-lcd" id="emeterLcd">0.00</div>
+          <div class="emeter-unit">kW</div>
+        </div>
+        <div class="emeter-leds">
+          <span class="emeter-led l1" id="emeterLed1" title="Consumo basso"></span>
+          <span class="emeter-led l2" id="emeterLed2" title="Consumo medio"></span>
+          <span class="emeter-led l3" id="emeterLed3" title="Consumo alto / rischio blackout"></span>
+          <span class="emeter-led l4" id="emeterLed4" title="Blackout: luce saltata"></span>
+        </div>
+        <div class="emeter-led-lbls"><span>L1</span><span>L2</span><span>L3</span><span>L4</span></div>
+        <div class="emeter-caption"><span id="emeterKwh">🔋 0,0 / 10 kWh</span><span id="emeterSleepGain">😴 +0,0 kWh</span></div>
       </div>
 
       <div class="garden-ctrl-hud" id="gardenEnvHud" style="display:none;">
@@ -1740,7 +1756,7 @@
 
   <script src="garden-engine.js?v=20261202-3"></script>
   <script src="scenes.js?v=20261202-3"></script>
-  <script src="app.js?v=20261231-27"></script>
+  <script src="app.js?v=20270101-28"></script>
   <script src="gain-embed.js?v=13"></script>
 </body>
 </html>
