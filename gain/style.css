@@ -2629,11 +2629,11 @@ body.yt-on .app { padding-bottom: calc(300px + env(safe-area-inset-bottom)); }
 #sleepAidsCard .fzc { background: linear-gradient(180deg, #1a1f2a, #11141f); border-color: #2a3350; }
 #foodAidsCard .fzc { background: linear-gradient(180deg, #1f1a18, #15120f); border-color: #3a2a20; }
 #foodPortaPranzo .fzc { margin-top: 10px; margin-bottom: 12px; padding: 14px 14px 13px; border-radius: 22px; border: 1px solid var(--line); background: linear-gradient(180deg, #181c20, #111417); min-height: 96px; }
-/* Unifica bracere + porta pranzo + aids in un'unica scheda */
-.food-unified { padding: 0; overflow: hidden; border-radius: 16px; }
-.food-unified #foodDayCard .food-card { margin: 0; border: none; border-radius: 16px 16px 0 0; }
-.food-unified #foodPortaPranzo .fzc { margin: 0; border-radius: 0; border-left: none; border-right: none; border-top: 1px solid var(--line); }
-.food-unified #foodAidsCard .fzc { margin: 0; border-radius: 0 0 16px 16px; border-left: none; border-right: none; border-top: 1px solid var(--line); }
+/* v82: Cibo unificato come Sport (bracere + porta pranzo + aids in un'unica scheda fzc) */
+.food-unified { margin-top: 0; margin-bottom: 14px; padding: 14px 14px 13px; border-radius: 22px; border: 1px solid #3a2a20; background: linear-gradient(180deg, #1f1a18, #15120f); }
+.food-unified #foodDayCard .food-card { margin: 0 0 10px; border-radius: 16px; }
+.food-unified #foodPortaPranzo .fzc { margin: 0; padding: 11px 13px; border-radius: 15px; border: 1px solid var(--fbs); background: var(--fin); min-height: 0; }
+.food-unified #foodAidsCard .fzc { margin: 0; padding: 0; border: none; border-radius: 0; background: transparent; }
 .pp-head { display: flex; align-items: center; gap: 10px; }
 .pp-ico { font-size: 1.4rem; }
 .pp-title { font-size: 1rem; font-weight: 900; color: #fff; }
