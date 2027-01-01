@@ -195,7 +195,7 @@
           '<div class="food-cal-block">' +
             '<div class="fcb-lbl">calorie</div>' +
             '<div class="fcb-val">' + kcal + '</div>' +
-            '<div class="fcb-sub">Il tuo valore giornaliero: ' + plan.target + ' calorie</div>' +
+            '<div class="fcb-sub">' + kcal + '/' + plan.target + '</div>' +
           '</div>' +
           '<div class="food-macro-v">' +
             '<div class="fmv-group">' +
@@ -718,9 +718,11 @@
     }
     var html = '';
     list.forEach(function (m) {
-      html += '<div class="food-meal-item" data-id="' + esc(m.id) + '" title="Tocca per rimuovere">' +
-        '<span class="fmi-name">' + esc(m.name) + '</span>' +
-        '<span class="fmi-meta">' + esc(m.time) + ' · ' + Math.round(m.kcal) + ' kcal</span>' +
+      var t = String(m.time || '').replace(':', '.');
+      var photoBtn = m.photo ? '<button type="button" class="fmi-photo" data-photo="' + esc(m.photo) + '" aria-label="Foto piatto">📷</button>' : '';
+      html += '<div class="food-meal-item" data-id="' + esc(m.id) + '" title="' + esc(m.name || '') + ' · Tocca per rimuovere">' +
+        '<span class="fmi-text">' + esc(t) + '  ' + Math.round(m.kcal) + 'kcal</span>' +
+        photoBtn +
       '</div>';
     });
     box.innerHTML = html;
@@ -733,22 +735,6 @@
   }
 
   function renderSummary() {
-    var plan = computePlan(state.profile);
-    var consumed = dayTotals(state.selected);
-    consumed.cal = consumed.kcal;
-
-    $('#kcalValue').textContent = consumed.kcal;
-    $('#kcalTarget').textContent = plan.target;
-
-    $('#pVal').textContent = consumed.protein + ' g';
-    $('#fVal').textContent = consumed.fats + ' g';
-    $('#cVal').textContent = consumed.carbs + ' g';
-
-    setLeft($('#pLeft'), consumed.protein, plan.protein);
-    setLeft($('#fLeft'), consumed.fats, plan.fats);
-    setLeft($('#cLeft'), consumed.carbs, plan.carbs);
-
-    renderRing(consumed, plan);
     renderFoodScore();
     renderFoodCharts();
     renderFoodDayCard();
@@ -6987,6 +6973,13 @@
   });
   var foodDayCardEl = document.getElementById('foodDayCard');
   if (foodDayCardEl) foodDayCardEl.addEventListener('click', function (ev) {
+    var photoBtn = ev.target.closest('.fmi-photo');
+    if (photoBtn) {
+      var src = photoBtn.getAttribute('data-photo');
+      if (src) window.open(src, '_blank');
+      ev.stopPropagation();
+      return;
+    }
     var card = ev.target.closest('.food-meal-item');
     if (!card) return;
     var id = card.getAttribute('data-id');
