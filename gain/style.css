@@ -2625,6 +2625,14 @@ body.yt-on .app { padding-bottom: calc(300px + env(safe-area-inset-bottom)); }
 #sportFitCard:empty, #zenFitCard:empty, #habitGoodCard:empty { display: none; }
 #sportFitCard .fzc, #zenFitCard .fzc { margin-top: 0; margin-bottom: 14px; padding: 14px 14px 13px; border-radius: 22px; border: 1px solid var(--line); background: linear-gradient(180deg, #181c20, #111417); }
 #zenFitCard .fzc { background: linear-gradient(180deg, #1b1728, #110f1a); border-color: #2c2540; }
+#sleepAidsCard .fzc, #foodAidsCard .fzc { margin-top: 0; margin-bottom: 14px; padding: 14px 14px 13px; border-radius: 22px; border: 1px solid var(--line); background: linear-gradient(180deg, #181c20, #111417); }
+#sleepAidsCard .fzc { background: linear-gradient(180deg, #1a1f2a, #11141f); border-color: #2a3350; }
+#foodAidsCard .fzc { background: linear-gradient(180deg, #1f1a18, #15120f); border-color: #3a2a20; }
+#foodPortaPranzo .fzc { margin-top: 10px; margin-bottom: 12px; padding: 14px 14px 13px; border-radius: 22px; border: 1px solid var(--line); background: linear-gradient(180deg, #181c20, #111417); min-height: 96px; }
+.pp-head { display: flex; align-items: center; gap: 10px; }
+.pp-ico { font-size: 1.4rem; }
+.pp-title { font-size: 1rem; font-weight: 900; color: #fff; }
+.pp-sub { margin-top: 6px; font-size: .78rem; color: var(--fdim); }
 
 /* v26: card Good Habit migliorata (stile Minute5) */
 .ghc-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 2px 2px 8px; }

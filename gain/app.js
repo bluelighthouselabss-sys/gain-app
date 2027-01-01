@@ -220,9 +220,38 @@
       '</div>' +
       '<div class="food-meals" id="foodMeals"></div>' +
       '<button type="button" class="save-btn food-btn" id="foodAddBtn">Aggiungi piatto</button>' +
+      '<div id="foodPortaPranzo"></div>' +
+      '<div id="foodAidsCard"></div>' +
     '</section>';
     var ab = box.querySelector('#foodAddBtn');
     if (ab) ab.addEventListener('click', function () { var ob = document.getElementById('addBtn'); if (ob) ob.click(); });
+    var pp = box.querySelector('#foodPortaPranzo');
+    if (pp) pp.innerHTML = portaPranzoHtml();
+    var ac = box.querySelector('#foodAidsCard');
+    if (ac) ac.innerHTML = aidsCardHtml('#f97316');
+    updateSmokeCountdowns();
+  }
+  function portaPranzoHtml() {
+    return '<div class="fzc porta-pranzo">' +
+      '<div class="pp-head"><span class="pp-ico">🍱</span><span class="pp-title">Porta pranzo</span></div>' +
+      '<div class="pp-sub">Conserva i pasti per dopo</div>' +
+    '</div>';
+  }
+  function aidsCardHtml(color) {
+    color = color || '#38bdf8';
+    var hid = 'aids';
+    var html = '<div class="fzc aids-card">';
+    html += '<div class="fzc-mbar"><span>🌙 Conversione automatica tra:</span><strong data-smoke-countdown>--:--:--</strong></div>';
+    html += '<button type="button" class="fzc-postpone" data-fzc-postpone="' + hid + '">⏭️ Posticipa sessione di oggi</button>';
+    html += '<div class="fzc-perks">' +
+      '<button type="button" class="fzc-perk locked" data-fzc-quick15="' + hid + '"><strong style="color:' + color + ';">⚡ 15 Minuti Rapidi</strong><span>Sblocca al Lv.2 (Argento)</span><div class="fzc-half-bar"><div class="fzc-half-fill" style="background:' + color + ';"></div></div></button>' +
+      '<button type="button" class="fzc-perk locked" data-fzc-iceberg="' + hid + '"><strong style="color:#00fff9;">🧊 Carta Iceberg</strong><span>Sblocca al Lv.3 (Oro)</span></button>' +
+      '<button type="button" class="fzc-perk locked" data-fzc-peak="' + hid + '"><strong style="color:#f0abfc;">⏰ Ora di Punta AI</strong><span>Sblocca al Lv.4 (Diamante)</span></button>' +
+      '<button type="button" class="fzc-perk locked" data-fzc-clessidra="' + hid + '"><strong style="color:#67e8f9;">🔄 Gira la Clessidra</strong><span>Sblocca al Lv.5 (Supremo)</span></button>' +
+      '<button type="button" class="fzc-perk fzc-full locked" data-fzc-gadget="' + hid + '"><strong style="color:#cbd5e1;">🔒 Gadget Bloccato</strong><span>Oggetto misterioso (???)</span></button>' +
+    '</div>';
+    html += '</div>';
+    return html;
   }
   /* Sonno: riepilogo sessione come la card giornata del Cibo (accredito immediato in kWh). */
   function renderSleepGainCard() {
@@ -251,6 +280,12 @@
         '<div class="fzc-ebox"><div class="fzc-elbl">Ultima notte</div><div class="fzc-eval" style="color:#8fb7ff;">' + (last ? fmtDurShort(last.minutes) : '--') + '</div><div class="fzc-esub">' + (last ? esc(fmtDay(last.start)) : 'nessuna sessione') + '</div></div>' +
       '</div>' +
     '</div>';
+  }
+  function renderSleepAidsCard() {
+    var box = $('#sleepAidsCard');
+    if (!box) return;
+    box.innerHTML = aidsCardHtml('#8fb7ff');
+    updateSmokeCountdowns();
   }
   /* Sonno: ultima sessione in cronologia (durata in minuti + clip audio). */
   function renderSleepLast() {
@@ -5969,6 +6004,7 @@
     renderSleepPhases();
     renderSleepStock();
     renderSleepGainCard();
+    renderSleepAidsCard();
     renderSleepLast();
     var card = $('#sleepCard');
     if (!card) return;
