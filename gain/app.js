@@ -243,18 +243,16 @@
     var list = state.sleep.slice().sort(function (a, b) { return (Number(b.end) || Number(b.start) || 0) - (Number(a.end) || Number(a.start) || 0); });
     var last = list[0] || null;
     if (!last) {
-      box.innerHTML = '<div class="sleep-last-head"><span>ultima sessione</span></div>' +
-        '<div class="sleep-last-empty">Nessuna sessione precedente</div>';
+      box.innerHTML = '<div class="sleep-last-empty">Nessuna sessione precedente</div>';
       return;
     }
-    var sameDay = new Date(last.start).getDate() === new Date(last.end).getDate();
-    var range = fmtClock(last.start) + ' → ' + (sameDay ? '' : 'next day ') + fmtClock(last.end);
     var mins = Math.max(0, Math.round(Number(last.minutes) || 0));
-    var kwh = Math.round((mins / 60) * 10) / 10;
-    box.innerHTML = '<div class="sleep-last-head"><span>ultima sessione</span><span class="rt-done">✓ accreditato</span></div>' +
-      '<div class="sleep-last-row">' +
-        '<div class="sll-info"><div class="sl-day">' + fmtDay(last.start) + ' · ' + range + '</div>' +
-        '<div class="sl-time">' + mins + ' min · +' + kwh.toFixed(1).replace('.', ',') + ' kWh</div></div>' +
+    var dur = fmtDurShort(mins);
+    var asc = state.sleep.slice().sort(function (a, b) { return (Number(a.start) || 0) - (Number(b.start) || 0); });
+    var n = 1;
+    for (var i = 0; i < asc.length; i++) { if (asc[i].id === last.id) { n = i + 1; break; } }
+    box.innerHTML = '<div class="sleep-last-row">' +
+        '<div class="sll-info"><div class="sl-day">notte ' + n + '   ' + dur + '</div></div>' +
         '<button type="button" class="sl-audio" data-audio="' + esc(last.audioId || last.id) + '" aria-label="Ascolta clip audio">🔊</button>' +
       '</div>';
   }
