@@ -190,6 +190,24 @@
       document.body.classList.toggle('view-habit', view === 'habit');
       document.body.classList.toggle('view-tab', view === 'workout' || view === 'zen' || view === 'habit' || view === 'food' || view === 'sleep');
     }
+    layoutHero();
+  }
+  // Mini foto in cima: la stringo in altezza e la faccio arrivare fino ai giorni del calendario.
+  function layoutHero() {
+    var body = document.body;
+    if (!body) return;
+    var banner = document.getElementById('nightBanner');
+    var page = body.classList.contains('view-tab') ? document.querySelector('.tabpage:not([hidden])') : null;
+    var week = page ? page.querySelector('.week') : null;
+    body.style.removeProperty('--hero-h');
+    body.style.removeProperty('--hero-pull');
+    if (!banner || !week) return;
+    var br = banner.getBoundingClientRect(), wr = week.getBoundingClientRect();
+    if (!br.height) return;
+    var pull = Math.round(wr.top - br.bottom);
+    if (pull < 0) pull = 0;
+    body.style.setProperty('--hero-pull', pull + 'px');
+    body.style.setProperty('--hero-h', Math.max(104, pull + 56) + 'px');
   }
   function showHubView() {
     var ids = { workout: '#tabWorkout', zen: '#tabZen', habit: '#tabHabit', food: '#tabFood', sleep: '#tabSleep' };
@@ -6820,6 +6838,8 @@
   renderZen();
   renderSleep();
   startSleepTick();
+  window.addEventListener('resize', layoutHero);
+  window.addEventListener('load', layoutHero);
 
   // Delegated click handler for any week strip day.
   document.addEventListener('click', function (e) {

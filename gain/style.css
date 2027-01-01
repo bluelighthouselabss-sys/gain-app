@@ -2948,19 +2948,27 @@ body.view-tab {
     #070709;
 }
 
-/* Banner alberi di notte sopra il titolo Habit */
+/* Mini foto (gain/scenes/banner.png): da sotto le pillole Hub/Garden fino ai giorni del calendario */
 .night-banner { display: none; }
 body.view-tab .night-banner {
   display: block;
   position: relative;
-  margin: 4px -16px 0;
-  height: 132px;
+  margin: 2px -16px 0;
+  height: var(--hero-h, 104px);
+  overflow: hidden;
   pointer-events: none;
   z-index: 0;
+  /* il PNG ha nero attorno alla foto: lo zoom (234%) mostra solo la foto */
+  background:
+    linear-gradient(180deg, rgba(7, 8, 10, 0) 34%, rgba(7, 8, 10, .42) 62%, rgba(7, 8, 10, .9) 100%),
+    url("scenes/banner.png?v=20270101-1") center 55% / auto 234% no-repeat,
+    #07080a;
 }
-.night-banner-svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
-body.view-tab .page-head { position: relative; z-index: 2; margin-top: -44px; }
+body.view-tab .page-head { position: relative; z-index: 2; margin-top: calc(-44px - var(--hero-pull, 0px)); }
+body.view-tab .page-head .page-title { text-shadow: 0 2px 12px rgba(0, 0, 0, .8); }
 body.view-tab .tabpage { position: relative; z-index: 1; }
+body.view-tab .tab-hint { margin: 4px 6px 0; font-size: 13.5px; line-height: 1.32; color: #cfc8c4; text-shadow: 0 1px 8px rgba(0, 0, 0, .85); }
+body.view-tab .week { margin: 8px 0 14px; }
 
 /* Pannelli Hub / Garden in stile pillola */
 .hub-panels { grid-template-columns: 1fr 1fr; gap: 10px; align-items: center; }
@@ -3026,6 +3034,9 @@ body.view-tab .tabpage { position: relative; z-index: 1; }
 /* Striscia settimana senza contenitore */
 .week { background: transparent; border: 0; padding: 0; gap: 7px; }
 .day { background: #101214; border-color: rgba(255, 255, 255, .07); border-radius: 14px; }
+/* I 7 giorni stanno nello schermo */
+.week .day { min-width: 0; }
+.week .day .dnum { width: 100%; max-width: 44px; height: auto; aspect-ratio: 1 / 1; font-size: 17px; }
 
 /* Card aiuti in stile foto: icona + titolo colorato, sottotitolo grigio, barra */
 .fzc .fzc-perks { gap: 10px; }
