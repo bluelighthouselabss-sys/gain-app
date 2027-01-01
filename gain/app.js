@@ -151,6 +151,92 @@
     var avg = mins.reduce(function (a, b) { return a + b; }, 0) / mins.length;
     return Math.round((avg / 60) * 10) / 10;
   }
+  /* Cibo: la giornata si termina; il guadagno in kW viene accreditato a mezzanotte. */
+  var KEY_FOOD_DAYS = 'gain.foodDays.v1';
+  var foodDays = loadJSON(KEY_FOOD_DAYS, {});
+  function foodDayRec(k) { var r = foodDays[k]; return r && typeof r === 'object' ? r : null; }
+  function processFoodDayCredits() {
+    var changed = false;
+    Object.keys(foodDays).forEach(function (k) {
+      var r = foodDays[k];
+      if (!r || r.credited || k >= TODAY_KEY) return;
+      r.credited = true;
+      changed = true;
+      toast('🌙 Cibo ' + k + ': +' + (Number(r.kw) || 0).toFixed(2).replace('.', ',') + ' kW accreditati');
+    });
+    if (changed) saveJSON(KEY_FOOD_DAYS, foodDays);
+  }
+  function endFoodDay() {
+    var k = state.selected || TODAY_KEY;
+    if (foodDayRec(k)) return;
+    var kw = foodGainKw();
+    foodDays[k] = { kw: kw, ts: Date.now(), credited: k < TODAY_KEY };
+    saveJSON(KEY_FOOD_DAYS, foodDays);
+    var kwTxt = kw.toFixed(2).replace('.', ',');
+    toast(k === TODAY_KEY ? '🍎 Giornata terminata: +' + kwTxt + ' kW accreditati a mezzanotte' : '🍎 Giornata terminata: +' + kwTxt + ' kW');
+    renderFoodDayCard();
+  }
+  function renderFoodDayCard() {
+    var box = document.getElementById('foodDayCard');
+    if (!box) return;
+    var sel = state.selected || TODAY_KEY;
+    var isToday = sel === TODAY_KEY;
+    var rec = foodDayRec(sel);
+    var ended = !!rec;
+    var kw = ended ? (Number(rec.kw) || 0) : foodGainKw();
+    var kwTxt = kw.toFixed(2).replace('.', ',');
+    var credited = ended && (rec.credited || !isToday);
+    var subTxt = ended ? (credited ? '✓ accreditato' : '✓ a mezzanotte') : '+ a mezzanotte';
+    var totals = dayTotals(sel), plan = computePlan(state.profile);
+    box.innerHTML = '<div class="fzc rt-card food">' +
+      '<div class="rt-table">' +
+        '<div class="rt-row rt-head"><span class="rt-c-name">giornata cibo</span><span>stato</span><span>guadagno</span></div>' +
+        '<div class="rt-row rt-main">' +
+          '<button type="button" class="rt-start" data-food-end' + (ended ? ' disabled' : '') + '>' + (ended ? '✅ terminata' : 'termina giornata') + '</button>' +
+          '<span class="rt-val">' + (ended ? 'chiusa' : 'aperta') + '</span>' +
+          '<span class="rt-val rt-gain">⚡ ' + kwTxt + ' kW</span>' +
+        '</div>' +
+      '</div>' +
+      '<div class="rt-meta"><span class="rt-name">' + esc(dayLabel(sel)) + (ended ? '<span class="rt-done">terminata</span>' : '') + '</span>' +
+        '<span>🌙 accredito a mezzanotte</span>' +
+      '</div>' +
+      '<div class="fzc-egrid rt-acc">' +
+        '<div class="fzc-ebox"><div class="fzc-elbl">Accredito</div><div class="fzc-eval" style="color:#86efac;">+' + kwTxt + ' kW</div><div class="fzc-esub">' + subTxt + '</div></div>' +
+        '<div class="fzc-ebox"><div class="fzc-elbl">Calorie</div><div class="fzc-eval" style="color:#86efac;">' + Math.round(totals.kcal) + ' kcal</div><div class="fzc-esub">su ' + (plan.target || 0) + ' kcal</div></div>' +
+      '</div>' +
+    '</div>';
+    var b = box.querySelector('[data-food-end]');
+    if (b) b.addEventListener('click', endFoodDay);
+  }
+  /* Sonno: l'accredito in kWh arriva subito, appena si termina la sessione. */
+  function renderSleepGainCard() {
+    var box = document.getElementById('sleepGainCard');
+    if (!box) return;
+    var active = sleepRunning();
+    var list = state.sleep.slice().sort(function (a, b) { return (Number(b.end) || Number(b.start) || 0) - (Number(a.end) || Number(a.start) || 0); });
+    var last = list[0] || null;
+    var lastKwh = last ? Math.round(((Number(last.minutes) || 0) / 60) * 10) / 10 : 0;
+    var lastTxt = last ? '+' + lastKwh.toFixed(1).replace('.', ',') + ' kWh' : '--';
+    var accTxt = active ? '--' : lastTxt;
+    var accSub = active ? 'in corso' : (last ? '✓ accreditato subito' : '+ per una notte');
+    box.innerHTML = '<div class="fzc rt-card sleep">' +
+      '<div class="rt-table">' +
+        '<div class="rt-row rt-head"><span class="rt-c-name">sessione sonno</span><span>durata</span><span>guadagno</span></div>' +
+        '<div class="rt-row rt-main">' +
+          '<button type="button" class="rt-start" data-sleep-gain>' + (active ? 'mi sono svegliato' : 'inizia sonno') + '</button>' +
+          '<span class="rt-val">' + (active ? 'in corso' : (last ? fmtDurShort(last.minutes) : '--')) + '</span>' +
+          '<span class="rt-val rt-gain">' + accTxt + '</span>' +
+        '</div>' +
+      '</div>' +
+      '<div class="rt-meta"><span class="rt-name">Sonno' + (last ? ' · ' + esc(fmtDay(last.start)) : '') + (last && !active ? '<span class="rt-done">accreditato</span>' : '') + '</span><span>🔋 kWh nel Garden</span></div>' +
+      '<div class="fzc-egrid rt-acc">' +
+        '<div class="fzc-ebox"><div class="fzc-elbl">Accredito</div><div class="fzc-eval" style="color:#8fb7ff;">' + accTxt + '</div><div class="fzc-esub">' + accSub + '</div></div>' +
+        '<div class="fzc-ebox"><div class="fzc-elbl">Ultima notte</div><div class="fzc-eval" style="color:#8fb7ff;">' + (last ? fmtDurShort(last.minutes) : '--') + '</div><div class="fzc-esub">' + (last ? esc(fmtDay(last.start)) : 'nessuna sessione') + '</div></div>' +
+      '</div>' +
+    '</div>';
+    var b = box.querySelector('[data-sleep-gain]');
+    if (b) b.addEventListener('click', toggleSleep);
+  }
   function renderTalismans() {
     var el = document.getElementById('talismanTotal');
     if (!el) return;
@@ -634,6 +720,7 @@
     renderRing(consumed, plan);
     renderFoodScore();
     renderFoodCharts();
+    renderFoodDayCard();
   }
 
   function setLeft(el, have, target) {
@@ -5848,6 +5935,7 @@
     renderSleepScore();
     renderSleepPhases();
     renderSleepStock();
+    renderSleepGainCard();
     var card = $('#sleepCard');
     if (!card) return;
     var active = sleepRunning();
@@ -7007,6 +7095,7 @@
 
   buildTicks();
   processSmokeCredits();
+  processFoodDayCredits();
   renderAll();
   renderTalismans();
   showHubView();
@@ -7018,7 +7107,7 @@
   updateHeroBanner();
   updateHubClock();
   fetchBannerWeather();
-  window.setInterval(function () { updateHeroBanner(); updateHubClock(); fetchBannerWeather(); }, 60 * 1000);
+  window.setInterval(function () { updateHeroBanner(); updateHubClock(); fetchBannerWeather(); processFoodDayCredits(); renderFoodDayCard(); }, 60 * 1000);
   window.setInterval(updateHubClock, 15 * 1000);
   window.addEventListener('storage', function (ev) {
     if (ev.key === 'gain.garden.v1' || ev.key === 'gain.bannerWeather.v1') { loadBannerWeather(); updateHeroBanner(); updateHubClock(); }

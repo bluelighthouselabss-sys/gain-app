@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#05060a">
   <title>Gain control</title>
-  <link rel="stylesheet" href="style.css?v=20270101-58">
+  <link rel="stylesheet" href="style.css?v=20270101-59">
   <script>if (window.self !== window.top) document.write('<link rel="stylesheet" href="embed.css?v=8">');</script>
 </head>
 <body>
@@ -174,11 +174,13 @@
   <div class="page-head" id="pageHead" data-view="food">
     <h2 class="section-title page-title" id="pageTitle">Cibo</h2>
     <div class="page-head-right">
-      <span class="hub-clock" id="hubClock" title="Ora (segue la Sandbox del Garden)">🕒 --:--</span>
+      <div class="head-stack">
+        <span class="hub-clock" id="hubClock" title="Ora (segue la Sandbox del Garden)">🕒 --:--</span>
+        <span class="talisman-pill" id="talismanTotal" aria-label="Talismani totali">🌀 0.00</span>
+      </div>
       <button class="round-btn" id="profileOpen" aria-label="I tuoi dati">
         <svg class="ic"><use href="#i-sliders"/></svg>
       </button>
-      <span class="talisman-pill" id="talismanTotal" aria-label="Talismani totali">🌀 0.00</span>
     </div>
   </div>
 
@@ -283,6 +285,7 @@
   <div class="tabpage" id="tabFood">
 
     <nav class="week" id="weekStrip" aria-label="Giorni"></nav>
+    <div id="foodDayCard"></div>
 
     <section class="summary card">
       <div class="summary-top">
@@ -363,6 +366,7 @@
   <!-- SLEEP TAB -->
   <div class="tabpage" id="tabSleep" hidden>
     <nav class="week" id="sleepWeek" aria-label="Giorni"></nav>
+    <div id="sleepGainCard"></div>
     <section class="sleep-card card" id="sleepCard">
       <div class="sleep-ico"><svg class="ic"><use href="#i-moon"/></svg></div>
       <div class="sleep-state" id="sleepState">Non in sonno</div>
@@ -1040,7 +1044,7 @@
 <script src="garden-engine.js?v=20261231-41"></script>
 <script src="garden-scenes.js?v=20261231-41"></script>
 <script src="garden.js?v=20261231-49"></script>
-<script src="app.js?v=20270101-58"></script>
+<script src="app.js?v=20270101-59"></script>
 <script src="notes.js?v=20261231-41"></script>
 <script src="embed-bridge.js?v=3"></script>
 <script>
