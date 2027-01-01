@@ -191,6 +191,60 @@
       document.body.classList.toggle('view-tab', view === 'workout' || view === 'zen' || view === 'habit' || view === 'food' || view === 'sleep');
     }
     layoutHero();
+    updateHeroBanner();
+  }
+  // Banner meteo/ora: stessa logica della piantina (ora reale + meteo Catania, oppure sandbox del Garden).
+  var BANNER_WEATHER_KEY = 'gain.bannerWeather.v1';
+  var bannerWx = null; // 'pioggia' | 'neve' | null
+  var bannerWxTs = 0;
+  function loadBannerWeather() {
+    try {
+      var c = JSON.parse(localStorage.getItem(BANNER_WEATHER_KEY) || 'null');
+      if (c && typeof c === 'object') { bannerWx = c.wx === 'pioggia' || c.wx === 'neve' ? c.wx : null; bannerWxTs = Number(c.ts) || 0; }
+    } catch (e) { /* storage blocked */ }
+  }
+  function saveBannerWeather() {
+    try { localStorage.setItem(BANNER_WEATHER_KEY, JSON.stringify({ wx: bannerWx, ts: bannerWxTs })); } catch (e) { /* storage blocked */ }
+  }
+  function fetchBannerWeather() {
+    if (bannerWxTs && Date.now() - bannerWxTs < 10 * 60 * 1000) return;
+    fetch('https://api.open-meteo.com/v1/forecast?latitude=37.5079&longitude=15.0830&current=weather_code&timezone=Europe%2FRome')
+      .then(function (r) { return r.json(); })
+      .then(function (w) {
+        var c = w && w.current ? Number(w.current.weather_code) : NaN;
+        if (!isFinite(c)) return;
+        bannerWx = (c === 71 || c === 73 || c === 75 || c === 77 || c === 85 || c === 86) ? 'neve'
+          : ((c >= 51 && c <= 67) || (c >= 80 && c <= 82) || c >= 95) ? 'pioggia' : null;
+        bannerWxTs = Date.now();
+        saveBannerWeather();
+        updateHeroBanner();
+      }).catch(function () { /* offline: resta l'ultimo meteo salvato */ });
+  }
+  function gardenSandbox() {
+    try {
+      var g = JSON.parse(localStorage.getItem('gain.garden.v1') || 'null');
+      return g && g.sandbox ? g.sandbox : null;
+    } catch (e) { return null; }
+  }
+  function updateHeroBanner() {
+    var banner = document.getElementById('nightBanner');
+    if (!banner) return;
+    var sb = gardenSandbox() || {};
+    var mode = String(sb.timeMode || 'auto');
+    var d = new Date();
+    var hour = d.getHours() + d.getMinutes() / 60 + (Number(sb.skyHourOffset) || 0);
+    hour = ((hour % 24) + 24) % 24;
+    var slot = (hour >= 5 && hour < 8) ? 'alba' : (hour >= 8 && hour < 18) ? 'giorno' : (hour >= 18 && hour < 20) ? 'tramonto' : 'sera';
+    var wx = bannerWx;
+    if (mode !== 'auto') {
+      if (mode.indexOf('snow') >= 0) wx = 'neve';
+      else if (mode.indexOf('rain') >= 0 || mode.indexOf('thunder') >= 0) wx = 'pioggia';
+      else wx = null;
+    }
+    var file = 'banner_' + slot + (wx ? '_' + wx : '') + '.png';
+    if (banner.getAttribute('data-file') === file) return;
+    banner.setAttribute('data-file', file);
+    banner.style.setProperty('--banner-img', 'url("scenes/' + file + '?v=20270101-1")');
   }
   // Mini foto in cima: la stringo in altezza e la faccio arrivare fino ai giorni del calendario.
   function layoutHero() {
@@ -6838,6 +6892,10 @@
   renderZen();
   renderSleep();
   startSleepTick();
+  loadBannerWeather();
+  updateHeroBanner();
+  fetchBannerWeather();
+  window.setInterval(function () { updateHeroBanner(); fetchBannerWeather(); }, 60 * 1000);
   window.addEventListener('resize', layoutHero);
   window.addEventListener('load', layoutHero);
 
