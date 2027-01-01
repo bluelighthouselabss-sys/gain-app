@@ -718,7 +718,7 @@
     var html = '';
     list.forEach(function (m) {
       var t = String(m.time || '').replace(':', '.');
-      var photoBtn = m.photo ? '<button type="button" class="fmi-photo" data-photo="' + esc(m.photo) + '" aria-label="Foto piatto">📷</button>' : '';
+      var photoBtn = '<button type="button" class="fmi-photo' + (m.photo ? '' : ' no-photo') + '" data-photo="' + esc(m.photo || '') + '" aria-label="Foto piatto">📷</button>';
       html += '<div class="food-meal-item" data-id="' + esc(m.id) + '" title="' + esc(m.name || '') + ' · Tocca per rimuovere">' +
         '<span class="fmi-name">' + esc(m.name || 'Piatto') + '</span>' +
         '<span class="fmi-text">' + esc(t) + '     ' + Math.round(m.kcal) + ' kcal</span>' +
@@ -730,8 +730,8 @@
 
   function leftText(have, target) {
     var diff = Math.round(target - have);
-    if (diff >= 0) return diff + ' g rimanenti';
-    return Math.abs(diff) + ' g in eccesso';
+    var n = diff >= 0 ? diff : -diff;
+    return n + ' g';
   }
 
   function renderSummary() {
