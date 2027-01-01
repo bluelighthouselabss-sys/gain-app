@@ -185,22 +185,38 @@
     var ended = !!rec;
     var kw = ended ? (Number(rec.kw) || 0) : foodGainKw();
     var kwTxt = kw.toFixed(2).replace('.', ',');
-    var credited = ended && (rec.credited || sel !== TODAY_KEY);
-    var subTxt = ended ? (credited ? '✓ accreditato' : '✓ a mezzanotte') : '+ a mezzanotte';
     var consumed = dayTotals(sel);
+    var plan = computePlan(state.profile);
     var pC = consumed.protein || 0, fC = consumed.fats || 0, cC = consumed.carbs || 0;
+    var kcal = consumed.kcal || 0;
     box.innerHTML = '<section class="food-card card" id="foodDayCardInner">' +
       '<div class="food-top">' +
         '<div class="food-tl">' +
-          '<div class="food-macro-line"><span class="fm-ico m-pink"><svg class="ic"><use href="#i-meat"/></svg></span><span class="fm-lbl">Proteine</span><span class="fm-val">' + pC + ' g</span></div>' +
-          '<div class="food-macro-line"><span class="fm-ico m-yellow"><svg class="ic"><use href="#i-drop"/></svg></span><span class="fm-lbl">Grassi</span><span class="fm-val">' + fC + ' g</span></div>' +
-          '<div class="food-macro-line"><span class="fm-ico m-blue"><svg class="ic"><use href="#i-wheat"/></svg></span><span class="fm-lbl">Carboidrati</span><span class="fm-val">' + cC + ' g</span></div>' +
+          '<div class="food-cal-block">' +
+            '<div class="fcb-lbl">calorie</div>' +
+            '<div class="fcb-val">' + kcal + '</div>' +
+            '<div class="fcb-sub">Il tuo valore giornaliero: ' + plan.target + ' calorie</div>' +
+          '</div>' +
+          '<div class="food-macro-v">' +
+            '<div class="fmv-group">' +
+              '<div class="fmv-head"><span class="fm-ico m-pink"><svg class="ic"><use href="#i-meat"/></svg></span><span class="fm-lbl">Proteine</span></div>' +
+              '<div class="fmv-val">' + pC + ' g</div>' +
+              '<div class="fmv-left">' + leftText(pC, plan.protein) + '</div>' +
+            '</div>' +
+            '<div class="fmv-group">' +
+              '<div class="fmv-head"><span class="fm-ico m-yellow"><svg class="ic"><use href="#i-drop"/></svg></span><span class="fm-lbl">Grassi</span></div>' +
+              '<div class="fmv-val">' + fC + ' g</div>' +
+              '<div class="fmv-left">' + leftText(fC, plan.fats) + '</div>' +
+            '</div>' +
+            '<div class="fmv-group">' +
+              '<div class="fmv-head"><span class="fm-ico m-blue"><svg class="ic"><use href="#i-wheat"/></svg></span><span class="fm-lbl">Carboidrati</span></div>' +
+              '<div class="fmv-val">' + cC + ' g</div>' +
+              '<div class="fmv-left">' + leftText(cC, plan.carbs) + '</div>' +
+            '</div>' +
+          '</div>' +
         '</div>' +
         '<div class="food-gain">' +
-          '<div class="sg-lbl">Guadagno</div>' +
-          '<div class="sg-val">⚡ ' + kwTxt + ' kW</div>' +
-          '<div class="sg-sub">🍎 ' + subTxt + '</div>' +
-          '<button type="button" class="rt-start food-end" data-food-end' + (ended ? ' disabled' : '') + '>' + (ended ? '✅ terminata' : 'termina giornata') + '</button>' +
+          '<div class="sg-val">+' + kwTxt + ' kW</div>' +
         '</div>' +
       '</div>' +
       '<div class="food-meals" id="foodMeals"></div>' +
@@ -208,8 +224,6 @@
     '</section>';
     var ab = box.querySelector('#foodAddBtn');
     if (ab) ab.addEventListener('click', function () { var ob = document.getElementById('addBtn'); if (ob) ob.click(); });
-    var eb = box.querySelector('[data-food-end]');
-    if (eb) eb.addEventListener('click', endFoodDay);
   }
   /* Sonno: riepilogo sessione come la card giornata del Cibo (accredito immediato in kWh). */
   function renderSleepGainCard() {
