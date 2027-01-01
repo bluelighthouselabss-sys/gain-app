@@ -174,11 +174,12 @@
     saveJSON(KEY_FOOD_DAYS, foodDays);
     var kwTxt = kw.toFixed(2).replace('.', ',');
     toast(k === TODAY_KEY ? '🍎 Giornata terminata: +' + kwTxt + ' kW accreditati a mezzanotte' : '🍎 Giornata terminata: +' + kwTxt + ' kW');
+    renderFoodGainCard();
     renderFoodDayCard();
     renderMeals();
   }
-  function renderFoodDayCard() {
-    var box = document.getElementById('foodDayCard');
+  function renderFoodGainCard() {
+    var box = document.getElementById('foodGainCard');
     if (!box) return;
     var sel = state.selected || TODAY_KEY;
     var isToday = sel === TODAY_KEY;
@@ -190,10 +191,10 @@
     var subTxt = ended ? (credited ? '✓ accreditato' : '✓ a mezzanotte') : '+ a mezzanotte';
     var plan = computePlan(state.profile);
     var pT = plan.protein || 0, cT = plan.carbs || 0, fT = plan.fats || 0;
-    box.innerHTML = '<div class="food-card">' +
+    box.innerHTML = '<div class="food-card food-gain-only">' +
       '<div class="food-top">' +
         '<div class="food-tl">' +
-          '<div class="food-state">Target da raggiungere</div>' +
+          '<div class="food-state">' + (ended ? 'Giornata terminata' : 'Target da raggiungere') + '</div>' +
           '<div class="food-targets">' +
             '<div class="ft-row"><span class="ft-ico">🥩</span><span class="ft-lbl">Proteine</span><span class="ft-val">' + pT + ' g</span></div>' +
             '<div class="ft-row"><span class="ft-ico">🌾</span><span class="ft-lbl">Carboidrati</span><span class="ft-val">' + cT + ' g</span></div>' +
@@ -207,11 +208,33 @@
           '<button type="button" class="rt-start food-end" data-food-end' + (ended ? ' disabled' : '') + '>' + (ended ? '✅ terminata' : 'termina giornata') + '</button>' +
         '</div>' +
       '</div>' +
-      '<div class="food-meals" id="foodMeals"></div>' +
-      '<button type="button" class="save-btn food-btn" id="foodAddBtn">Aggiungi piatto</button>' +
     '</div>';
     var b = box.querySelector('[data-food-end]');
     if (b) b.addEventListener('click', endFoodDay);
+  }
+  function renderFoodDayCard() {
+    var box = document.getElementById('foodDayCard');
+    if (!box) return;
+    var sel = state.selected || TODAY_KEY;
+    var plan = computePlan(state.profile);
+    var pT = plan.protein || 0, cT = plan.carbs || 0, fT = plan.fats || 0;
+    var consumed = dayTotals(sel);
+    var pC = consumed.protein || 0, fC = consumed.fats || 0, cC = consumed.carbs || 0;
+    var pR = pT - pC, fR = fT - fC, cR = cT - cC;
+    function rimTxt(v) { return (v >= 0 ? v : Math.abs(v)) + ' g ' + (v >= 0 ? 'rim' : 'eccesso'); }
+    box.innerHTML = '<div class="food-card">' +
+      '<div class="food-macro-head">' +
+        '<span>Proteine</span><span>Grasso</span><span>Carboidrati</span>' +
+      '</div>' +
+      '<div class="food-macro-consumed">' +
+        '<span>' + pC + ' g</span><span>' + fC + ' g</span><span>' + cC + ' g</span>' +
+      '</div>' +
+      '<div class="food-macro-left">' +
+        '<span>' + rimTxt(pR) + '</span><span>' + rimTxt(fR) + '</span><span>' + rimTxt(cR) + '</span>' +
+      '</div>' +
+      '<div class="food-meals" id="foodMeals"></div>' +
+      '<button type="button" class="save-btn food-btn" id="foodAddBtn">Aggiungi piatto</button>' +
+    '</div>';
     var ab = box.querySelector('#foodAddBtn');
     if (ab) ab.addEventListener('click', function () { var ob = document.getElementById('addBtn'); if (ob) ob.click(); });
   }
@@ -747,6 +770,7 @@
     renderRing(consumed, plan);
     renderFoodScore();
     renderFoodCharts();
+    renderFoodGainCard();
     renderFoodDayCard();
   }
 
@@ -7313,7 +7337,7 @@
   updateHeroBanner();
   updateHubClock();
   fetchBannerWeather();
-  window.setInterval(function () { updateHeroBanner(); updateHubClock(); fetchBannerWeather(); processFoodDayCredits(); renderFoodDayCard(); renderMeals(); }, 60 * 1000);
+  window.setInterval(function () { updateHeroBanner(); updateHubClock(); fetchBannerWeather(); processFoodDayCredits(); renderFoodGainCard(); renderFoodDayCard(); renderMeals(); }, 60 * 1000);
   window.setInterval(updateHubClock, 15 * 1000);
   window.addEventListener('storage', function (ev) {
     if (ev.key === 'gain.garden.v1' || ev.key === 'gain.bannerWeather.v1') { loadBannerWeather(); updateHeroBanner(); updateHubClock(); }
