@@ -942,15 +942,15 @@ input[type="range"] { width: 100%; accent-color: #25d46f; height: 28px; margin: 
 .food-macro-v .fmv-group { display: flex; flex-direction: column; gap: 0; flex: 1 1 0; min-width: 0; align-items: center; text-align: center; }
 .food-macro-v .fmv-head { display: flex; align-items: center; gap: 4px; font-size: 10.5px; font-weight: 700; text-shadow: 0 1px 3px rgba(0,0,0,.6); }
 .food-macro-v .fmv-head .fm-lbl { color: #e5e7eb; }
-.food-macro-v .fmv-val { font-size: 12px; font-weight: 800; line-height: 1.05; font-variant-numeric: tabular-nums; text-shadow: 0 1px 3px rgba(0,0,0,.6); margin-left: 0; }
-.food-macro-v .fmv-left { display: inline; font-size: 9.5px; font-weight: 700; color: #86efac; text-shadow: 0 1px 3px rgba(0,0,0,.6); margin-left: 4px; }
+.food-macro-v .fmv-val { font-size: 12px; font-weight: 800; line-height: 1.05; font-variant-numeric: tabular-nums; text-shadow: 0 1px 3px rgba(0,0,0,.6); color: #fff; }
+.food-macro-v .fmv-left { display: block; font-size: 9.5px; font-weight: 700; color: #86efac; text-shadow: 0 1px 3px rgba(0,0,0,.6); margin-top: 2px; }
 .food-meals { position: relative; z-index: 1; flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; padding-right: 2px; }
 .food-macro-line { display: flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 700; text-shadow: 0 1px 3px rgba(0,0,0,.6); margin: 2px 0; }
 .food-macro-line .fm-ico { font-size: 15px; width: 18px; text-align: center; }
 .food-macro-line .fm-lbl { color: #e5e7eb; flex: 1; }
 .food-macro-line .fm-val { color: #fff; font-variant-numeric: tabular-nums; }
-.food-meal-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 2px; margin-bottom: 4px; background: transparent; border: none; border-radius: 0; backdrop-filter: none; cursor: pointer; }
-.food-meal-item .fmi-text { font-size: 13.5px; font-weight: 700; color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,.75); letter-spacing: .3px; }
+.food-meal-item { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 8px 2px; margin-bottom: 4px; background: transparent; border: none; border-radius: 0; backdrop-filter: none; cursor: pointer; }
+.food-meal-item .fmi-text { font-size: 13.5px; font-weight: 700; color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,.75); letter-spacing: .3px; margin-left: 16px; }
 .food-meal-item .fmi-name { flex: 1 1 auto; min-width: 0; font-size: 13.5px; font-weight: 600; color: #e9eef2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 4px rgba(0,0,0,.75); }
 .fmi-photo { flex-shrink: 0; width: 34px; height: 34px; border-radius: 10px; border: 1px solid rgba(255,255,255,.25); background: rgba(0,0,0,.35); color: #fff; font-size: 15px; cursor: pointer; display: grid; place-items: center; backdrop-filter: blur(4px); }
 .fmi-photo:active { transform: scale(.95); }
