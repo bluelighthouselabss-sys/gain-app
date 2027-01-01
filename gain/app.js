@@ -190,52 +190,40 @@
     var pC = consumed.protein || 0, fC = consumed.fats || 0, cC = consumed.carbs || 0;
     var kcal = consumed.kcal || 0;
     box.innerHTML = '<section class="food-card card" id="foodDayCardInner">' +
-      '<div class="food-macro-v">' +
-        '<div class="fmv-group">' +
-          '<div class="fmv-head"><span class="fm-ico m-pink"><svg class="ic"><use href="#i-meat"/></svg></span><span class="fm-lbl">Proteine</span></div>' +
-          '<div class="fmv-val">' + pC + ' g</div>' +
-        '<div class="fmv-left">' + leftText(pC, plan.protein) + '</div>' +
+      '<div class="food-top">' +
+        '<div class="food-tl">' +
+          '<div class="food-cal-block">' +
+            '<div class="fcb-lbl">calorie</div>' +
+            '<div class="fcb-val"><span class="fcb-cur">' + kcal + '</span><span class="fcb-sep">/</span><span class="fcb-tgt">' + plan.target + '</span></div>' +
+          '</div>' +
+          '<div class="food-macro-v">' +
+            '<div class="fmv-group">' +
+              '<div class="fmv-head"><span class="fm-ico m-pink"><svg class="ic"><use href="#i-meat"/></svg></span><span class="fm-lbl">Proteine</span></div>' +
+              '<div class="fmv-val">' + pC + ' g</div>' +
+            '<div class="fmv-left">' + leftText(pC, plan.protein) + '</div>' +
+            '</div>' +
+            '<div class="fmv-group">' +
+              '<div class="fmv-head"><span class="fm-ico m-yellow"><svg class="ic"><use href="#i-drop"/></svg></span><span class="fm-lbl">Grassi</span></div>' +
+              '<div class="fmv-val">' + fC + ' g</div>' +
+            '<div class="fmv-left">' + leftText(fC, plan.fats) + '</div>' +
+            '</div>' +
+            '<div class="fmv-group">' +
+              '<div class="fmv-head"><span class="fm-ico m-blue"><svg class="ic"><use href="#i-wheat"/></svg></span><span class="fm-lbl">Carboidrati</span></div>' +
+              '<div class="fmv-val">' + cC + ' g</div>' +
+            '<div class="fmv-left">' + leftText(cC, plan.carbs) + '</div>' +
+            '</div>' +
+          '</div>' +
         '</div>' +
-        '<div class="fmv-group">' +
-          '<div class="fmv-head"><span class="fm-ico m-yellow"><svg class="ic"><use href="#i-drop"/></svg></span><span class="fm-lbl">Grassi</span></div>' +
-          '<div class="fmv-val">' + fC + ' g</div>' +
-        '<div class="fmv-left">' + leftText(fC, plan.fats) + '</div>' +
-        '</div>' +
-        '<div class="fmv-group">' +
-          '<div class="fmv-head"><span class="fm-ico m-blue"><svg class="ic"><use href="#i-wheat"/></svg></span><span class="fm-lbl">Carboidrati</span></div>' +
-          '<div class="fmv-val">' + cC + ' g</div>' +
-        '<div class="fmv-left">' + leftText(cC, plan.carbs) + '</div>' +
+        '<div class="food-gain">' +
+          '<div class="sg-val">+' + kwTxt + ' kW</div>' +
         '</div>' +
       '</div>' +
       '<div class="food-meals" id="foodMeals"></div>' +
       '<button type="button" class="save-btn food-btn" id="foodAddBtn">Aggiungi piatto</button>' +
-      '<div id="foodPortaPranzo"></div>' +
-      '<div id="foodAidsCard"></div>' +
     '</section>';
     var ab = box.querySelector('#foodAddBtn');
     if (ab) ab.addEventListener('click', function () { var ob = document.getElementById('addBtn'); if (ob) ob.click(); });
-    var pp = box.querySelector('#foodPortaPranzo');
-    if (pp) pp.innerHTML = portaPranzoHtml();
-    var ac = box.querySelector('#foodAidsCard');
-    if (ac) ac.innerHTML = aidsCardHtml('#f97316');
     updateSmokeCountdowns();
-  }
-  function renderFoodGainCard() {
-    var box = document.getElementById('foodGainCard');
-    if (!box) return;
-    var sel = state.selected || TODAY_KEY;
-    var consumed = dayTotals(sel);
-    var plan = computePlan(state.profile);
-    var kcal = consumed.kcal || 0;
-    var kw = foodGainKw();
-    var kwTxt = kw.toFixed(2).replace('.', ',');
-    box.innerHTML = '<div class="fzc rt-card food">' +
-      '<div class="rt-meta rt-meta-top"><span class="rt-name">Cibo</span><span>🍎 accredito a mezzanotte</span></div>' +
-      '<div class="fzc-egrid rt-acc">' +
-        '<div class="fzc-ebox"><div class="fzc-elbl">Accredito</div><div class="fzc-eval" style="color:#86efac;">+' + kwTxt + ' kW</div><div class="fzc-esub">a mezzanotte</div></div>' +
-        '<div class="fzc-ebox"><div class="fzc-elbl">Calorie</div><div class="fzc-eval" style="color:#3ee38a;">' + kcal + ' / ' + plan.target + '</div><div class="fzc-esub">kcal</div></div>' +
-      '</div>' +
-    '</div>';
   }
   function portaPranzoHtml() {
     return '<div class="fzc porta-pranzo">' +
@@ -778,8 +766,12 @@
   function renderSummary() {
     renderFoodScore();
     renderFoodCharts();
-    renderFoodGainCard();
     renderFoodDayCard();
+    var pp = document.getElementById('foodPortaPranzo');
+    if (pp) pp.innerHTML = portaPranzoHtml();
+    var ac = document.getElementById('foodAidsCard');
+    if (ac) ac.innerHTML = aidsCardHtml('#f97316');
+    updateSmokeCountdowns();
   }
 
   function setLeft(el, have, target) {
@@ -7366,7 +7358,7 @@
   updateHeroBanner();
   updateHubClock();
   fetchBannerWeather();
-  window.setInterval(function () { updateHeroBanner(); updateHubClock(); fetchBannerWeather(); processFoodDayCredits(); renderFoodGainCard(); renderFoodDayCard(); renderMeals(); }, 60 * 1000);
+  window.setInterval(function () { updateHeroBanner(); updateHubClock(); fetchBannerWeather(); processFoodDayCredits(); renderFoodDayCard(); renderMeals(); var pp2 = document.getElementById('foodPortaPranzo'); if (pp2) pp2.innerHTML = portaPranzoHtml(); var ac2 = document.getElementById('foodAidsCard'); if (ac2) ac2.innerHTML = aidsCardHtml('#f97316'); updateSmokeCountdowns(); }, 60 * 1000);
   window.setInterval(updateHubClock, 15 * 1000);
   window.addEventListener('storage', function (ev) {
     if (ev.key === 'gain.garden.v1' || ev.key === 'gain.bannerWeather.v1') { loadBannerWeather(); updateHeroBanner(); updateHubClock(); }
