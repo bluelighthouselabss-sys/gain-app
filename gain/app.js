@@ -194,24 +194,20 @@
         '<div class="food-tl">' +
           '<div class="food-cal-block">' +
             '<div class="fcb-lbl">calorie</div>' +
-            '<div class="fcb-val">' + kcal + '</div>' +
-            '<div class="fcb-sub">' + kcal + '/' + plan.target + '</div>' +
+            '<div class="fcb-val"><span class="fcb-cur">' + kcal + '</span><span class="fcb-sep">/</span><span class="fcb-tgt">' + plan.target + '</span></div>' +
           '</div>' +
           '<div class="food-macro-v">' +
             '<div class="fmv-group">' +
               '<div class="fmv-head"><span class="fm-ico m-pink"><svg class="ic"><use href="#i-meat"/></svg></span><span class="fm-lbl">Proteine</span></div>' +
-              '<div class="fmv-val">' + pC + ' g</div>' +
-              '<div class="fmv-left">' + leftText(pC, plan.protein) + '</div>' +
+              '<div class="fmv-val">' + pC + ' g <span class="fmv-left">' + leftText(pC, plan.protein) + '</span></div>' +
             '</div>' +
             '<div class="fmv-group">' +
               '<div class="fmv-head"><span class="fm-ico m-yellow"><svg class="ic"><use href="#i-drop"/></svg></span><span class="fm-lbl">Grassi</span></div>' +
-              '<div class="fmv-val">' + fC + ' g</div>' +
-              '<div class="fmv-left">' + leftText(fC, plan.fats) + '</div>' +
+              '<div class="fmv-val">' + fC + ' g <span class="fmv-left">' + leftText(fC, plan.fats) + '</span></div>' +
             '</div>' +
             '<div class="fmv-group">' +
               '<div class="fmv-head"><span class="fm-ico m-blue"><svg class="ic"><use href="#i-wheat"/></svg></span><span class="fm-lbl">Carboidrati</span></div>' +
-              '<div class="fmv-val">' + cC + ' g</div>' +
-              '<div class="fmv-left">' + leftText(cC, plan.carbs) + '</div>' +
+              '<div class="fmv-val">' + cC + ' g <span class="fmv-left">' + leftText(cC, plan.carbs) + '</span></div>' +
             '</div>' +
           '</div>' +
         '</div>' +
@@ -721,6 +717,7 @@
       var t = String(m.time || '').replace(':', '.');
       var photoBtn = m.photo ? '<button type="button" class="fmi-photo" data-photo="' + esc(m.photo) + '" aria-label="Foto piatto">📷</button>' : '';
       html += '<div class="food-meal-item" data-id="' + esc(m.id) + '" title="' + esc(m.name || '') + ' · Tocca per rimuovere">' +
+        '<span class="fmi-name">' + esc(m.name || 'Piatto') + '</span>' +
         '<span class="fmi-text">' + esc(t) + '  ' + Math.round(m.kcal) + 'kcal</span>' +
         photoBtn +
       '</div>';
