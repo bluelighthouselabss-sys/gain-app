@@ -2625,6 +2625,29 @@ body.yt-on .app { padding-bottom: calc(300px + env(safe-area-inset-bottom)); }
 #sportFitCard:empty, #zenFitCard:empty, #habitGoodCard:empty { display: none; }
 #sportFitCard .fzc, #zenFitCard .fzc { margin-top: 0; margin-bottom: 14px; padding: 14px 14px 13px; border-radius: 22px; border: 1px solid var(--line); background: linear-gradient(180deg, #181c20, #111417); overflow: hidden; }
 #zenFitCard .fzc { background: linear-gradient(180deg, #1b1728, #110f1a); border-color: #2c2540; }
+/* v89: Habit con foto foresta come le altre sezioni (hero 251px + sezioni sotto) */
+#habitGoodCard .ghc-card { padding: 0; border: 1px solid var(--line); border-radius: 22px; overflow: hidden; background: linear-gradient(180deg, #181c20, #111417); margin-bottom: 14px; }
+#habitGoodCard .ghc-card > .fzc.ghc { margin: 0; padding: 0; }
+.ghc-hero {
+  width: 100%; height: 251px; min-height: 251px; max-height: 251px;
+  padding: 16px 16px 18px; border-radius: 21px 21px 0 0; overflow: hidden;
+  display: flex; flex-direction: column; gap: 10px; text-align: left; color: #fff;
+  background-image: linear-gradient(180deg, rgba(10,12,16,.45), rgba(10,12,16,.7)), url('../scenes/foresta.png');
+  background-size: cover; background-position: center; background-repeat: no-repeat;
+}
+.ghc-hero-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.ghc-hero-tl { min-width: 0; }
+.ghc-hero-gain { text-align: right; flex-shrink: 0; }
+.ghc-hero-state { font-size: 12.5px; font-weight: 600; color: #d6dde6; text-shadow: 0 1px 3px rgba(0,0,0,.6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ghc-hero-state span { color: #d6dde6; font-weight: 600; }
+.ghc-hero-count { font-size: 26px; font-weight: 800; letter-spacing: -.8px; font-variant-numeric: tabular-nums; line-height: 1.15; color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,.7); }
+.ghc-hero-sub { font-size: 11.5px; font-weight: 600; color: #d6dde6; text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+.ghc-hero-lbl { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: #d6dde6; text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+.ghc-hero-val { font-size: 22px; font-weight: 800; line-height: 1.2; color: #86efac; font-variant-numeric: tabular-nums; text-shadow: 0 1px 4px rgba(0,0,0,.7); }
+.ghc-hero-bar { height: 9px; border-radius: 999px; background: rgba(0,0,0,.5); border: 1px solid rgba(255,255,255,.12); overflow: hidden; }
+.ghc-hero-bar i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #2fe08a, #7bf0b0, #f5d76e); box-shadow: 0 0 12px rgba(62,227,138,.45); transition: width .3s ease; }
+.ghc-hero-hint { margin-top: auto; font-size: 12px; font-weight: 600; color: #d6dde6; text-shadow: 0 1px 3px rgba(0,0,0,.6); line-height: 1.35; }
+.ghc-body { padding: 14px 14px 13px; }
 /* v88: card routine Sport/Zen: stato sessione + timer come Sonno, senza riga routine N · giorni */
 #sportFitCard .fzc > .rt-card, #zenFitCard .fzc > .rt-card { margin: 0; padding: 0; border: none; border-radius: 0; background: transparent; }
 #sportFitCard .fzc > .rt-card > .rt-hero, #zenFitCard .fzc > .rt-card > .rt-hero {

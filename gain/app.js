@@ -2408,10 +2408,25 @@
           : (postponeUsedYesterday
             ? '⏭️ Rimanda già usato ieri su un altro habit.'
             : (selHabit ? 'Aiuti per «' + esc(selHabit.name) + '» · max 1 al giorno' : (list.length ? 'Tocca un habit per selezionarlo, poi usa un aiuto (max 1 al giorno)' : '')))));
+    var hintTxt = allDone ? '🎉 Giornata Good Habit completa!' : (list.length ? 'Spunta il cerchietto quando completi un habit · ' + pct + '% fatto' : '');
     var html = '<div class="habit-card ghc-card" data-ghc-card><div class="fzc ghc">';
-    html += '<div class="ghc-head"><div class="ghc-title">🌟 Good Habit <span>· ' + esc(dayLabel(sel)) + '</span></div><div class="ghc-count">' + done + '/' + list.length + '</div></div>';
-    html += '<div class="ghc-progress"><div class="ghc-pfill" style="width:' + pct + '%"></div></div>';
-    html += '<div class="ghc-hint">' + (allDone ? '🎉 Giornata Good Habit completa!' : (list.length ? 'Spunta il cerchietto quando completi un habit · ' + pct + '% fatto' : '')) + '</div>';
+    html += '<div class="ghc-hero">' +
+      '<div class="ghc-hero-top">' +
+        '<div class="ghc-hero-tl">' +
+          '<div class="ghc-hero-state">🌟 Good Habit <span>· ' + esc(dayLabel(sel)) + '</span></div>' +
+          '<div class="ghc-hero-count">' + done + '/' + list.length + '</div>' +
+          '<div class="ghc-hero-sub">' + (list.length ? pct + '% fatto' : 'Nessun habit oggi') + '</div>' +
+        '</div>' +
+        '<div class="ghc-hero-gain">' +
+          '<div class="ghc-hero-lbl">Giornata</div>' +
+          '<div class="ghc-hero-val">' + pct + '%</div>' +
+          '<div class="ghc-hero-sub">' + (allDone ? '✅ completa' : 'da completare') + '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="ghc-hero-bar"><i style="width:' + pct + '%"></i></div>' +
+      '<div class="ghc-hero-hint">' + hintTxt + '</div>' +
+    '</div>';
+    html += '<div class="ghc-body">';
     html += '<div class="ghc-list">' + (rows || '<div class="ghc-empty">Nessun good habit da spuntare in questo giorno.</div>') + '</div>';
     html += '<div class="fzc-mbar"><span>🌙 Conversione automatica tra:</span><strong data-smoke-countdown>--:--:--</strong></div>';
     html += '<button type="button" class="fzc-validate" data-ghc-validate' + (allDone || !list.length ? ' disabled' : '') + '>' + (allDone ? '✅ Giornata Good Habit convalidata' : '✅ Convalida giornata Good Habit') + '</button>';
@@ -2423,6 +2438,7 @@
         '<button type="button" class="fzc-perk ghc-perk' + (disabled ? ' locked' : ' ready') + '" data-ghc-perk="clessidra"' + disabled + '><strong style="color:#67e8f9;">🔄 Gira la Clessidra</strong><span>Gira il tempo: habit fatto</span></button>' +
         '<button type="button" class="fzc-perk ghc-perk fzc-full locked" data-ghc-perk="gadget"><strong style="color:#cbd5e1;">🔒 Gadget Bloccato</strong><span>Oggetto misterioso (???)</span></button>' +
       '</div>';
+    html += '</div>';
     html += '</div></div>';
     return html;
   }
