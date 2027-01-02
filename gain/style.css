@@ -2624,7 +2624,7 @@ body.yt-on .app { padding-bottom: calc(300px + env(safe-area-inset-bottom)); }
 .fzc .fzc-validate:active { transform: scale(.98); }
 #sportFitCard:empty, #zenFitCard:empty, #habitGoodCard:empty { display: none; }
 #sportFitCard .fzc, #zenFitCard .fzc { margin-top: 0; margin-bottom: 14px; padding: 14px 14px 13px; border-radius: 22px; border: 1px solid var(--line); background: linear-gradient(180deg, #181c20, #111417); overflow: hidden; }
-#zenFitCard .fzc { background: linear-gradient(180deg, #1b1728, #110f1a); border-color: #2c2540; }
+#zenFitCard .fzc { background: linear-gradient(180deg, #1b1728, #110f1a); border-color: #2c2540; overflow: visible; }
 /* v89: Habit con foto foresta come le altre sezioni (hero 251px + sezioni sotto) */
 #habitGoodCard .ghc-card { padding: 0; border: 1px solid var(--line); border-radius: 22px; overflow: hidden; background: linear-gradient(180deg, #181c20, #111417); margin-bottom: 14px; }
 #habitGoodCard .ghc-card > .fzc.ghc { margin: 0; padding: 0; }
@@ -3677,11 +3677,11 @@ body.hub-other #phoneFab { display: block !important; }
 .portapranzo-bg { width: 100%; height: 100%; object-fit: cover; display: block; }
 .portapranzo-food { position: absolute; left: 50%; top: 45%; transform: translate(-50%,-50%); font-size: 48px; filter: drop-shadow(0 0 8px #2fa8ff); transition: transform .1s linear; }
 .portapranzo-close { position: absolute; top: 8px; right: 8px; width: 32px; height: 32px; border-radius: 50%; border: 1px solid rgba(255,255,255,.4); background: rgba(0,0,0,.6); color: #fff; font-size: 16px; cursor: pointer; }
-.fzc-walkie-deck { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px 8px; border-radius: 14px; background: linear-gradient(145deg,#1a1410,#0d0804 55%,#18120a); border: 1.5px solid rgba(255,214,0,.4); min-height: 220px; justify-content: center; overflow: visible; }
+.fzc-walkie-deck { display: flex; flex-direction: column; align-items: center; gap: 0; padding: 0; border-radius: 0; background: transparent; border: none; min-height: 320px; justify-content: center; overflow: visible; }
 .fzc-walkie-wrap { position: relative; width: 100%; }
-.fzc-walkie-img { width: 100%; height: auto; max-height: 220px; border-radius: 8px; display: block; object-fit: contain; }
-.fzc-walkie-hot { position: absolute; border: 1.5px solid rgba(249,115,22,.55); background: rgba(249,115,22,.12); cursor: pointer; border-radius: 8px; box-shadow: 0 0 10px rgba(249,115,22,.35); transition: background .12s, transform .12s; }
+.fzc-walkie-img { width: 100%; height: auto; max-height: 320px; border-radius: 12px; display: block; object-fit: contain; }
+.fzc-walkie-hot { position: absolute; border: 1.5px solid rgba(249,115,22,.55); background: rgba(249,115,22,.12); cursor: pointer; border-radius: 8px; box-shadow: 0 0 10px rgba(249,115,22,.35); transition: background .12s, transform .12s; z-index: 3; }
 .fzc-walkie-hot:hover { background: rgba(249,115,22,.28); }
 .fzc-walkie-hot:active { transform: scale(.94); background: rgba(249,115,22,.4); }
-.fzc-walkie-hot-top { left: 3%; top: 21.8%; width: 12%; height: 34.3%; }
-.fzc-walkie-hot-bot { left: 3%; top: 56.2%; width: 12%; height: 21.0%; }
+.fzc-walkie-hot-top { left: -6%; top: 21.8%; width: 14%; height: 34.3%; }
+.fzc-walkie-hot-bot { left: -6%; top: 56.2%; width: 14%; height: 21.0%; }
