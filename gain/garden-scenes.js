@@ -1392,7 +1392,7 @@ window.PiggyScenes = (function () {
       <rect x="0" y="216" width="360" height="124" fill="url(#vv_wood)"/><rect x="0" y="210" width="360" height="10" fill="#a16207" stroke="#451a03" stroke-width="1.2"/>
       <g id="vivaioWaterTarget" transform="translate(102,174)" style="cursor:pointer;">
         <ellipse cx="0" cy="46" rx="34" ry="8" fill="rgba(0,0,0,0.55)"/><rect x="-26" y="-26" width="52" height="68" rx="10" fill="url(#vv_can)" stroke="#bae6fd" stroke-width="1.8"/><rect x="-18" y="-36" width="16" height="11" rx="3" fill="#0369a1" stroke="#e0f2fe" stroke-width="1.2"/><rect x="6" y="-33" width="16" height="8" rx="3" fill="#0c4a6e" stroke="#7dd3fc" stroke-width="1"/><text x="0" y="12" text-anchor="middle" font-size="24">💧</text>
-        <rect x="-34" y="48" width="68" height="20" rx="9" fill="#090d16" stroke="#38bdf8" stroke-width="1.2"/><text x="0" y="61" text-anchor="middle" fill="#bae6fd" font-size="9.5" font-weight="900" font-family="sans-serif">${waterCostTxt}</text><text x="0" y="80" text-anchor="middle" fill="#7dd3fc" font-size="8" font-weight="800" font-family="sans-serif">Scorta: ${Math.round(whWater)}%</text>
+        <rect x="-34" y="48" width="68" height="20" rx="9" fill="#090d16" stroke="#38bdf8" stroke-width="1.2"/><text x="0" y="61" text-anchor="middle" fill="#bae6fd" font-size="9.5" font-weight="900" font-family="sans-serif">${waterCostTxt}</text><text x="0" y="80" text-anchor="middle" fill="#7dd3fc" font-size="8" font-weight="800" font-family="sans-serif">Scorta: ${Math.round(whWater)} gocce</text>
       </g>
       <g id="vivaioFertTarget" transform="translate(256,174)" style="cursor:pointer;">
         <ellipse cx="0" cy="46" rx="34" ry="8" fill="rgba(0,0,0,0.55)"/><path d="M-20 -34 L20 -34 L14 -22 L-14 -22 Z" fill="#cbd5e1" stroke="#64748b" stroke-width="1.3"/><path d="M-16 -22 C-28 0,-28 34,-20 42 L20 42 C28 34,28 0,16 -22 Z" fill="url(#vv_sack)" stroke="#e2e8f0" stroke-width="1.6"/><text x="0" y="14" text-anchor="middle" font-size="23">🌾</text>
@@ -1405,9 +1405,9 @@ window.PiggyScenes = (function () {
 
   function drawMagazzino(svgId, whWater = 0, whFert = 0) {
     const svg = document.getElementById(svgId); if (!svg) return;
-    const wVal = Math.max(0, Math.min(360, Number(whWater) || 0));
-    const fill1 = Math.max(0, Math.min(1, wVal / 180));
-    const fill2 = Math.max(0, Math.min(1, (wVal - 180) / 180));
+    const wVal = Math.max(0, Math.min(100, Number(whWater) || 0));
+    const fill1 = Math.max(0, Math.min(1, wVal / 50));
+    const fill2 = Math.max(0, Math.min(1, (wVal - 50) / 50));
 
     const buildGiantDrum = (id, x, y, w, h, fillRatio, labelPct) => {
       const topY = y + 10, bodyH = h - 18, botY = topY + bodyH;
@@ -1429,12 +1429,12 @@ window.PiggyScenes = (function () {
           <rect x="${x - 1}" y="${topY + Math.round(bodyH * 0.68)}" width="${w + 2}" height="5" rx="2" fill="#334155" stroke="#94a3b8" stroke-width="0.8"/>
           <line x1="${x + 8}" y1="${topY + 10}" x2="${x + 8}" y2="${botY - 10}" stroke="rgba(255,255,255,0.48)" stroke-width="3.2" stroke-linecap="round"/>
           <rect x="${x + w / 2 - 17}" y="${botY - 22}" width="34" height="13" rx="6.5" fill="rgba(7,12,24,0.88)" stroke="#38bdf8" stroke-width="0.9"/>
-          <text x="${x + w / 2}" y="${botY - 13}" text-anchor="middle" fill="#e0f2fe" font-size="7.2" font-weight="900" font-family="sans-serif">${labelPct}%</text>
+          <text x="${x + w / 2}" y="${botY - 13}" text-anchor="middle" fill="#e0f2fe" font-size="7.2" font-weight="900" font-family="sans-serif">${labelPct}</text>
         </g>`;
     };
 
-    const drum1 = buildGiantDrum("mgd1", 40, 174, 52, 128, fill1, Math.min(180, Math.round(wVal)));
-    const drum2 = buildGiantDrum("mgd2", 98, 184, 46, 118, fill2, Math.max(0, Math.round(wVal - 180)));
+    const drum1 = buildGiantDrum("mgd1", 40, 174, 52, 128, fill1, Math.min(50, Math.round(wVal)));
+    const drum2 = buildGiantDrum("mgd2", 98, 184, 46, 118, fill2, Math.max(0, Math.round(wVal - 50)));
     const sacksCount = Math.min(8, Math.ceil(Math.max(0, whFert) / 35));
     let shelfSacks = "";
     for (let i = 0; i < sacksCount; i++) {

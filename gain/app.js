@@ -126,32 +126,74 @@
     });
     return Math.round(t);
   }
-  function foodGainKw() {
-    var plan = computePlan(state.profile);
-    var days = Object.keys(state.meals || {});
-    var nDays = days.length;
-    if (!nDays || !plan || !plan.target) return 0;
-    var totalKcal = 0, totalProtein = 0;
-    days.forEach(function (k) { var t = dayTotals(k); totalKcal += t.kcal; totalProtein += t.protein; });
-    if (!totalKcal) return 0;
-    var avgKcal = totalKcal / nDays, avgProtein = totalProtein / nDays;
-    var calAdh = Math.max(0, 100 - Math.abs(avgKcal - plan.target) / plan.target * 130);
-    var protAdh = plan.protein > 0 ? Math.min(100, avgProtein / plan.protein * 100) : 100;
-    var score = clampScore(calAdh * 0.65 + protAdh * 0.35);
-    if (score >= 95) return 3.0;
-    if (score >= 85) return 2.7;
-    if (score >= 70) return 2.2;
-    if (score >= 55) return 1.5;
-    if (score >= 40) return 1.1;
-    return 0;
+  /* Cibo -> Gocce d'acqua: ogni pasto registrato vale 2 gocce (si danno alla piantina nel Garden). */
+  var DROPS_PER_MEAL = 2;
+  function foodDropsForDay(k) {
+    var list = (state.meals && state.meals[k]) || [];
+    return Array.isArray(list) ? list.length * DROPS_PER_MEAL : 0;
   }
-  function sleepGainKwh() {
-    var nights = state.sleep || [];
-    if (!nights.length) return 0;
-    var mins = nights.map(function (s) { return Number(s.minutes) || 0; });
-    var avg = mins.reduce(function (a, b) { return a + b; }, 0) / mins.length;
-    return Math.round((avg / 60) * 10) / 10;
+  function foodDropsTotal() {
+    var n = 0;
+    Object.keys(state.meals || {}).forEach(function (k) { n += foodDropsForDay(k); });
+    return n;
   }
+  /* Sonno -> Potenza kW (0,00–3,00). Ogni notte sposta il valore di ±0,01/0,02/0,03 in base a durata, orari e continuità. */
+  var SLEEP_KW_KEY = 'gain.sleepKw.v1';
+  var SLEEP_KW_MAX = 3;
+  var sleepKwState = loadJSON(SLEEP_KW_KEY, null);
+  if (!sleepKwState || typeof sleepKwState !== 'object') sleepKwState = { kw: 0, credited: [] };
+  if (!Array.isArray(sleepKwState.credited)) sleepKwState.credited = [];
+  if (!isFinite(Number(sleepKwState.kw))) sleepKwState.kw = 0;
+  function saveSleepKw() { saveJSON(SLEEP_KW_KEY, sleepKwState); }
+  function f2it(n) { return (Math.round((Number(n) || 0) * 100) / 100).toFixed(2).replace('.', ','); }
+  function sleepNightKey(s) { return keyOf(new Date(Number(s.start) || Number(s.ts) || Date.now())); }
+  function sleepNightSessions(entry) {
+    var k = sleepNightKey(entry), n = 0;
+    (state.sleep || []).forEach(function (s) { if (sleepNightKey(s) === k) n++; });
+    return Math.max(1, n);
+  }
+  /* Qualità della notte 0–100: 55% durata (ideale 7,5–8,5 h), 35% orari (centro alle 03:00), 10% continuità (nessun rumore, una sola sessione). */
+  function sleepNightQuality(entry, sessions) {
+    var mins = Math.max(0, Number(entry.minutes) || 0);
+    var dur = clampScore(100 - Math.max(0, Math.abs(mins - 480) - 30) / 210 * 100);
+    var st = Number(entry.start) || 0;
+    var en = Number(entry.end) || (st + mins * 60000);
+    var midH = 3;
+    if (st) {
+      var md = new Date((st + en) / 2);
+      midH = md.getHours() + md.getMinutes() / 60;
+    }
+    var dev = Math.abs(midH - 3); if (dev > 12) dev = 24 - dev;
+    var time = clampScore(100 - dev / 3 * 100);
+    var noise = Math.max(0, Number(entry.noiseCount) || 0);
+    var extra = Math.max(0, (Number(sessions) || sleepNightSessions(entry)) - 1);
+    var cont = clampScore(100 - noise * 8 - extra * 30);
+    var score = clampScore(Math.round(dur * 0.55 + time * 0.35 + cont * 0.10));
+    var delta = 0;
+    if (score >= 95) delta = 0.03;
+    else if (score >= 85) delta = 0.02;
+    else if (score >= 70) delta = 0.01;
+    else if (score >= 50) delta = 0;
+    else if (score >= 35) delta = -0.01;
+    else delta = -0.02;
+    return { score: score, delta: delta, dur: Math.round(dur), time: Math.round(time), cont: Math.round(cont) };
+  }
+  function syncSleepKw() {
+    var nights = (state.sleep || []).slice().sort(function (a, b) { return (Number(a.end) || Number(a.start) || 0) - (Number(b.end) || Number(b.start) || 0); });
+    var changed = false;
+    nights.forEach(function (s) {
+      var id = String((s && s.id) || '');
+      if (!id || sleepKwState.credited.indexOf(id) !== -1) return;
+      sleepKwState.credited.push(id);
+      changed = true;
+      var q = sleepNightQuality(s);
+      var next = (Number(sleepKwState.kw) || 0) + q.delta;
+      sleepKwState.kw = Math.max(0, Math.min(SLEEP_KW_MAX, Math.round(next * 100) / 100));
+    });
+    if (changed) saveSleepKw();
+    return Number(sleepKwState.kw) || 0;
+  }
+  function sleepKwValue() { return syncSleepKw(); }
   /* Cibo: la giornata si termina; il guadagno in kW viene accreditato a mezzanotte. */
   var KEY_FOOD_DAYS = 'gain.foodDays.v1';
   var foodDays = loadJSON(KEY_FOOD_DAYS, {});
@@ -163,18 +205,17 @@
       if (!r || r.credited || k >= TODAY_KEY) return;
       r.credited = true;
       changed = true;
-      toast('🌙 Cibo ' + k + ': +' + (Number(r.kw) || 0).toFixed(2).replace('.', ',') + ' kW accreditati');
+      toast('🌙 Cibo ' + k + ': +' + (Number(r.drops) || 0) + ' 💧 gocce accreditate');
     });
     if (changed) saveJSON(KEY_FOOD_DAYS, foodDays);
   }
   function endFoodDay() {
     var k = state.selected || TODAY_KEY;
     if (foodDayRec(k)) return;
-    var kw = foodGainKw();
-    foodDays[k] = { kw: kw, ts: Date.now(), credited: k < TODAY_KEY };
+    var drops = foodDropsForDay(k);
+    foodDays[k] = { drops: drops, ts: Date.now(), credited: k < TODAY_KEY };
     saveJSON(KEY_FOOD_DAYS, foodDays);
-    var kwTxt = kw.toFixed(2).replace('.', ',');
-    toast(k === TODAY_KEY ? '🍎 Giornata terminata: +' + kwTxt + ' kW accreditati a mezzanotte' : '🍎 Giornata terminata: +' + kwTxt + ' kW');
+    toast(k === TODAY_KEY ? '🍎 Giornata terminata: +' + drops + ' 💧 gocce per la piantina' : '🍎 Giornata terminata: +' + drops + ' 💧 gocce');
     renderFoodDayCard();
     renderMeals();
   }
@@ -184,8 +225,7 @@
     var sel = state.selected || TODAY_KEY;
     var rec = foodDayRec(sel);
     var ended = !!rec;
-    var kw = ended ? (Number(rec.kw) || 0) : foodGainKw();
-    var kwTxt = kw.toFixed(2).replace('.', ',');
+    var drops = ended ? (Number(rec.drops) || foodDropsForDay(sel)) : foodDropsForDay(sel);
     var consumed = dayTotals(sel);
     var plan = computePlan(state.profile);
     var pC = consumed.protein || 0, fC = consumed.fats || 0, cC = consumed.carbs || 0;
@@ -216,7 +256,7 @@
           '</div>' +
         '</div>' +
         '<div class="food-gain">' +
-          '<div class="sg-val">+' + kwTxt + ' kW</div>' +
+          '<div class="sg-val">+' + drops + ' 💧</div>' +
         '</div>' +
       '</div>' +
       '<div class="food-meals" id="foodMeals"></div>' +
@@ -249,20 +289,18 @@
     html += '</div>';
     return html;
   }
-  /* Sonno: riepilogo sessione come la card giornata del Cibo (accredito immediato in kWh). */
+  /* Sonno: riepilogo potenza kW (0,00–3,00). Ogni notte aggiunge o toglie qualche centesimo in base alla qualità. */
   function renderSleepGainCard() {
     var box = document.getElementById('sleepGainCard');
     if (!box) return;
     var active = sleepRunning();
+    var kw = sleepKwValue();
     var list = state.sleep.slice().sort(function (a, b) { return (Number(b.end) || Number(b.start) || 0) - (Number(a.end) || Number(a.start) || 0); });
     var last = list[0] || null;
-    var lastKwh = last ? Math.round(((Number(last.minutes) || 0) / 60) * 10) / 10 : 0;
-    var lastTxt = last ? '+' + lastKwh.toFixed(1).replace('.', ',') + ' kWh' : '--';
-    var liveMs = active ? Math.max(0, Date.now() - sleepStart()) : 0;
-    var liveTxt = active ? '+' + sleepKwhFromMs(liveMs).toFixed(1).replace('.', ',') + ' kWh' : '';
-    var accTxt = active ? liveTxt : lastTxt;
-    var accSub = active ? 'in corso' : (last ? '✓ accreditato subito' : '+ per una notte');
-    var durTxt = active ? fmtDurShort(Math.round(liveMs / 60000)) : (last ? fmtDurShort(last.minutes) : '--');
+    var q = last ? sleepNightQuality(last) : null;
+    var deltaTxt = q ? ((q.delta > 0 ? '+' : (q.delta < 0 ? '-' : '')) + f2it(Math.abs(q.delta)) + ' kW') : '--';
+    var accTxt = active ? f2it(kw) + ' kW' : deltaTxt;
+    var accSub = active ? 'notte in corso' : (q ? 'qualità ' + q.score + '/100' : 'dormi una notte');
     var metaName = 'Sonno';
     if (last) {
       var sd = new Date(last.start), nd = new Date();
@@ -270,10 +308,10 @@
       metaName = today ? 'Oggi' : 'Sonno · ' + esc(fmtDay(last.start));
     }
     box.innerHTML = '<div class="fzc rt-card sleep">' +
-      '<div class="rt-meta rt-meta-top"><span class="rt-name">' + metaName + (last && !active ? '<span class="rt-done">accreditato</span>' : '') + '</span><span>🌙 accredito immediato</span></div>' +
+      '<div class="rt-meta rt-meta-top"><span class="rt-name">' + metaName + (last && !active ? '<span class="rt-done">accreditato</span>' : '') + '</span><span>🌙 +0,01 buona · -0,01 cattiva</span></div>' +
       '<div class="fzc-egrid rt-acc">' +
-        '<div class="fzc-ebox"><div class="fzc-elbl">Accredito</div><div class="fzc-eval" style="color:#8fb7ff;" id="sgAcc">' + accTxt + '</div><div class="fzc-esub">' + accSub + '</div></div>' +
-        '<div class="fzc-ebox"><div class="fzc-elbl">Ultima notte</div><div class="fzc-eval" style="color:#8fb7ff;">' + (last ? fmtDurShort(last.minutes) : '--') + '</div><div class="fzc-esub">' + (last ? esc(fmtDay(last.start)) : 'nessuna sessione') + '</div></div>' +
+        '<div class="fzc-ebox"><div class="fzc-elbl">' + (active ? 'Potenza ora' : 'Ultima notte') + '</div><div class="fzc-eval" style="color:#8fb7ff;" id="sgAcc">' + accTxt + '</div><div class="fzc-esub">' + accSub + '</div></div>' +
+        '<div class="fzc-ebox"><div class="fzc-elbl">Potenza</div><div class="fzc-eval" style="color:#f5a524;">' + f2it(kw) + ' kW</div><div class="fzc-esub">' + f2it(kw) + ' / 3,00 kW</div></div>' +
       '</div>' +
     '</div>';
   }
@@ -310,13 +348,13 @@
     if (hubArea !== 'hub' || hubRoom) {
       txt = '🌀 ' + talismansTotal.toFixed(2); label = 'Talismani totali';
     } else if (activeTab === 'workout') {
-      txt = '⏱️ ' + sportTotalMinutes() + ' min'; label = 'Minuti sport totali';
+      txt = '⚡ ' + sportTotalMinutes() + ' energia'; label = 'Energia da Sport';
     } else if (activeTab === 'zen') {
-      txt = '⏱️ ' + zenTotalMinutes() + ' min'; label = 'Minuti zen totali';
+      txt = '⏱️ ' + zenTotalMinutes() + ' min'; label = 'Minuti zen (Dedica Garden)';
     } else if (activeTab === 'food') {
-      txt = '⚡ ' + foodGainKw().toFixed(1).replace('.', ',') + ' kW'; label = 'Guadagno cibo';
+      txt = '💧 ' + foodDropsTotal() + ' gocce'; label = 'Gocce d\'acqua da Cibo';
     } else if (activeTab === 'sleep') {
-      txt = '🔋 ' + sleepGainKwh().toFixed(1).replace('.', ',') + ' kWh'; label = 'Guadagno sonno';
+      txt = '🔌 ' + f2it(sleepKwValue()) + ' kW'; label = 'Potenza da Sonno';
     } else {
       txt = '🌀 ' + talismansTotal.toFixed(2); label = 'Talismani totali';
     }
@@ -5906,16 +5944,7 @@
       else if (score >= 40) analysis = 'Sonno corto su ' + keys.length + ' notti: prova a dormire almeno 7 ore.';
       else analysis = 'Sonno molto scarso: servono più ore e un orario più regolare.';
     }
-    var sleepKwh = 0;
-    if (score !== null && isFinite(Number(score))) {
-      var _nights = state.sleep || [];
-      if (_nights.length) {
-        var _mins = _nights.map(function (s) { return Number(s.minutes) || 0; });
-        var _avg = _mins.reduce(function (a, b) { return a + b; }, 0) / _mins.length;
-        sleepKwh = Math.round((_avg / 60) * 10) / 10;
-      }
-    }
-    if (analysis) analysis += ' · Guadagno: 🔋 ' + sleepKwh.toFixed(1).replace('.', ',') + ' kWh';
+    if (analysis) analysis += ' · Potenza: 🔌 ' + f2it(sleepKwValue()) + ' / 3,00 kW';
     box.innerHTML = scoreCardHtml('sleep', { kicker: 'Sonno', icon: '😴', score: score, analysis: analysis });
     renderTalismans();
   }
@@ -6057,14 +6086,14 @@
     if (!start) return;
     var elapsed = Date.now() - start;
     $('#sleepTime').textContent = fmtHMS(elapsed);
-    var kwhTxt = '+' + sleepKwhFromMs(elapsed).toFixed(1).replace('.', ',') + ' kWh';
-    setSleepLiveKwh(kwhTxt);
+    var kwTxt = f2it(sleepKwValue()) + ' kW';
+    setSleepLiveKwh(kwTxt);
     var gDur = document.getElementById('sgDur');
     if (gDur) gDur.textContent = fmtDurShort(Math.round(elapsed / 60000));
     var gGain = document.getElementById('sgGain');
-    if (gGain) gGain.textContent = kwhTxt;
+    if (gGain) gGain.textContent = kwTxt;
     var gAcc = document.getElementById('sgAcc');
-    if (gAcc) gAcc.textContent = kwhTxt;
+    if (gAcc) gAcc.textContent = kwTxt;
   }
 
   function startSleepTick() {
@@ -6096,7 +6125,7 @@
     } else {
       $('#sleepState').textContent = 'Non in sonno';
       $('#sleepTime').textContent = '0h 00m 00s';
-      setSleepLiveKwh('+0,0 kWh');
+      setSleepLiveKwh(f2it(sleepKwValue()) + ' kW');
       $('#sleepSub').textContent = 'Avvia il timer quando vai a dormire.';
       btn.textContent = 'Inizia sonno';
     }
@@ -6268,9 +6297,11 @@
         if (rec && rec.noiseCount) entry.noiseCount = rec.noiseCount;
         state.sleep.push(entry);
         saveJSON(KEY_SLEEP, state.sleep);
-        // Sonno guadagna kWh, non talismani.
-        var _sleepKwh = Math.round((minutes / 60) * 10) / 10;
-        toast('😴 Sonno ' + fmtDurShort(minutes) + ' → +' + _sleepKwh.toFixed(1).replace('.', ',') + ' kWh');
+        // Sonno guadagna kW (0,00–3,00): ogni notte sposta la potenza in base alla qualità.
+        syncSleepKw();
+        var _sq = sleepNightQuality(entry);
+        var _sd = _sq.delta > 0 ? '+' + f2it(_sq.delta) : (_sq.delta < 0 ? '-' + f2it(Math.abs(_sq.delta)) : '0,00');
+        toast('😴 Sonno ' + fmtDurShort(minutes) + ' → ' + _sd + ' kW · Potenza ' + f2it(sleepKwState.kw) + ' / 3,00 kW');
         if (rec && rec.audioData) saveSleepAudio(rec.audioId, rec.audioData, function () { renderSleep(); });
         state.sleepActive = null;
         try { localStorage.removeItem(KEY_SLEEP_ACTIVE); } catch (e) { /* blocked */ }
@@ -7393,8 +7424,9 @@
       return true;
     },
     refreshHeader: function () { renderTalismans(); },
-    getKw: function () { return foodGainKw(); },
+    getKw: function () { return sleepKwValue(); },
     getSleepNights: function () { return (state.sleep || []).slice(); },
+    getMeals: function () { return state.meals || {}; },
     getStats: function () {
       var nights = state.sleep || [];
       var sleepAvg = 0;
@@ -7411,7 +7443,7 @@
       return {
         sportMin: sportTotalMinutes(), zenMin: zenTotalMinutes(), sleepAvgMin: sleepAvg, sleepCount: nights.length,
         habitTodayPct: todayTotal ? Math.round(todayDone / todayTotal * 100) : 0,
-        kw: foodGainKw(), kwh: sleepGainKwh()
+        kw: sleepKwValue(), drops: foodDropsTotal()
       };
     },
     toast: function (m) { toast(m); },
@@ -7428,6 +7460,7 @@
   /* ---------------- Boot ---------------- */
 
   buildTicks();
+  syncSleepKw();
   processSmokeCredits();
   processFoodDayCredits();
   renderAll();
