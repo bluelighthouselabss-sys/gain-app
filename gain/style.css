@@ -3666,3 +3666,19 @@ body.hub-other #zainoFab { display: none !important; }
 }
 .zaino-phone-hot:active { background: rgba(255, 255, 255, .14); }
 body.hub-other #phoneFab { display: block !important; }
+
+/* v99: album (Sport, no sensore), porta pranzo (Cibo) sotto aggiungi piatto, walkie (Zen) */
+.album-album img { width: 52px; height: 62px; object-fit: contain; filter: drop-shadow(0 0 7px #2fa8ff) drop-shadow(0 0 14px rgba(47,168,255,.55)); }
+.album-pp img.album-tilt { width: 74px; height: 52px; object-fit: contain; filter: drop-shadow(0 0 7px #2fa8ff) drop-shadow(0 0 14px rgba(47,168,255,.6)); }
+.food-album-card { margin-top: 10px; margin-bottom: 12px; }
+.portapranzo-overlay { position: fixed; inset: 0; z-index: 1000; background: rgba(0,0,0,.75); display: flex; align-items: center; justify-content: center; }
+.portapranzo-overlay[hidden] { display: none; }
+.portapranzo-stage { position: relative; width: 92vw; max-width: 420px; aspect-ratio: 3/2; border-radius: 16px; overflow: hidden; box-shadow: 0 0 24px rgba(47,168,255,.4); }
+.portapranzo-bg { width: 100%; height: 100%; object-fit: cover; display: block; }
+.portapranzo-food { position: absolute; left: 50%; top: 45%; transform: translate(-50%,-50%); font-size: 48px; filter: drop-shadow(0 0 8px #2fa8ff); transition: transform .1s linear; }
+.portapranzo-close { position: absolute; top: 8px; right: 8px; width: 32px; height: 32px; border-radius: 50%; border: 1px solid rgba(255,255,255,.4); background: rgba(0,0,0,.6); color: #fff; font-size: 16px; cursor: pointer; }
+.fzc-walkie-deck { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 8px; border-radius: 14px; background: linear-gradient(145deg,#1a1410,#0d0804 55%,#18120a); border: 1.5px solid rgba(255,214,0,.4); }
+.fzc-walkie-img { width: 100%; height: auto; border-radius: 8px; display: block; }
+.fzc-walkie-btns { display: flex; gap: 8px; width: 100%; justify-content: center; }
+.fzc-walkie-btn { flex: 1; padding: 8px 10px; border-radius: 10px; border: 1.5px solid #f97316; background: rgba(249,115,22,.15); color: #f97316; font-weight: 800; font-size: .72rem; cursor: pointer; text-shadow: 0 0 6px #f97316; box-shadow: 0 0 12px rgba(249,115,22,.3); }
+.fzc-walkie-btn:active { transform: scale(.96); }

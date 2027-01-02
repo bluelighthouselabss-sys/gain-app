@@ -217,6 +217,7 @@
     saveJSON(KEY_FOOD_DAYS, foodDays);
     toast(k === TODAY_KEY ? '🍎 Giornata terminata: +' + drops + ' 💧 gocce per la piantina' : '🍎 Giornata terminata: +' + drops + ' 💧 gocce');
     renderFoodDayCard();
+    renderFoodPortaPranzo();
     renderMeals();
   }
   function renderFoodDayCard() {
@@ -231,13 +232,12 @@
     var pC = consumed.protein || 0, fC = consumed.fats || 0, cC = consumed.carbs || 0;
     var kcal = consumed.kcal || 0;
     box.innerHTML = '<section class="food-card card" id="foodDayCardInner">' +
-      '<div class="food-top food-top-album">' +
-        '<div class="fzc-egrid rt-acc rt-acc-album">' +
-          '<div class="fzc-ebox"><div class="fzc-elbl">Accredito</div><div class="fzc-eval" style="color:#f97316;">+' + drops + ' 💧</div><div class="fzc-esub">gocce</div></div>' +
-          '<button type="button" class="album-btn album-pp" data-album-pp aria-label="Porta pranzo"><span class="album-tilt pp-art">🍱</span><span class="album-lbl">Porta pranzo</span></button>' +
-          '<div class="fzc-ebox"><div class="fzc-elbl">Calorie</div><div class="fzc-eval" style="color:#3ee38a;">' + kcal + ' / ' + plan.target + '</div><div class="fzc-esub">kcal</div></div>' +
-        '</div>' +
+      '<div class="food-top">' +
         '<div class="food-tl">' +
+          '<div class="food-cal-block">' +
+            '<div class="fcb-lbl">calorie</div>' +
+            '<div class="fcb-val"><span class="fcb-cur">' + kcal + '</span><span class="fcb-sep">/</span><span class="fcb-tgt">' + plan.target + '</span></div>' +
+          '</div>' +
           '<div class="food-macro-v">' +
             '<div class="fmv-group">' +
               '<div class="fmv-head"><span class="fm-ico m-pink"><svg class="ic"><use href="#i-meat"/></svg></span><span class="fm-lbl">Proteine</span></div>' +
@@ -256,6 +256,9 @@
             '</div>' +
           '</div>' +
         '</div>' +
+        '<div class="food-gain">' +
+          '<div class="sg-val">+' + drops + ' 💧</div>' +
+        '</div>' +
       '</div>' +
       '<div class="food-meals" id="foodMeals"></div>' +
       '<button type="button" class="save-btn food-btn" id="foodAddBtn">Aggiungi piatto</button>' +
@@ -263,6 +266,24 @@
     var ab = box.querySelector('#foodAddBtn');
     if (ab) ab.addEventListener('click', function () { var ob = document.getElementById('addBtn'); if (ob) ob.click(); });
     updateSmokeCountdowns();
+  }
+  function renderFoodPortaPranzo() {
+    var box = document.getElementById('foodPortaPranzo');
+    if (!box) return;
+    var sel = state.selected || TODAY_KEY;
+    var rec = foodDayRec(sel);
+    var ended = !!rec;
+    var drops = ended ? (Number(rec.drops) || foodDropsForDay(sel)) : foodDropsForDay(sel);
+    var consumed = dayTotals(sel);
+    var plan = computePlan(state.profile);
+    var kcal = consumed.kcal || 0;
+    box.innerHTML = '<section class="fzc food-album-card">' +
+      '<div class="fzc-egrid rt-acc rt-acc-album">' +
+        '<div class="fzc-ebox"><div class="fzc-elbl">Accredito</div><div class="fzc-eval" style="color:#f97316;">+' + drops + ' 💧</div><div class="fzc-esub">gocce</div></div>' +
+        '<button type="button" class="album-btn album-pp" data-album-pp aria-label="Porta pranzo"><img class="album-tilt" src="../scenes/portapranzo.png?v=20270102-101" alt=""><span class="album-lbl">Porta pranzo</span></button>' +
+        '<div class="fzc-ebox"><div class="fzc-elbl">Calorie</div><div class="fzc-eval" style="color:#3ee38a;">' + kcal + ' / ' + plan.target + '</div><div class="fzc-esub">kcal</div></div>' +
+      '</div>' +
+    '</section>';
   }
   function aidsCardHtml(color) {
     color = color || '#38bdf8';
@@ -798,6 +819,7 @@
     renderFoodScore();
     renderFoodCharts();
     renderFoodDayCard();
+    renderFoodPortaPranzo();
     var ac = document.getElementById('foodAidsCard');
     if (ac) ac.innerHTML = aidsCardHtml('#f97316');
     updateSmokeCountdowns();
@@ -1425,11 +1447,13 @@
   var SHELL_SVG_GAIN = '<svg width="26" height="26" viewBox="0 0 26 26" style="vertical-align:-0.18em;display:inline-block;"><path d="M3 13 C3 6.5,8 4.2,13 4.2 C18 4.2,23 6.5,23 13 Z" fill="#ffffff" stroke="#94a3b8" stroke-width="1.1"/><path d="M3 13 C3 19.5,8 21.8,13 21.8 C18 21.8,23 19.5,23 13 Z" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.1"/><path d="M3 13 Q6.5 11.4 9.5 13 T16.5 13 T23 13" fill="none" stroke="#64748b" stroke-width="1.2" stroke-linecap="round"/></svg>';
   var fitOpen = {};
   var zenOpen = {};
-  var zenRadioGainState = loadJSON('gain.zenradio.v1', { mode: 'binaural', band: 1, song: 0 });
-  if (!zenRadioGainState || typeof zenRadioGainState !== 'object') zenRadioGainState = { mode: 'binaural', band: 1, song: 0 };
+  var zenRadioGainState = loadJSON('gain.zenradio.v1', { mode: 'binaural', band: 1, song: 0, freqIdx: -1 });
+  if (!zenRadioGainState || typeof zenRadioGainState !== 'object') zenRadioGainState = { mode: 'binaural', band: 1, song: 0, freqIdx: -1 };
   if (zenRadioGainState.mode !== 'music') zenRadioGainState.mode = 'binaural';
   zenRadioGainState.band = Math.max(0, Math.min(4, Number(zenRadioGainState.band) || 0));
   zenRadioGainState.song = Math.max(0, Math.min(6, Number(zenRadioGainState.song) || 0));
+  zenRadioGainState.freqIdx = Number(zenRadioGainState.freqIdx);
+  if (isNaN(zenRadioGainState.freqIdx)) zenRadioGainState.freqIdx = -1;
   function saveZenRadioGain() { saveJSON('gain.zenradio.v1', zenRadioGainState); }
   var gainToastT = null;
   function toast(msg) {
@@ -1825,6 +1849,7 @@
 
   /* Audio Zen semplificato per Gain (portato da Minute5). */
   var DAY_FREQ_MAP_GAIN = { 1: { freq: 396, idx: 0 }, 2: { freq: 417, idx: 1 }, 3: { freq: 528, idx: 2 }, 4: { freq: 639, idx: 3 }, 5: { freq: 741, idx: 4 }, 6: { freq: 852, idx: 5 }, 0: { freq: 963, idx: 6 } };
+  var SOLF_FREQS_GAIN = [396, 417, 528, 639, 741, 852, 963];
   var BINAURAL_BANDS_GAIN = [
     { name: 'Delta', hz: 2.5, desc: 'Sonno profondo' },
     { name: 'Theta', hz: 6, desc: 'Meditazione' },
@@ -1842,8 +1867,14 @@
     { name: 'Notte Stellata', ms: 2450, ratios: [0.5, 1, 5/4, 3/2, 2, 5/2], pat: [0, 1, 2, 3, 4, 5, 3, 2] }
   ];
   function zenWeekdayGain(k) { var d = new Date(String(k || TODAY_KEY) + 'T12:00:00'); return isNaN(d.getTime()) ? 1 : d.getDay(); }
-  function getZenFreqGain(k) { return (DAY_FREQ_MAP_GAIN[zenWeekdayGain(k)] || DAY_FREQ_MAP_GAIN[1]).freq; }
-  function getZenFreqInfoGain(k) { return DAY_FREQ_MAP_GAIN[zenWeekdayGain(k)] || DAY_FREQ_MAP_GAIN[1]; }
+  function getZenFreqGain(k) {
+    if (zenRadioGainState.freqIdx >= 0 && zenRadioGainState.freqIdx < SOLF_FREQS_GAIN.length) return SOLF_FREQS_GAIN[zenRadioGainState.freqIdx];
+    return (DAY_FREQ_MAP_GAIN[zenWeekdayGain(k)] || DAY_FREQ_MAP_GAIN[1]).freq;
+  }
+  function getZenFreqInfoGain(k) {
+    if (zenRadioGainState.freqIdx >= 0 && zenRadioGainState.freqIdx < SOLF_FREQS_GAIN.length) return { freq: SOLF_FREQS_GAIN[zenRadioGainState.freqIdx], idx: zenRadioGainState.freqIdx };
+    return DAY_FREQ_MAP_GAIN[zenWeekdayGain(k)] || DAY_FREQ_MAP_GAIN[1];
+  }
   function triggerHangNoteGain(ctx, dest, freq, dur, amp) {
     try {
       var now = ctx.currentTime, o1 = ctx.createOscillator(), o2 = ctx.createOscillator(), ng = ctx.createGain(), g2 = ctx.createGain();
@@ -2035,25 +2066,11 @@
         '<div><span>Durata</span><strong id="zenAudioDur_' + hid + '" style="color:#00fff9;">' + (fixed ? fixed.dur : fmtZenDurGain(zenAudioSecGain)) + '</strong></div>' +
         '<div><span>Guadagno</span><strong id="zenAudioEarned_' + hid + '" style="color:#00ff88;">' + (fixed ? fixed.gain : zenAudioTodayMinGain() + sandIco()) + '</strong></div>' +
       '</button>' +
-      '<div class="fzc-deck">' +
-        '<div class="fzc-face">' +
-          '<div class="fzc-row fzc-topscale">' +
-            '<span class="fzc-band">SOLF</span>' +
-            '<div class="fzc-ticks" data-fzc-solf>' +
-              '<span data-day="1">396</span><span data-day="2">417</span><span data-day="3">528</span><span data-day="4">639</span><span data-day="5">741</span><span data-day="6">852</span><span data-day="0">963</span>' +
-            '</div>' +
-            '<span class="fzc-unit">Hz</span>' +
-          '</div>' +
-          '<div class="fzc-axis"><div class="fzc-line"></div><div class="fzc-needle" data-fzc-needle></div></div>' +
-          '<div class="fzc-row fzc-botscale">' +
-            '<span class="fzc-band" data-fzc-bandlbl>BIN</span>' +
-            '<div class="fzc-ticks fzc-botticks" data-fzc-sub></div>' +
-            '<span class="fzc-unit" data-fzc-unitlbl>Hz</span>' +
-          '</div>' +
-        '</div>' +
-        '<div class="fzc-ctrl">' +
-          '<button type="button" class="fzc-knob" data-zen-knob="' + hid + '" title="Gira manopola"><span class="fzc-knobptr" data-fzc-knobptr></span></button>' +
-          '<button type="button" class="fzc-lever" data-zen-lever="' + hid + '" title="Cambia Binaurali / Musica"><span class="fzc-levertrack"><span class="fzc-leverthumb"></span></span><span class="fzc-leverlbl" data-fzc-leverlbl>🎧 Bin.</span></button>' +
+      '<div class="fzc-deck fzc-walkie-deck">' +
+        '<img class="fzc-walkie-img" src="../scenes/walkie.png?v=20270102-101" alt="Walkie">' +
+        '<div class="fzc-walkie-btns">' +
+          '<button type="button" class="fzc-walkie-btn fzc-walkie-top" data-zen-freq="' + hid + '" title="Cambia frequenza">Frequenza</button>' +
+          '<button type="button" class="fzc-walkie-btn fzc-walkie-bot" data-zen-wave="' + hid + '" title="Cambia onda">Onda</button>' +
         '</div>' +
       '</div>' +
       '<div class="fzc-readout" data-fzc-readout></div>' +
@@ -2246,7 +2263,7 @@
       '</div>' +
       '<div class="fzc-egrid rt-acc' + (isFit ? ' rt-acc-album' : '') + '">' +
         '<div class="fzc-ebox" data-rt-acc data-rt-link="' + link + '" data-acc-base="' + stt.todayMin + '" data-acc-sel="' + esc(stt.sel) + '" data-acc-plan="' + stt.planMin + '"><div class="fzc-elbl">Accredito Convalida</div><div class="fzc-eval" style="color:' + mCol + '">' + accTxt + '</div><div class="fzc-esub">' + accSub + '</div></div>' +
-        (isFit ? '<button type="button" class="album-btn album-zaino" data-album-zaino aria-label="Apri l\'album dello zaino"><img class="album-tilt" src="../scenes/zaino_cut.png?v=20270102-99" alt=""><span class="album-lbl">Album</span></button>' : '') +
+        (isFit ? '<button type="button" class="album-btn album-album" aria-label="Album"><img src="../scenes/album.png?v=20270102-101" alt=""><span class="album-lbl">Album</span></button>' : '') +
         '<div class="fzc-ebox"><div class="fzc-elbl">Sessione Mese</div><div class="fzc-eval" style="color:' + mCol + '">' + stt.monthDone + ' / ' + stt.monthGoal + '</div><div class="fzc-esub">' + fmtFxMin(stt.monthMin) + ' min mese</div></div>' +
       '</div>' +
     '</div>';
@@ -2263,7 +2280,7 @@
     if (!cards.length) return;
     var dk = state.selected || TODAY_KEY;
     var info = getZenFreqInfoGain(dk);
-    var wd = zenWeekdayGain(dk);
+    var wd = (zenRadioGainState.freqIdx >= 0) ? ((zenRadioGainState.freqIdx + 1) % 7) : zenWeekdayGain(dk);
     var isMusic = (zenRadioGainState.mode || 'binaural') === 'music';
     cards.forEach(function (card) {
       card.querySelectorAll('[data-fzc-solf] span').forEach(function (sp) {
@@ -2290,8 +2307,6 @@
             return '<button type="button" data-zen-subidx="' + i + '" class="fzc-subbtn' + (i === curB ? ' active' : '') + '">' + b.name + '</button>';
           }).join('');
           if (kptr) kptr.style.transform = 'rotate(' + (-100 + curB * 50) + 'deg)';
-          var band = BINAURAL_BANDS_GAIN[curB];
-          if (readout) readout.textContent = info.freq + ' Hz • ' + band.name + ' (' + band.hz + ' Hz • ' + band.desc + ' • Auricolari)';
         } else {
           sub.classList.add('fzc-music-7');
           var curS = Math.max(0, Math.min(6, Number(zenRadioGainState.song) || 0));
@@ -2299,7 +2314,16 @@
             return '<button type="button" data-zen-subidx="' + i + '" class="fzc-subbtn' + (i === curS ? ' active' : '') + '">' + (i + 1) + '</button>';
           }).join('');
           if (kptr) kptr.style.transform = 'rotate(' + (-108 + curS * 36) + 'deg)';
-          if (readout) readout.textContent = info.freq + ' Hz • Traccia ' + (curS + 1) + '/7: ' + ZEN_SONGS_GAIN[curS].name;
+        }
+      }
+      if (readout) {
+        if (!isMusic) {
+          var curB2 = Math.max(0, Math.min(4, Number(zenRadioGainState.band) || 0));
+          var band2 = BINAURAL_BANDS_GAIN[curB2];
+          readout.textContent = info.freq + ' Hz • ' + band2.name + ' (' + band2.hz + ' Hz • ' + band2.desc + ' • Auricolari)';
+        } else {
+          var curS2 = Math.max(0, Math.min(6, Number(zenRadioGainState.song) || 0));
+          readout.textContent = info.freq + ' Hz • Traccia ' + (curS2 + 1) + '/7: ' + ZEN_SONGS_GAIN[curS2].name;
         }
       }
     });
@@ -2310,6 +2334,22 @@
     if (!btn || !btn.closest) return false;
     if (btn.closest('[data-zen-play]')) {
       toggleZenAudioGain();
+      return true;
+    }
+    if (btn.closest('[data-zen-freq]')) {
+      if (zenRadioGainState.freqIdx < 0) {
+        var curInfo = getZenFreqInfoGain(state.selected || TODAY_KEY);
+        zenRadioGainState.freqIdx = (curInfo && typeof curInfo.idx === 'number') ? curInfo.idx : 0;
+      }
+      zenRadioGainState.freqIdx = (zenRadioGainState.freqIdx + 1) % SOLF_FREQS_GAIN.length;
+      saveZenRadioGain();
+      renderZenRadioGain();
+      return true;
+    }
+    if (btn.closest('[data-zen-wave]')) {
+      zenRadioGainState.band = ((Number(zenRadioGainState.band) || 0) + 1) % BINAURAL_BANDS_GAIN.length;
+      saveZenRadioGain();
+      renderZenRadioGain();
       return true;
     }
     if (btn.closest('[data-zen-knob]')) {
@@ -7471,7 +7511,7 @@
   updateHeroBanner();
   updateHubClock();
   fetchBannerWeather();
-  window.setInterval(function () { updateHeroBanner(); updateHubClock(); fetchBannerWeather(); processFoodDayCredits(); renderFoodDayCard(); renderMeals(); var ac2 = document.getElementById('foodAidsCard'); if (ac2) ac2.innerHTML = aidsCardHtml('#f97316'); updateSmokeCountdowns(); }, 60 * 1000);
+  window.setInterval(function () { updateHeroBanner(); updateHubClock(); fetchBannerWeather(); processFoodDayCredits(); renderFoodDayCard(); renderFoodPortaPranzo(); renderMeals(); var ac2 = document.getElementById('foodAidsCard'); if (ac2) ac2.innerHTML = aidsCardHtml('#f97316'); updateSmokeCountdowns(); }, 60 * 1000);
   window.setInterval(updateHubClock, 15 * 1000);
   window.addEventListener('storage', function (ev) {
     if (ev.key === 'gain.garden.v1' || ev.key === 'gain.bannerWeather.v1') { loadBannerWeather(); updateHeroBanner(); updateHubClock(); }

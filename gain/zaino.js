@@ -9,6 +9,9 @@
   var closeBtn = document.getElementById('zainoClose');
   if (!overlay || !svg || !fab) return;
 
+  var ppOverlay = document.getElementById('portapranzoOverlay');
+  var ppClose = document.getElementById('portapranzoClose');
+
   var ENERGY_LEVELS = 3;      // 3,00 batterie (100 min di Sport = 1 batteria)
   var ZEN_FULL_MIN = 60;      // clessidra piena a 60 minuti Zen
   var DROPS_FULL = 20;        // bottiglia piena a 20 gocce (10 pasti)
@@ -185,16 +188,35 @@
     if (raf) { cancelAnimationFrame(raf); raf = null; }
   }
 
+  function openPortapranzo() {
+    if (!ppOverlay) return;
+    ppOverlay.hidden = false;
+    ppOverlay.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('portapranzo-on');
+    enableMotion();
+  }
+  function closePortapranzo() {
+    if (!ppOverlay) return;
+    ppOverlay.hidden = true;
+    ppOverlay.setAttribute('aria-hidden', 'true');
+    document.body.classList.remove('portapranzo-on');
+  }
+
   fab.addEventListener('click', open);
   document.addEventListener('click', function (ev) {
     var t = ev.target && ev.target.closest ? ev.target.closest('[data-album-zaino],[data-album-pp]') : null;
     if (!t) return;
     enableMotion();
     if (t.hasAttribute('data-album-zaino')) open();
+    if (t.hasAttribute('data-album-pp')) openPortapranzo();
   });
   if (closeBtn) closeBtn.addEventListener('click', close);
   overlay.addEventListener('click', function (ev) {
     if (ev.target === overlay) close();
+  });
+  if (ppClose) ppClose.addEventListener('click', closePortapranzo);
+  if (ppOverlay) ppOverlay.addEventListener('click', function (ev) {
+    if (ev.target === ppOverlay) closePortapranzo();
   });
   document.addEventListener('keydown', function (ev) {
     if (ev.key === 'Escape' && !overlay.hidden && document.body.classList.contains('zaino-on')) close();

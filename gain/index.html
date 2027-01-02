@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#05060a">
   <title>Gain control</title>
-  <link rel="stylesheet" href="style.css?v=20270102-99">
+  <link rel="stylesheet" href="style.css?v=20270102-101">
   <script>if (window.self !== window.top) document.write('<link rel="stylesheet" href="embed.css?v=8">');</script>
 </head>
 <body>
@@ -336,6 +336,7 @@
     <button class="add-btn" id="addBtn">
       <svg class="ic"><use href="#i-plus"/></svg>Aggiungi piatto
     </button>
+    <div id="foodPortaPranzo"></div>
     <div id="foodScore" class="score-slot" hidden></div>
 
     <div class="setup" id="setupBanner" hidden>
@@ -641,15 +642,23 @@
 </button>
 
 <button class="ai-fab phone-fab zaino-fab" id="zainoFab" type="button" aria-label="Zaino" title="Zaino">
-  <img class="zaino-fab-img" src="../scenes/zaino_cut.png?v=20270102-99" alt="Zaino">
+  <img class="zaino-fab-img" src="../scenes/zaino_cut.png?v=20270102-101" alt="Zaino">
 </button>
 
 <div class="zaino-overlay" id="zainoOverlay" hidden aria-hidden="true">
   <div class="zaino-stage" role="dialog" aria-modal="true" aria-label="Zaino">
-    <img class="zaino-bg" src="../scenes/vano_zaino_cut.png?v=20270102-99" alt="Vano zaino">
+    <img class="zaino-bg" src="../scenes/vano_zaino_cut.png?v=20270102-101" alt="Vano zaino">
     <svg class="zaino-svg" id="zainoSvg" viewBox="0 0 1231 1278" aria-hidden="true"></svg>
     <button class="zaino-phone-hot" id="phoneFab" type="button" aria-label="Telefono" title="Telefono"></button>
     <button class="zaino-close" id="zainoClose" type="button" aria-label="Chiudi zaino">✕</button>
+  </div>
+</div>
+
+<div class="portapranzo-overlay" id="portapranzoOverlay" hidden aria-hidden="true">
+  <div class="portapranzo-stage" role="dialog" aria-modal="true" aria-label="Porta pranzo">
+    <img class="portapranzo-bg" src="../scenes/portapranzo_open.png?v=20270102-101" alt="Porta pranzo aperto">
+    <div class="portapranzo-food album-tilt" aria-hidden="true">🥡</div>
+    <button class="portapranzo-close" id="portapranzoClose" type="button" aria-label="Chiudi porta pranzo">✕</button>
   </div>
 </div>
 
@@ -1145,10 +1154,10 @@
 <script src="garden-engine.js?v=20270102-96"></script>
 <script src="garden-scenes.js?v=20270102-96"></script>
 <script src="garden.js?v=20270102-96"></script>
-<script src="app.js?v=20270102-99"></script>
+<script src="app.js?v=20270102-101"></script>
 <script src="notes.js?v=20270101-64"></script>
 <script src="phone.js?v=20270101-67"></script>
-<script src="zaino.js?v=20270102-99"></script>
+<script src="zaino.js?v=20270102-101"></script>
 <script src="embed-bridge.js?v=3"></script>
 <script>
 // Reset button: clear profile, meals, workouts, yoga, sleep and habits in this browser, keep AI settings, then reload.
