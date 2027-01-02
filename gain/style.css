@@ -2625,7 +2625,7 @@ body.yt-on .app { padding-bottom: calc(300px + env(safe-area-inset-bottom)); }
 #sportFitCard:empty, #zenFitCard:empty, #habitGoodCard:empty { display: none; }
 #sportFitCard .fzc, #zenFitCard .fzc { margin-top: 0; margin-bottom: 14px; padding: 14px 14px 13px; border-radius: 22px; border: 1px solid var(--line); background: linear-gradient(180deg, #181c20, #111417); overflow: hidden; }
 #zenFitCard .fzc { background: linear-gradient(180deg, #1b1728, #110f1a); border-color: #2c2540; }
-/* v87: card routine Sport/Zen come Sonno (foto 251px, timer, nome+esercizi, tasto avvia); accredito e mese fuori dalla foto */
+/* v88: card routine Sport/Zen: stato sessione + timer come Sonno, senza riga routine N · giorni */
 #sportFitCard .fzc > .rt-card, #zenFitCard .fzc > .rt-card { margin: 0; padding: 0; border: none; border-radius: 0; background: transparent; }
 #sportFitCard .fzc > .rt-card > .rt-hero, #zenFitCard .fzc > .rt-card > .rt-hero {
   width: calc(100% + 28px); margin: -14px -14px 0;
@@ -2652,6 +2652,7 @@ body.yt-on .app { padding-bottom: calc(300px + env(safe-area-inset-bottom)); }
 .rt-hero-tl { min-width: 0; }
 .rt-hero-gain { text-align: right; flex-shrink: 0; }
 .rt-hero-lbl { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: #d6dde6; text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+.rt-hero-state { font-size: 12.5px; font-weight: 600; color: #d6dde6; text-shadow: 0 1px 3px rgba(0,0,0,.6); }
 .rt-hero-time { font-size: 26px; font-weight: 800; letter-spacing: -.8px; font-variant-numeric: tabular-nums; line-height: 1.15; color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,.7); }
 .rt-hero-val { font-size: 22px; font-weight: 800; line-height: 1.2; color: #86efac; font-variant-numeric: tabular-nums; text-shadow: 0 1px 4px rgba(0,0,0,.7); }
 .rt-hero-sub { color: #d6dde6; font-size: 11.5px; text-shadow: 0 1px 3px rgba(0,0,0,.6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

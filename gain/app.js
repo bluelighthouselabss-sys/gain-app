@@ -18,6 +18,7 @@
   var KEY_SLEEP = 'gain.sleep.v1';
   var KEY_SLEEP_ACTIVE = 'gain.sleep.active.v1';
   var KEY_WSESSION_ACTIVE = 'gain.wsession.active.v1';
+  var KEY_ZSESSION_ACTIVE = 'gain.zsession.active.v1';
   var KEY_SKIPPED_WORKOUTS = 'gain.wskipped.v1';
   var KEY_SKIPPED_ZEN = 'gain.zskipped.v1';
   var KEY_PRESETS = 'gain.presets.v1';
@@ -1074,6 +1075,7 @@
     updateWClock();
     if (wActive.manualSeconds == null) wClockInt = setInterval(updateWClock, 1000);
     saveWActive();
+    startRoutineClockTick();
   }
 
   function editZenSession(sid) {
@@ -1103,9 +1105,11 @@
     zSessionScreen.classList.add('on');
     zSessionScreen.setAttribute('aria-hidden', 'false');
     document.body.style.overflow = 'hidden';
+    saveZActive();
     if (zClockInt) clearInterval(zClockInt);
     updateZClock();
     zClockInt = setInterval(updateZClock, 1000);
+    startRoutineClockTick();
   }
 
   /* ---------------- Habit: good habits, bad habits, sport/zen links ---------------- */
@@ -2131,13 +2135,40 @@
       }
     });
   }
-  /* Card routine: routine N | durata | guadagno · avvia | Xm | Xm · Accredito Convalida (sessione + passi/frequenze) + Sessione Mese. */
+  /* Stato sessione in corso (sport/zen), come Sonno: start > 0 quando il timer avanza. */
+  function routineLiveStart(link) {
+    var a = link === 'zen' ? zActive : wActive;
+    if (!a || a.editId || !(Number(a.start) > 0)) return 0;
+    return Number(a.start);
+  }
+  function routineLiveElapsedSec(link) {
+    var a = link === 'zen' ? zActive : wActive;
+    if (!a || a.editId || !(Number(a.start) > 0)) return 0;
+    if (a.manualSeconds != null) return Math.max(0, Number(a.manualSeconds) || 0);
+    return Math.max(0, Math.floor((Date.now() - Number(a.start)) / 1000));
+  }
+  var rtClockTick = null;
+  function updateRoutineHeroClocks() {
+    document.querySelectorAll('[data-rt-clock]').forEach(function (el) {
+      var lk = el.getAttribute('data-rt-clock') === 'zen' ? 'zen' : 'sport';
+      var running = routineLiveStart(lk) > 0;
+      var lbl = el.querySelector('[data-rt-state]');
+      var tm = el.querySelector('[data-rt-time]');
+      if (lbl) lbl.textContent = running ? 'In sessione' : 'Non in sessione';
+      if (tm) tm.textContent = running ? fmtHMS(routineLiveElapsedSec(lk) * 1000) : '0h 00m 00s';
+    });
+  }
+  function startRoutineClockTick() {
+    if (rtClockTick) { clearInterval(rtClockTick); rtClockTick = null; }
+    if (routineLiveStart('sport') > 0 || routineLiveStart('zen') > 0) {
+      updateRoutineHeroClocks();
+      rtClockTick = setInterval(updateRoutineHeroClocks, 1000);
+    }
+  }
+  /* Card routine: stato sessione + timer | guadagno · avvia | nome+esercizi · Accredito Convalida + Sessione Mese. */
   function routineProgramCardHtml(link, r) {
     if (!r) return '';
     var isFit = link !== 'zen';
-    var list = routinesOf(link), idx = 0;
-    for (var i = 0; i < list.length; i++) { if (list[i].id === r.id) { idx = i + 1; break; } }
-    if (!idx) idx = 1;
     var stt = routineProgramStats(link, r);
     var lh = linkedHabitFor(link);
     var sessSel = doneSessionsOn(link, stt.sel).filter(function (s) { return s.routineId === r.id; });
@@ -2146,8 +2177,9 @@
     var isDone = sessSel.length > 0 || stt.todayMin > 0;
     var isToday = stt.sel === TODAY_KEY;
     var durMin = stt.todayMin > 0 ? stt.todayMin : stt.planMin;
-    var durTxt = fmtFxMin(durMin) + 'm';
     var gainTxt = fmtFxMin(durMin) + 'm';
+    var live = routineLiveStart(link) > 0;
+    var liveTxt = live ? fmtHMS(routineLiveElapsedSec(link) * 1000) : '0h 00m 00s';
     var qty = isFit ? 'passi' : 'frequenze';
     var mCol = isFit ? '#fb7185' : '#38bdf8';
     var startLabel = isRest ? (isToday ? '⏩ Anticipa sessione' : '⏩ Avvia sessione') : 'Avvia routine';
@@ -2159,10 +2191,9 @@
     return '<div class="fzc rt-card' + (isFit ? '' : ' zen') + '" data-rt-id="' + esc(r.id) + '">' +
       '<div class="rt-hero">' +
         '<div class="rt-hero-top">' +
-          '<div class="rt-hero-tl">' +
-            '<div class="rt-hero-lbl">Durata</div>' +
-            '<div class="rt-hero-time">' + durTxt + '</div>' +
-            '<div class="rt-hero-sub">routine ' + idx + ' · 🗓️ ' + esc(routineDaysLabel(r)) + '</div>' +
+          '<div class="rt-hero-tl" data-rt-clock="' + link + '">' +
+            '<div class="rt-hero-state" data-rt-state>' + (live ? 'In sessione' : 'Non in sessione') + '</div>' +
+            '<div class="rt-hero-time" data-rt-time>' + liveTxt + '</div>' +
           '</div>' +
           '<div class="rt-hero-gain">' +
             '<div class="rt-hero-lbl">Guadagno</div>' +
@@ -4461,6 +4492,7 @@
     updateSmokeCountdowns();
     if (typeof updatePassiBannerUI === 'function') updatePassiBannerUI();
     if (wActive) updateWClock();
+    startRoutineClockTick();
   }
   function renderZenFitCard() {
     var box = $('#zenFitCard');
@@ -4469,6 +4501,7 @@
     updateSmokeCountdowns();
     if (typeof renderZenRadioGain === 'function') renderZenRadioGain();
     updateZenAudioGainUI();
+    startRoutineClockTick();
   }
 
   function renderWorkouts() {
@@ -4745,6 +4778,7 @@
       if (wClockInt) clearInterval(wClockInt);
       updateWClock();
       if (wActive.manualSeconds == null) wClockInt = setInterval(updateWClock, 1000);
+      startRoutineClockTick();
       return;
     }
     wActive = { routineId: r.id, name: r.name, start: Date.now(), exercises: [], manualSeconds: null };
@@ -4764,6 +4798,7 @@
     updateWClock();
     wClockInt = setInterval(updateWClock, 1000);
     saveWActive();
+    startRoutineClockTick();
   }
 
   function updateWClock() {
@@ -4791,6 +4826,7 @@
     wSessionScreen.classList.remove('on');
     wSessionScreen.setAttribute('aria-hidden', 'true');
     document.body.style.overflow = '';
+    startRoutineClockTick();
   }
 
   function renderWSession() {
@@ -5042,14 +5078,33 @@
   /* Yoga session */
 
   var zSessionScreen = $('#zSession');
-  var zActive = null;
+  var zActive = loadJSON(KEY_ZSESSION_ACTIVE, null);
+  if (!zActive || typeof zActive !== 'object' || !Array.isArray(zActive.asanas) || zActive.editId) zActive = null;
   var zClockInt = null;
+  function saveZActive() {
+    if (zActive) saveJSON(KEY_ZSESSION_ACTIVE, zActive);
+    else { try { localStorage.removeItem(KEY_ZSESSION_ACTIVE); } catch (e) { /* blocked */ } }
+  }
 
   function startZen(r) {
+    if (zActive) {
+      $('#zSessName').textContent = zActive.name || 'Yoga';
+      $('#zSessErr').hidden = true;
+      renderZSession();
+      zSessionScreen.classList.add('on');
+      zSessionScreen.setAttribute('aria-hidden', 'false');
+      document.body.style.overflow = 'hidden';
+      if (zClockInt) clearInterval(zClockInt);
+      updateZClock();
+      if (zActive.manualSeconds == null) zClockInt = setInterval(updateZClock, 1000);
+      startRoutineClockTick();
+      return;
+    }
     zActive = {
       routineId: r.id, name: r.name, ts: Date.now(), start: Date.now(), manualSeconds: null,
       asanas: (r.asanas || []).map(function (a) { return { name: a.name, sec: asanaSec(a) || 30, done: false }; })
     };
+    saveZActive();
     $('#zSessName').textContent = r.name;
     $('#zSessErr').hidden = true;
     renderZSession();
@@ -5059,14 +5114,17 @@
     if (zClockInt) clearInterval(zClockInt);
     updateZClock();
     zClockInt = setInterval(updateZClock, 1000);
+    startRoutineClockTick();
   }
 
   function closeZSession() {
     zActive = null;
+    saveZActive();
     if (zClockInt) { clearInterval(zClockInt); zClockInt = null; }
     zSessionScreen.classList.remove('on');
     zSessionScreen.setAttribute('aria-hidden', 'true');
     document.body.style.overflow = '';
+    startRoutineClockTick();
   }
 
   function renderZSession() {
@@ -5346,6 +5404,7 @@
       if (wClockInt) { clearInterval(wClockInt); wClockInt = null; }
       updateWClock();
       saveWActive();
+      updateRoutineHeroClocks();
       toast('Durata impostata: ' + n + ' min');
     });
     $('#wSessFinish').addEventListener('click', finishWorkout);
@@ -5488,6 +5547,8 @@
       zActive.manualSeconds = n * 60;
       if (zClockInt) { clearInterval(zClockInt); zClockInt = null; }
       updateZClock();
+      saveZActive();
+      updateRoutineHeroClocks();
       toast('Durata impostata: ' + n + ' min');
     });
 
@@ -7155,6 +7216,11 @@
     updateWClock();
     if (wActive.manualSeconds == null) wClockInt = setInterval(updateWClock, 1000);
   }
+  if (zActive && !zActive.editId) {
+    if (zClockInt) clearInterval(zClockInt);
+    updateZClock();
+    if (zActive.manualSeconds == null) zClockInt = setInterval(updateZClock, 1000);
+  }
 
   $('#sleepBtn').addEventListener('click', toggleSleep);
 
@@ -7364,6 +7430,7 @@
   renderZen();
   renderSleep();
   startSleepTick();
+  startRoutineClockTick();
   loadBannerWeather();
   updateHeroBanner();
   updateHubClock();
