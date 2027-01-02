@@ -3677,8 +3677,11 @@ body.hub-other #phoneFab { display: block !important; }
 .portapranzo-bg { width: 100%; height: 100%; object-fit: cover; display: block; }
 .portapranzo-food { position: absolute; left: 50%; top: 45%; transform: translate(-50%,-50%); font-size: 48px; filter: drop-shadow(0 0 8px #2fa8ff); transition: transform .1s linear; }
 .portapranzo-close { position: absolute; top: 8px; right: 8px; width: 32px; height: 32px; border-radius: 50%; border: 1px solid rgba(255,255,255,.4); background: rgba(0,0,0,.6); color: #fff; font-size: 16px; cursor: pointer; }
-.fzc-walkie-deck { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 0; border-radius: 14px; background: linear-gradient(145deg,#1a1410,#0d0804 55%,#18120a); border: 1.5px solid rgba(255,214,0,.4); }
-.fzc-walkie-img { width: 100%; height: auto; border-radius: 8px; display: block; object-fit: fill; }
-.fzc-walkie-btns { display: flex; gap: 8px; width: 100%; justify-content: center; }
-.fzc-walkie-btn { flex: 1; padding: 8px 10px; border-radius: 10px; border: 1.5px solid #f97316; background: rgba(249,115,22,.15); color: #f97316; font-weight: 800; font-size: .72rem; cursor: pointer; text-shadow: 0 0 6px #f97316; box-shadow: 0 0 12px rgba(249,115,22,.3); }
-.fzc-walkie-btn:active { transform: scale(.96); }
+.fzc-walkie-deck { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px 8px; border-radius: 14px; background: linear-gradient(145deg,#1a1410,#0d0804 55%,#18120a); border: 1.5px solid rgba(255,214,0,.4); min-height: 220px; justify-content: center; overflow: visible; }
+.fzc-walkie-wrap { position: relative; width: 100%; }
+.fzc-walkie-img { width: 100%; height: auto; max-height: 220px; border-radius: 8px; display: block; object-fit: contain; }
+.fzc-walkie-hot { position: absolute; border: 1.5px solid rgba(249,115,22,.55); background: rgba(249,115,22,.12); cursor: pointer; border-radius: 8px; box-shadow: 0 0 10px rgba(249,115,22,.35); transition: background .12s, transform .12s; }
+.fzc-walkie-hot:hover { background: rgba(249,115,22,.28); }
+.fzc-walkie-hot:active { transform: scale(.94); background: rgba(249,115,22,.4); }
+.fzc-walkie-hot-top { left: 3%; top: 21.8%; width: 12%; height: 34.3%; }
+.fzc-walkie-hot-bot { left: 3%; top: 56.2%; width: 12%; height: 21.0%; }
