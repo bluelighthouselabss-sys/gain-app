@@ -3612,6 +3612,22 @@ body.phone-on .yt-dock { z-index: 45; }
 
 /* ================= v97: Zaino (icona al posto del telefono) e vano zaino con batterie, sabbia, talismani, acqua ================= */
 body.hub-other #zainoFab { display: none !important; }
+
+/* v98: album zaino (Sport) e porta pranzo (Cibo) al centro tra le due sezioni, neon blu + sensore */
+.fzc-egrid.rt-acc-album { grid-template-columns: 1fr 74px 1fr; align-items: stretch; }
+.album-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 4px 2px; border-radius: 16px; border: 1.5px solid rgba(47, 168, 255, .6); background: #0b1016; color: #7cc7ff; cursor: pointer; box-shadow: 0 0 12px rgba(47, 168, 255, .4), inset 0 0 10px rgba(47, 168, 255, .15); animation: albumNeon 2.4s ease-in-out infinite; transition: transform .15s ease; -webkit-tap-highlight-color: transparent; }
+.album-btn:active { transform: scale(.94); }
+.album-btn .album-tilt { display: block; will-change: transform; transition: transform .12s linear; }
+.album-zaino img.album-tilt { width: 52px; height: 62px; object-fit: contain; filter: drop-shadow(0 0 7px #2fa8ff) drop-shadow(0 0 14px rgba(47, 168, 255, .55)); }
+.album-pp .album-tilt { font-size: 34px; line-height: 1; filter: drop-shadow(0 0 7px #2fa8ff) drop-shadow(0 0 14px rgba(47, 168, 255, .6)); }
+.album-btn .album-lbl { font-size: .56rem; font-weight: 900; letter-spacing: .3px; text-transform: uppercase; color: #7cc7ff; text-shadow: 0 0 8px rgba(47, 168, 255, .8); text-align: center; line-height: 1.1; }
+@keyframes albumNeon { 0%, 100% { box-shadow: 0 0 10px rgba(47, 168, 255, .35), inset 0 0 8px rgba(47, 168, 255, .12); } 50% { box-shadow: 0 0 18px rgba(47, 168, 255, .75), inset 0 0 12px rgba(47, 168, 255, .28); } }
+.food-top.food-top-album { flex-direction: column; align-items: stretch; gap: 6px; }
+.food-top-album .fzc-ebox { padding: 8px 4px; }
+.food-top-album .fzc-elbl { font-size: .56rem; }
+.food-top-album .fzc-eval { font-size: .9rem; }
+.food-top-album .fzc-esub { font-size: .6rem; }
+.food-top-album .album-pp { min-height: 84px; }
 .zaino-fab {
   padding: 0;
   background: radial-gradient(circle at 35% 25%, rgba(255, 255, 255, .18), rgba(4, 8, 12, .72));

@@ -231,12 +231,13 @@
     var pC = consumed.protein || 0, fC = consumed.fats || 0, cC = consumed.carbs || 0;
     var kcal = consumed.kcal || 0;
     box.innerHTML = '<section class="food-card card" id="foodDayCardInner">' +
-      '<div class="food-top">' +
+      '<div class="food-top food-top-album">' +
+        '<div class="fzc-egrid rt-acc rt-acc-album">' +
+          '<div class="fzc-ebox"><div class="fzc-elbl">Accredito</div><div class="fzc-eval" style="color:#f97316;">+' + drops + ' 💧</div><div class="fzc-esub">gocce</div></div>' +
+          '<button type="button" class="album-btn album-pp" data-album-pp aria-label="Porta pranzo"><span class="album-tilt pp-art">🍱</span><span class="album-lbl">Porta pranzo</span></button>' +
+          '<div class="fzc-ebox"><div class="fzc-elbl">Calorie</div><div class="fzc-eval" style="color:#3ee38a;">' + kcal + ' / ' + plan.target + '</div><div class="fzc-esub">kcal</div></div>' +
+        '</div>' +
         '<div class="food-tl">' +
-          '<div class="food-cal-block">' +
-            '<div class="fcb-lbl">calorie</div>' +
-            '<div class="fcb-val"><span class="fcb-cur">' + kcal + '</span><span class="fcb-sep">/</span><span class="fcb-tgt">' + plan.target + '</span></div>' +
-          '</div>' +
           '<div class="food-macro-v">' +
             '<div class="fmv-group">' +
               '<div class="fmv-head"><span class="fm-ico m-pink"><svg class="ic"><use href="#i-meat"/></svg></span><span class="fm-lbl">Proteine</span></div>' +
@@ -255,9 +256,6 @@
             '</div>' +
           '</div>' +
         '</div>' +
-        '<div class="food-gain">' +
-          '<div class="sg-val">+' + drops + ' 💧</div>' +
-        '</div>' +
       '</div>' +
       '<div class="food-meals" id="foodMeals"></div>' +
       '<button type="button" class="save-btn food-btn" id="foodAddBtn">Aggiungi piatto</button>' +
@@ -265,13 +263,6 @@
     var ab = box.querySelector('#foodAddBtn');
     if (ab) ab.addEventListener('click', function () { var ob = document.getElementById('addBtn'); if (ob) ob.click(); });
     updateSmokeCountdowns();
-  }
-  function portaPranzoHtml() {
-    return '<div class="fzc porta-pranzo">' +
-      '<div class="pp-head"><span class="pp-ico">🍱</span><span class="pp-title">Porta pranzo</span></div>' +
-      '<div class="pp-sub">Conserva i pasti per dopo</div>' +
-    '</div>' +
-    '<div class="fzc-ptrack"></div>';
   }
   function aidsCardHtml(color) {
     color = color || '#38bdf8';
@@ -807,8 +798,6 @@
     renderFoodScore();
     renderFoodCharts();
     renderFoodDayCard();
-    var pp = document.getElementById('foodPortaPranzo');
-    if (pp) pp.innerHTML = portaPranzoHtml();
     var ac = document.getElementById('foodAidsCard');
     if (ac) ac.innerHTML = aidsCardHtml('#f97316');
     updateSmokeCountdowns();
@@ -2255,8 +2244,9 @@
         '</div>' +
         '<button type="button" class="save-btn rt-hero-start" data-start-active="' + link + '">' + startLabel + '</button>' +
       '</div>' +
-      '<div class="fzc-egrid rt-acc">' +
+      '<div class="fzc-egrid rt-acc' + (isFit ? ' rt-acc-album' : '') + '">' +
         '<div class="fzc-ebox" data-rt-acc data-rt-link="' + link + '" data-acc-base="' + stt.todayMin + '" data-acc-sel="' + esc(stt.sel) + '" data-acc-plan="' + stt.planMin + '"><div class="fzc-elbl">Accredito Convalida</div><div class="fzc-eval" style="color:' + mCol + '">' + accTxt + '</div><div class="fzc-esub">' + accSub + '</div></div>' +
+        (isFit ? '<button type="button" class="album-btn album-zaino" data-album-zaino aria-label="Apri l\'album dello zaino"><img class="album-tilt" src="../scenes/zaino_cut.png?v=20270102-99" alt=""><span class="album-lbl">Album</span></button>' : '') +
         '<div class="fzc-ebox"><div class="fzc-elbl">Sessione Mese</div><div class="fzc-eval" style="color:' + mCol + '">' + stt.monthDone + ' / ' + stt.monthGoal + '</div><div class="fzc-esub">' + fmtFxMin(stt.monthMin) + ' min mese</div></div>' +
       '</div>' +
     '</div>';
@@ -7481,7 +7471,7 @@
   updateHeroBanner();
   updateHubClock();
   fetchBannerWeather();
-  window.setInterval(function () { updateHeroBanner(); updateHubClock(); fetchBannerWeather(); processFoodDayCredits(); renderFoodDayCard(); renderMeals(); var pp2 = document.getElementById('foodPortaPranzo'); if (pp2) pp2.innerHTML = portaPranzoHtml(); var ac2 = document.getElementById('foodAidsCard'); if (ac2) ac2.innerHTML = aidsCardHtml('#f97316'); updateSmokeCountdowns(); }, 60 * 1000);
+  window.setInterval(function () { updateHeroBanner(); updateHubClock(); fetchBannerWeather(); processFoodDayCredits(); renderFoodDayCard(); renderMeals(); var ac2 = document.getElementById('foodAidsCard'); if (ac2) ac2.innerHTML = aidsCardHtml('#f97316'); updateSmokeCountdowns(); }, 60 * 1000);
   window.setInterval(updateHubClock, 15 * 1000);
   window.addEventListener('storage', function (ev) {
     if (ev.key === 'gain.garden.v1' || ev.key === 'gain.bannerWeather.v1') { loadBannerWeather(); updateHeroBanner(); updateHubClock(); }

@@ -139,8 +139,15 @@
     raf = requestAnimationFrame(tick);
   }
 
+  function applyAlbumTilt(deg) {
+    var els = document.querySelectorAll('.album-tilt');
+    for (var i = 0; i < els.length; i++) els[i].style.transform = 'rotate(' + deg.toFixed(1) + 'deg)';
+  }
   function onOrient(e) {
-    if (typeof e.gamma === 'number') tiltX = clamp(e.gamma / 35, -1, 1);
+    if (typeof e.gamma === 'number') {
+      tiltX = clamp(e.gamma / 35, -1, 1);
+      applyAlbumTilt(clamp(e.gamma * 0.9, -24, 24));
+    }
     if (typeof e.beta === 'number') tiltY = clamp((e.beta - 45) / 45, -1, 1);
   }
 
@@ -151,7 +158,7 @@
         DeviceOrientationEvent.requestPermission().then(function (r) {
           if (r === 'granted') { motionOn = true; window.addEventListener('deviceorientation', onOrient, true); }
         }).catch(function () { /* sensore non disponibile */ });
-      } else if ('ondeviceorientation' in window) {
+      } else if (typeof DeviceOrientationEvent !== 'undefined' || 'ondeviceorientation' in window) {
         motionOn = true;
         window.addEventListener('deviceorientation', onOrient, true);
       }
@@ -179,6 +186,12 @@
   }
 
   fab.addEventListener('click', open);
+  document.addEventListener('click', function (ev) {
+    var t = ev.target && ev.target.closest ? ev.target.closest('[data-album-zaino],[data-album-pp]') : null;
+    if (!t) return;
+    enableMotion();
+    if (t.hasAttribute('data-album-zaino')) open();
+  });
   if (closeBtn) closeBtn.addEventListener('click', close);
   overlay.addEventListener('click', function (ev) {
     if (ev.target === overlay) close();
