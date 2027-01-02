@@ -2388,7 +2388,7 @@
         '<button type="button" class="ghc-info" data-ghc-select="' + esc(h.id) + '" aria-pressed="' + (isSel ? 'true' : 'false') + '">' +
           '<span class="ghc-line1"><span class="ghc-name">' + esc(h.name || 'Habit') + '</span>' +
           '<span class="ghc-state">' + stateTxt + '</span></span>' +
-          '<span class="ghc-meta">' + timeTxt + ' · ' + esc(habitDaysLabel(h)) + '</span>' +
+          '<span class="ghc-meta">' + timeTxt + '</span>' +
           '<span class="ghc-hbar"><i style="width:' + (on ? 100 : 0) + '%"></i></span>' +
         '</button>' +
         '<button type="button" class="ghc-edit" data-ghc-edit="' + esc(h.id) + '" aria-label="Modifica habit" title="Modifica"><svg class="ic"><use href="#i-edit"/></svg></button>' +
@@ -2408,7 +2408,6 @@
           : (postponeUsedYesterday
             ? '⏭️ Rimanda già usato ieri su un altro habit.'
             : (selHabit ? 'Aiuti per «' + esc(selHabit.name) + '» · max 1 al giorno' : (list.length ? 'Tocca un habit per selezionarlo, poi usa un aiuto (max 1 al giorno)' : '')))));
-    var hintTxt = allDone ? '🎉 Giornata Good Habit completa!' : (list.length ? 'Spunta il cerchietto quando completi un habit · ' + pct + '% fatto' : '');
     var html = '<div class="habit-card ghc-card" data-ghc-card><div class="fzc ghc">';
     html += '<div class="ghc-hero">' +
       '<div class="ghc-hero-top">' +
@@ -2424,10 +2423,9 @@
         '</div>' +
       '</div>' +
       '<div class="ghc-hero-bar"><i style="width:' + pct + '%"></i></div>' +
-      '<div class="ghc-hero-hint">' + hintTxt + '</div>' +
+      '<div class="ghc-list">' + (rows || '<div class="ghc-empty">Nessun good habit da spuntare in questo giorno.</div>') + '</div>' +
     '</div>';
     html += '<div class="ghc-body">';
-    html += '<div class="ghc-list">' + (rows || '<div class="ghc-empty">Nessun good habit da spuntare in questo giorno.</div>') + '</div>';
     html += '<div class="fzc-mbar"><span>🌙 Conversione automatica tra:</span><strong data-smoke-countdown>--:--:--</strong></div>';
     html += '<button type="button" class="fzc-validate" data-ghc-validate' + (allDone || !list.length ? ' disabled' : '') + '>' + (allDone ? '✅ Giornata Good Habit convalidata' : '✅ Convalida giornata Good Habit') + '</button>';
     html += '<div class="ghc-aiuti-hint">' + hint + '</div>';

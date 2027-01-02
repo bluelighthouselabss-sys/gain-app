@@ -2646,8 +2646,18 @@ body.yt-on .app { padding-bottom: calc(300px + env(safe-area-inset-bottom)); }
 .ghc-hero-val { font-size: 22px; font-weight: 800; line-height: 1.2; color: #86efac; font-variant-numeric: tabular-nums; text-shadow: 0 1px 4px rgba(0,0,0,.7); }
 .ghc-hero-bar { height: 9px; border-radius: 999px; background: rgba(0,0,0,.5); border: 1px solid rgba(255,255,255,.12); overflow: hidden; }
 .ghc-hero-bar i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #2fe08a, #7bf0b0, #f5d76e); box-shadow: 0 0 12px rgba(62,227,138,.45); transition: width .3s ease; }
-.ghc-hero-hint { margin-top: auto; font-size: 12px; font-weight: 600; color: #d6dde6; text-shadow: 0 1px 3px rgba(0,0,0,.6); line-height: 1.35; }
+/* v90: habit scritti sopra la foto, solo orario (senza giorni) */
+.ghc-hero .ghc-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; gap: 7px; padding-right: 2px; }
+.ghc-hero .ghc-habit { padding: 7px 8px 7px 9px; gap: 7px; border-radius: 14px; border: 1.5px solid rgba(255,255,255,.16); background: rgba(0,0,0,.42); backdrop-filter: blur(4px); }
+.ghc-hero .ghc-check { width: 34px; height: 34px; font-size: 17px; border-color: rgba(255,255,255,.45); }
+.ghc-hero .ghc-name { font-size: .84rem; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+.ghc-hero .ghc-state { color: #d6dde6; background: rgba(0,0,0,.35); border-color: rgba(255,255,255,.2); }
+.ghc-hero .ghc-meta { color: #d6dde6; text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+.ghc-hero .ghc-hbar { background: rgba(255,255,255,.18); }
+.ghc-hero .ghc-edit { width: 28px; height: 28px; border-color: rgba(255,255,255,.25); background: rgba(0,0,0,.35); color: #fff; }
+.ghc-hero .ghc-empty { color: #d6dde6; text-shadow: 0 1px 3px rgba(0,0,0,.6); }
 .ghc-body { padding: 14px 14px 13px; }
+.ghc-body .fzc-mbar { margin-top: 0; }
 /* v88: card routine Sport/Zen: stato sessione + timer come Sonno, senza riga routine N · giorni */
 #sportFitCard .fzc > .rt-card, #zenFitCard .fzc > .rt-card { margin: 0; padding: 0; border: none; border-radius: 0; background: transparent; }
 #sportFitCard .fzc > .rt-card > .rt-hero, #zenFitCard .fzc > .rt-card > .rt-hero {
