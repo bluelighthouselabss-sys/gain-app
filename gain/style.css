@@ -2625,6 +2625,19 @@ body.yt-on .app { padding-bottom: calc(300px + env(safe-area-inset-bottom)); }
 #sportFitCard:empty, #zenFitCard:empty, #habitGoodCard:empty { display: none; }
 #sportFitCard .fzc, #zenFitCard .fzc { margin-top: 0; margin-bottom: 14px; padding: 14px 14px 13px; border-radius: 22px; border: 1px solid var(--line); background: linear-gradient(180deg, #181c20, #111417); }
 #zenFitCard .fzc { background: linear-gradient(180deg, #1b1728, #110f1a); border-color: #2c2540; }
+/* v84: foto di sfondo per card Sport (scalata.png) e Zen (tappeto.png), come Cibo e Sonno */
+#sportFitCard .fzc {
+  background-image: linear-gradient(180deg, rgba(10,12,16,.45), rgba(10,12,16,.7)), url('../scenes/scalata.png');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+#zenFitCard .fzc {
+  background-image: linear-gradient(180deg, rgba(10,12,16,.45), rgba(10,12,16,.7)), url('../scenes/tappeto.png');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
 #sleepAidsCard .fzc, #foodAidsCard .fzc { margin-top: 0; margin-bottom: 14px; padding: 14px 14px 13px; border-radius: 22px; border: 1px solid var(--line); background: linear-gradient(180deg, #181c20, #111417); }
 #sleepAidsCard .fzc { background: linear-gradient(180deg, #1a1f2a, #11141f); border-color: #2a3350; }
 #foodAidsCard .fzc { background: linear-gradient(180deg, #1f1a18, #15120f); border-color: #3a2a20; }
