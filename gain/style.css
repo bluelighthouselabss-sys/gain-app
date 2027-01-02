@@ -3544,3 +3544,40 @@ body.phone-on .yt-dock { z-index: 45; }
   background: rgba(0,0,0,.42); backdrop-filter: blur(4px);
 }
 .sleep-last-overlay .slo-text { font-size: 13px; font-weight: 800; letter-spacing: 0; }
+
+/* v92: bad habit compatto e semitrasparente dentro la lista degli habit */
+.ghc-hero .ghc-bad {
+  flex: 0 0 auto; display: block; padding: 7px 8px 6px; margin: 0;
+  border-radius: 14px; border: 1.5px solid rgba(255,255,255,.16);
+  background: rgba(0,0,0,.42); backdrop-filter: blur(4px);
+  box-shadow: none; opacity: 1; overflow: visible;
+}
+.ghc-bad-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ghc-bad-name { font-size: .84rem; font-weight: 800; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.6); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ghc-bad .ghc-bad-edit { width: 28px; height: 28px; flex: 0 0 auto; border-color: rgba(255,255,255,.25); background: rgba(0,0,0,.35); color: #fff; }
+.ghc-bad .ghc-bad-edit .ic { width: 14px; height: 14px; }
+.ghc-bad .smk { padding-bottom: 0; margin-top: 0; }
+.ghc-bad .smk-crow { margin: 4px 0 0; gap: 6px; }
+.ghc-bad .smk-bcir { width: 32px; height: 32px; font-size: 1.25rem; border-color: rgba(47,168,255,.7); background: rgba(0,0,0,.35); color: #7cc7ff; }
+.ghc-bad .smk-bcir.smk-plus { border-color: rgba(192,86,190,.75); background: rgba(0,0,0,.35); color: #e88ce6; }
+.ghc-bad .smk-ccount { font-size: 1.5rem; gap: 5px; }
+.ghc-bad .smk-ccount svg { width: 30px; height: auto; }
+.ghc-bad .smk-extra { font-size: .8rem; }
+.ghc-bad .smk-ctarg { font-size: .66rem; margin-top: 1px; line-height: 1.25; color: #d6dde6; text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+.ghc-bad .smk-ctarg strong { color: #ffd9c2; text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+.ghc-bad .smk-stack { font-size: .62rem; color: #e8eef4; }
+.ghc-bad .smk-toggle { margin: 3px 0 0; padding: 3px 0 1px; font-size: 10px; letter-spacing: .03em; color: #d6dde6; text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+.ghc-bad .smk-chev { width: 14px; height: 14px; }
+.ghc-bad .smk-more { padding-top: 5px; }
+.ghc-bad .smk-ebox, .ghc-bad .smk-pack-btn, .ghc-bad .smk-mbar, .ghc-bad .smk-perk { background: rgba(0,0,0,.42); border-color: rgba(255,255,255,.16); }
+.ghc-bad .smk-salario { background: rgba(0,0,0,.42); border-color: rgba(255,255,255,.16); }
+/* bad habit diversi dalle sigarette (alcol, dolci, ...) */
+.ghc-bad .bad-day { margin-top: 4px; padding: 0; border: 0; background: none; border-radius: 0; }
+.ghc-bad .bad-day-top { margin-bottom: 2px; font-size: .66rem; color: #d6dde6; text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+.ghc-bad .bad-day-top strong { font-size: .68rem; color: #ffd9c2; text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+.ghc-bad .bad-counter { gap: 10px; padding: 0; }
+.ghc-bad .bad-step { width: 32px; height: 32px; font-size: 1.25rem; border-color: rgba(255,255,255,.22); background: rgba(0,0,0,.35); color: #ffd9c2; }
+.ghc-bad .bad-count-box { min-width: 54px; }
+.ghc-bad .bad-count { font-size: 1.5rem; }
+.ghc-bad .bad-count-lbl { font-size: .58rem; color: #d6dde6; text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+.ghc-bad .bad-over-note { margin-top: 3px; font-size: .66rem; }

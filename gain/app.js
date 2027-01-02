@@ -1338,7 +1338,7 @@
   }
   /* Esplosione del contatore al tocco di + (scintille; fumo se il limite è già superato). */
   function badCounterFx(id, over) {
-    var cards = document.querySelectorAll('#habitDayList .habit-card.bad');
+    var cards = document.querySelectorAll('#habitDayList .habit-card.bad, #habitGoodCard .habit-card.bad');
     var card = null;
     for (var c = 0; c < cards.length; c++) {
       if (cards[c].getAttribute('data-id') === id) { card = cards[c]; break; }
@@ -1749,7 +1749,7 @@
   }
   function smokeAfterRender() {
     updateSmokeCountdowns();
-    var cards = document.querySelectorAll('#habitDayList .smk');
+    var cards = document.querySelectorAll('#habitDayList .smk, #habitGoodCard .smk');
     cards.forEach(function (card) {
       var id = card.getAttribute('data-smoke-card');
       var h = state.habits.find(function (x) { return x.id === id; });
@@ -2365,9 +2365,20 @@
     return true;
   }
 
+  function badHabitHeroRow(h) {
+    return '<div class="habit-card bad ghc-bad" data-id="' + esc(h.id) + '">' +
+      '<div class="ghc-bad-head">' +
+        '<span class="ghc-bad-name">🚫 ' + esc(h.name || 'Bad habit') + '</span>' +
+        '<button type="button" class="habit-edit habit-edit-btn ghc-bad-edit" aria-label="Modifica habit" title="Modifica"><svg class="ic"><use href="#i-edit"/></svg></button>' +
+      '</div>' +
+      habitBadCardHtml(h) +
+    '</div>';
+  }
+
   function habitGoodCardHtml() {
     var sel = state.selected || TODAY_KEY;
     var list = habitsForDay(sel).filter(function (h) { return h.kind !== 'bad' && !h.link; });
+    var badList = habitsForDay(sel).filter(function (h) { return h.kind === 'bad' && !h.link; });
     if (ghcSelId && !list.some(function (h) { return h.id === ghcSelId; })) ghcSelId = null;
     var done = list.filter(function (h) { return habitDone(h, sel); }).length;
     var allDone = list.length > 0 && done === list.length;
@@ -2396,6 +2407,7 @@
         '<button type="button" class="ghc-edit" data-ghc-edit="' + esc(h.id) + '" aria-label="Modifica habit" title="Modifica"><svg class="ic"><use href="#i-edit"/></svg></button>' +
         '</div>';
     }).join('');
+    rows += badList.map(badHabitHeroRow).join('');
     var nowKeyUi = keyOf(new Date());
     var canUndoPostpone = !!(selHabit && sel === nowKeyUi && selHabit.postponed && selHabit.postponed[sel]);
     var disabled = (!selHabit || !!usedToday) ? ' disabled' : '';
@@ -2425,7 +2437,7 @@
         '</div>' +
       '</div>' +
       '<div class="ghc-hero-bar"><i style="width:' + pct + '%"></i></div>' +
-      '<div class="ghc-list">' + (rows || '<div class="ghc-empty">Nessun good habit da spuntare in questo giorno.</div>') + '</div>' +
+      '<div class="ghc-list">' + (rows || '<div class="ghc-empty">Nessun habit da mostrare in questo giorno.</div>') + '</div>' +
     '</div>';
     html += '<div class="ghc-body">';
     html += '<div class="fzc-mbar"><span>🌙 Conversione automatica tra:</span><strong data-smoke-countdown>--:--:--</strong></div>';
@@ -2447,29 +2459,8 @@
     var box = $('#habitDayList');
     if (!box) return;
     var title = $('#habitDayTitle');
-    var list = habitsForDay(state.selected).filter(function (h) { return !h.link && h.kind === 'bad'; });
-    if (title) {
-      title.hidden = !list.length;
-      title.textContent = '🚫 Bad habit · ' + dayLabel(state.selected);
-    }
-    if (!list.length) {
-      box.innerHTML = '';
-    } else {
-      box.innerHTML = list.map(function (h) {
-        var bad = h.kind === 'bad';
-        var done = habitDone(h, state.selected);
-        var icon = bad ? '🚫 ' : '✅ ';
-        var badge = bad ? '<span class="habit-badge bad">Bad habit · ' + badModeLabel(h) + '</span>' : '';
-        var meta = bad ? ((h.time ? '🕒 ' + h.time + ' · ' : '') + habitDaysLabel(h)) : ('🕒 ' + habitTimeLabel(h) + ' · ' + habitDaysLabel(h));
-        var body = bad ? habitBadCardHtml(h) : '<div class="habit-actions"><button type="button" class="habit-check' + (done ? ' on' : '') + ' habit-toggle" data-id="' + esc(h.id) + '">' + (done ? 'Fatto ✓' : 'Segna fatto') + '</button></div>';
-        return '<div class="habit-card' + (bad ? ' bad' : '') + (done ? ' done' : '') + '" data-id="' + esc(h.id) + '">' +
-          '<div class="habit-head"><div class="habit-info">' +
-          '<div class="habit-name">' + icon + esc(h.name) + badge + '</div>' +
-          '<div class="habit-meta">' + esc(meta) + '</div>' +
-          '</div><button type="button" class="habit-edit habit-edit-btn" aria-label="Modifica habit" title="Modifica"><svg class="ic"><use href="#i-edit"/></svg></button></div>' +
-          body + '</div>';
-      }).join('');
-    }
+    if (title) title.hidden = true;
+    box.innerHTML = '';
     var gbox = $('#habitGoodCard');
     if (gbox) gbox.innerHTML = habitGoodCardHtml();
     smokeAfterRender();
