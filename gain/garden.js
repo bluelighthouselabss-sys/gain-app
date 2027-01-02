@@ -5,7 +5,7 @@
   'use strict';
 
   var KEY = 'gain.garden.v1';
-  var ENERGY_MAX = 300;                 // unita' motore Minute5 (300 = batteria piena); 1 minuto di Sport = 1 unita'
+  var ENERGY_MAX = 300;                 // unita' motore Minute5 (300 = 3,00 batterie); 100 min di Sport = 1 batteria
   var KW_MAX = 3;                       // potenza da Sonno (0,00–3,00 kW)
   var SEED_COST = 50;                   // Talismani (era 50 Z in Minute5)
   var FERT_COST = 10;                   // Talismani (concime al Vivaio)
@@ -536,7 +536,7 @@
       return;
     }
     if (act === 'sb-energy:0') { ensureLivePlant(); g.plant.energyLevel = 0; g.plant.energyZeroSinceTs = Date.now(); save(); updateVisible(); toast('🌑 Energia 0'); return; }
-    if (act === 'sb-energy:300') { ensureLivePlant(); g.plant.energyLevel = ENERGY_MAX; g.plant.energyZeroSinceTs = null; g.plant.energyZeroHours = 0; save(); updateVisible(); toast('⚡ Energia piena (300)'); return; }
+    if (act === 'sb-energy:300') { ensureLivePlant(); g.plant.energyLevel = ENERGY_MAX; g.plant.energyZeroSinceTs = null; g.plant.energyZeroHours = 0; save(); updateVisible(); toast('🔋 Batteria piena (3,00)'); return; }
     if (act.indexOf('sb-appliance:') === 0) { toggleAppliance(act.slice(13)); return; }
     if (act === 'sb-boost-all') {
       ensureLivePlant();
@@ -628,7 +628,7 @@
           '<div id="gardenValutePanel" style="display:none;position:absolute;right:0;top:34px;z-index:5;background:rgba(14,12,22,.95);border:1px solid rgba(255,255,255,.15);border-radius:10px;padding:8px 10px;min-width:180px;">' +
             '<div class="gg-row"><span>⏱️ Minuti (Zen)</span><strong id="gardenValuteMin">0 min</strong></div>' +
             '<div class="gg-row"><span>🌀 Talismani (Habit)</span><strong id="gardenValuteTal">0,00</strong></div>' +
-            '<div class="gg-row"><span>⚡ Energia (Sport)</span><strong id="gardenValuteEnergy">0 / 300</strong></div>' +
+            '<div class="gg-row"><span>🔋 Batteria (Sport)</span><strong id="gardenValuteEnergy">0,00 / 3,00</strong></div>' +
             '<div class="gg-row"><span>🔌 Potenza (Sonno)</span><strong id="gardenValuteKw">0,00 kW</strong></div>' +
             '<div class="gg-row"><span>💧 Gocce (Cibo)</span><strong id="gardenValuteDrops">0</strong></div>' +
           '</div>' +
@@ -643,7 +643,7 @@
           '<div class="gg-plant-fx" id="gardenPlantFx"></div>' +
           '<svg class="gg-wind-svg" id="gardenWindSvg" viewBox="0 0 360 380" preserveAspectRatio="xMidYMid slice"></svg>' +
           '<div class="gg-vmeter left">' +
-            '<div class="gg-vcol"><div class="gg-vico" title="Energia (da Sport)">⚡</div><div class="gg-vtrack"><div class="gg-vfill energy" id="gardenEnergyBar"></div></div><div class="gg-vpct" id="gardenEnergyMins">0/300</div></div>' +
+            '<div class="gg-vcol"><div class="gg-vico" title="Batteria (da Sport)">🔋</div><div class="gg-vtrack"><div class="gg-vfill energy" id="gardenEnergyBar"></div></div><div class="gg-vpct" id="gardenEnergyMins">0,00/3,00</div></div>' +
             '<div class="gg-vcol"><div class="gg-vico" title="Acqua">💧</div><div class="gg-vtrack"><div class="gg-vfill water" id="gardenWaterBar"></div></div><div class="gg-vpct" id="gardenWaterPct">0%</div></div>' +
           '</div>' +
           '<div class="gg-vmeter right">' +
@@ -723,7 +723,7 @@
           '<button type="button" class="gg-sb" id="ggSbWin" data-gg="sb-win">🪟 Finestra: 100%</button>' +
           '<button type="button" class="gg-sb" id="ggSbShut" data-gg="sb-shut">🎚️ Serranda: 100%</button>' +
           '<button type="button" class="gg-sb" id="ggSbEnergy0" data-gg="sb-energy:0">🌑 Energia 0</button>' +
-          '<button type="button" class="gg-sb" id="ggSbEnergy300" data-gg="sb-energy:300">⚡ Energia piena</button>' +
+          '<button type="button" class="gg-sb" id="ggSbEnergy300" data-gg="sb-energy:300">🔋 Batteria piena</button>' +
           '<button type="button" class="gg-sb" id="ggSbSky3h" data-gg="sb-sky3h">🕒 +3h Sole / Luna</button>' +
           '<button type="button" class="gg-sb" id="ggSbTal" data-gg="sb-tal">🌀 +10 Talismani</button>' +
         '</div>' +
@@ -791,7 +791,7 @@
     var label = stageMap[String(stage)] || stageMap['-1'];
     var statusObj = prev && prev.status ? prev.status : { label: '🌿 Stabile', isDead: false, isCold: false, isFreezing: false, isWarm: false, isFire: false, isHot: false, isDying: false, isThriving: false };
     if (g.sandbox.plantSad && hasSeed) label = '🥀 Triste (Sandbox)';
-    else if (noEnergy) label = '🔌 Energia 0 • Ricarica con lo Sport';
+    else if (noEnergy) label = '🔋 Batteria 0 • Ricarica con lo Sport';
     else if (hasSeed && prev && prev.status) label = prev.status.label;
     else if (hasSeed && g.plant.lastStatusLabel) label = g.plant.lastStatusLabel;
     setTxt('ggStageLabel', label);
@@ -803,7 +803,7 @@
     // Barre a sinistra: Energia (da Sport) e Acqua della piantina
     var energyU = Math.round(energy);
     var energyFill = $('gardenEnergyBar'); if (energyFill) energyFill.style.height = (energy / ENERGY_MAX * 100).toFixed(1) + '%';
-    setTxt('gardenEnergyMins', energyU + '/' + ENERGY_MAX);
+    setTxt('gardenEnergyMins', f2(energy / 100) + '/' + f2(ENERGY_MAX / 100));
     setTxt('ggKwhTotal', '💧 ' + gocceTxt(g.warehouse.water));
     setTxt('ggKwChip', '⚡ ' + f2(currentKw()) + ' kW');
     var rawWater = hasSeed ? Math.round(Number(g.plant.waterLevel) || 0) : 0;
@@ -849,7 +849,7 @@
     setTxt('gardenZenMinutesAvail', fmtMin(availMin) + ' min');
     setTxt('gardenValuteMin', fmtMin(availMin) + ' min');
     setTxt('gardenValuteTal', f2(talismans()));
-    setTxt('gardenValuteEnergy', energyU + ' / ' + ENERGY_MAX);
+    setTxt('gardenValuteEnergy', f2(energy / 100) + ' / ' + f2(ENERGY_MAX / 100));
     setTxt('gardenValuteKw', f2(currentKw()) + ' kW');
     setTxt('gardenValuteDrops', String(Math.round(Number(g.warehouse.water) || 0)));
     setTxt('gardenAccessPill', noEnergy ? '🔌 Spento' : (hasMinutes ? '⏳ ' + tStr : '🔒 In attesa'));
@@ -979,9 +979,9 @@
           '<div class="gg-pillbar"><span class="gg-tag cyan" id="ggBalTitlePill">🏠 Balance Room</span><span class="gg-tag green" id="ggBalKwhPill">⚡ 0,00 kW</span></div>' +
           '<div class="gg-scene tall"><svg class="gg-scene-svg" id="balanceSceneSvg" viewBox="0 0 800 500" preserveAspectRatio="xMidYMid meet"></svg></div>' +
           '<section class="card gg-card">' +
-            '<div class="gg-ctit"><span>⚡ Energia & Potenza</span><span class="gg-tag" id="ggBalPlantPill">Vaso Vuoto</span></div>' +
+            '<div class="gg-ctit"><span>🔋 Batteria & Potenza</span><span class="gg-tag" id="ggBalPlantPill">Vaso Vuoto</span></div>' +
             '<div class="gg-grid2">' +
-              '<div class="gg-box"><div class="gg-lbl">Energia</div><div class="gg-val green" id="ggBalKwh">0 / 300</div><div class="gg-sub">da Sport (minuti)</div></div>' +
+              '<div class="gg-box"><div class="gg-lbl">Batteria</div><div class="gg-val green" id="ggBalKwh">0,00 / 3,00</div><div class="gg-sub">da Sport (100 min = 1 batteria)</div></div>' +
               '<div class="gg-box"><div class="gg-lbl">Potenza</div><div class="gg-val gold" id="ggBalKw">0,00 kW</div><div class="gg-sub">da Sonno (max 3,00 kW)</div></div>' +
             '</div>' +
             '<div class="gg-box" style="margin-top:8px;"><div class="gg-lbl">Piantina</div><div class="gg-val" id="ggBalPlant">Vaso Vuoto</div><div class="gg-sub" id="ggBalPlantSub">Compra un seme nel Garden</div></div>' +
@@ -1102,7 +1102,7 @@
     var ctx = liveContext(), prev = preview();
     var kw = currentKw();
     setTxt('ggBalKwhPill', '⚡ ' + f2(kw) + ' kW');
-    setTxt('ggBalKwh', energyUnits() + ' / ' + ENERGY_MAX); setTxt('ggBalKw', f2(kw) + ' kW');
+    setTxt('ggBalKwh', f2(energyUnits() / 100) + ' / ' + f2(ENERGY_MAX / 100)); setTxt('ggBalKw', f2(kw) + ' kW');
     var stage = stageIdx();
     var lbl = !g.plant.seedPurchased ? 'Vaso Vuoto' : (prev && prev.status ? prev.status.label : '🌿 Stabile');
     setTxt('ggBalPlantPill', lbl); setTxt('ggBalPlant', lbl);

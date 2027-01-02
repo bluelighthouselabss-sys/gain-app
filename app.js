@@ -5017,8 +5017,6 @@
     else if (foodKw >= 2.2 || (hasSeed && (kwh <= 2 || hoursLeft <= 24))) lvl = 3;
     else if (foodKw >= 1.1 || (hasSeed && (kwh <= 4 || hoursLeft <= 72 || rate >= 2))) lvl = 2;
     setTxt("emeterLcd", foodKw.toFixed(2));
-    const kwhFill = document.getElementById("emeterKwhFill");
-    if (kwhFill) kwhFill.style.width = Math.max(0, Math.min(100, (kwh / 10) * 100)).toFixed(1) + "%";
     const meter = document.getElementById("energyMeterMini");
     if (meter) meter.dataset.level = String(lvl);
     for (let i = 1; i <= 4; i++) {
@@ -5130,7 +5128,7 @@
     }
 
     if (document.getElementById("gardenEnergyBar")) document.getElementById("gardenEnergyBar").style.height = Math.min(100, (energyMin / ENERGY_MAX) * 100) + "%";
-    setTxt("gardenEnergyMins", `${(energyMin / 30).toFixed(1).replace(".", ",")} kWh`);
+    setTxt("gardenEnergyMins", `${(energyMin / 100).toFixed(2).replace(".", ",")} / 3,00`);
     const eDrainArr = document.getElementById("energyDrainArr"), eInfo = getEnergyConsumptionInfo();
     updateEnergyMeter(hasSeed, energyMin, eInfo);
     if (sleepGain && sleepGain.kwh > 0) {

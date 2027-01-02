@@ -3164,6 +3164,9 @@ body.hub-other .tabbar, body.hub-other #aiFab, body.hub-other #diaryFab { displa
 .gg-hbar-fill { height: 100%; width: 0%; border-radius: 999px; background: linear-gradient(90deg, #fde047, #f5a524); box-shadow: 0 0 6px rgba(250,204,21,.7); transition: width .35s ease; }
 .gg-hbar-txt { font-size: .48rem; line-height: 11px; font-weight: 800; color: #fff; text-shadow: 0 1px 3px #000; white-space: nowrap; }
 
+/* v96: icona cumulo di sabbia per i guadagni Zen */
+.sand-ico { display: inline-block; width: 1.05em; height: 1.05em; vertical-align: -0.16em; color: #fcd34d; }
+
 /* ================= v42: Habit night theme (rif. Blue Light) ================= */
 /* Sfondo notturno neutro quando si e' su Habit */
 body.view-tab {

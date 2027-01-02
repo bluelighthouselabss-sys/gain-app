@@ -348,9 +348,9 @@
     if (hubArea !== 'hub' || hubRoom) {
       txt = '🌀 ' + talismansTotal.toFixed(2); label = 'Talismani totali';
     } else if (activeTab === 'workout') {
-      txt = '⚡ ' + sportTotalMinutes() + ' energia'; label = 'Energia da Sport';
+      txt = '🔋 ' + f2it(sportTotalMinutes() / 100) + ' batteria'; label = 'Batterie da Sport';
     } else if (activeTab === 'zen') {
-      txt = '⏱️ ' + zenTotalMinutes() + ' min'; label = 'Minuti zen (Dedica Garden)';
+      txt = '⌛ ' + zenTotalMinutes() + ' min'; label = 'Minuti zen (Dedica Garden)';
     } else if (activeTab === 'food') {
       txt = '💧 ' + foodDropsTotal() + ' gocce'; label = 'Gocce d\'acqua da Cibo';
     } else if (activeTab === 'sleep') {
@@ -1936,11 +1936,13 @@
     var m = Math.floor(sec / 60), s = sec % 60;
     return pad(m) + ':' + pad(s);
   }
+  /* Zen: cumulo di sabbia accanto ai minuti guadagnati (20 -> 20 + icona). */
+  function sandIco() { return '<svg class="sand-ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sand"/></svg>'; }
   function updateZenAudioGainUI() {
     var stateTxt = zenAudioPlayingGain ? '⏸️ In pausa' : '▶ Avvia';
     var durTxt = fmtZenDurGain(zenAudioSecGain);
     var earned = zenAudioTodayMinGain();
-    var earnedTxt = '+' + earned + ' min';
+    var earnedTxt = earned + sandIco();
     var els = document.querySelectorAll('[data-zen-card]');
     els.forEach(function (card) {
       var id = card.getAttribute('data-zen-card');
@@ -1950,7 +1952,7 @@
       var fixed = card.hasAttribute('data-rt-fixed');
       if (stEl) stEl.textContent = stateTxt;
       if (duEl && !fixed) duEl.textContent = durTxt;
-      if (eaEl && !fixed) eaEl.textContent = earnedTxt;
+      if (eaEl && !fixed) eaEl.innerHTML = earnedTxt;
       card.classList.toggle('fzc-playing', zenAudioPlayingGain);
     });
     if (typeof updateRoutineAccreditoUI === 'function') updateRoutineAccreditoUI();
@@ -2042,7 +2044,7 @@
       '<button type="button" class="fzc-lbanner fzc-zenbanner" data-zen-play="' + hid + '">' +
         '<div><span>Frequenze</span><strong id="zenAudioState_' + hid + '" style="color:#fff;">▶ Avvia</strong></div>' +
         '<div><span>Durata</span><strong id="zenAudioDur_' + hid + '" style="color:#00fff9;">' + (fixed ? fixed.dur : fmtZenDurGain(zenAudioSecGain)) + '</strong></div>' +
-        '<div><span>Guadagno</span><strong id="zenAudioEarned_' + hid + '" style="color:#00ff88;">' + (fixed ? fixed.gain : '+' + zenAudioTodayMinGain() + ' min') + '</strong></div>' +
+        '<div><span>Guadagno</span><strong id="zenAudioEarned_' + hid + '" style="color:#00ff88;">' + (fixed ? fixed.gain : zenAudioTodayMinGain() + sandIco()) + '</strong></div>' +
       '</button>' +
       '<div class="fzc-deck">' +
         '<div class="fzc-face">' +
@@ -2166,7 +2168,7 @@
       var extra = sel === TODAY_KEY ? (link === 'sport' ? passiStatsGain().mins : zenAudioTodayMinGain()) : 0;
       var total = Math.round((base + extra) * 10) / 10;
       var evalEl = box.querySelector('.fzc-eval'), subEl = box.querySelector('.fzc-esub');
-      if (evalEl) evalEl.textContent = (total > 0 ? '+' : '') + fmtFxMin(total) + ' min';
+      if (evalEl) { if (link === 'zen') evalEl.innerHTML = fmtFxMin(total) + sandIco(); else evalEl.textContent = (total > 0 ? '+' : '') + fmtFxMin(total) + ' min'; }
       if (subEl) {
         var qty = link === 'sport' ? 'passi' : 'frequenze';
         subEl.textContent = base > 0 && extra > 0 ? '✓ sessione + ' + qty : (base > 0 ? '✓ sessione' : (extra > 0 ? '✓ ' + qty : '+ per ' + fmtFxMin(planMin) + 'm'));
@@ -2215,7 +2217,7 @@
     var isDone = sessSel.length > 0 || stt.todayMin > 0;
     var isToday = stt.sel === TODAY_KEY;
     var durMin = stt.todayMin > 0 ? stt.todayMin : stt.planMin;
-    var gainTxt = fmtFxMin(durMin) + 'm';
+    var gainTxt = isFit ? (fmtFxMin(durMin) + 'm') : (fmtFxMin(durMin) + sandIco());
     var live = routineLiveStart(link) > 0;
     var liveTxt = live ? fmtHMS(routineLiveElapsedSec(link) * 1000) : '0h 00m 00s';
     var qty = isFit ? 'passi' : 'frequenze';
@@ -2223,7 +2225,7 @@
     var startLabel = isRest ? (isToday ? '⏩ Anticipa sessione' : '⏩ Avvia sessione') : 'Avvia routine';
     var extraToday = stt.sel === TODAY_KEY ? (isFit ? passiStatsGain().mins : zenAudioTodayMinGain()) : 0;
     var accMin = Math.round((stt.todayMin + extraToday) * 10) / 10;
-    var accTxt = (accMin > 0 ? '+' : '') + fmtFxMin(accMin) + ' min';
+    var accTxt = isFit ? ((accMin > 0 ? '+' : '') + fmtFxMin(accMin) + ' min') : (fmtFxMin(accMin) + sandIco());
     var accSub = stt.todayMin > 0 && extraToday > 0 ? '✓ sessione + ' + qty : (stt.todayMin > 0 ? '✓ sessione' : (extraToday > 0 ? '✓ ' + qty : '+ per ' + fmtFxMin(stt.planMin) + 'm'));
     var exNames = (isFit ? (r.exercises || []) : (r.asanas || [])).map(function (x) { return x && x.name; }).filter(Boolean);
     return '<div class="fzc rt-card' + (isFit ? '' : ' zen') + '" data-rt-id="' + esc(r.id) + '">' +
