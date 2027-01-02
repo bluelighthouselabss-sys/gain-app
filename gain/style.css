@@ -3517,3 +3517,30 @@ body.phone-on .yt-dock { z-index: 45; }
 
 /* Card Sonno: la riga meta resta in cima senza tabella */
 .fzc.rt-card .rt-meta-top { margin-top: 0; }
+
+/* v91: righe semitrasparenti come habit su Cibo, Sport/Zen e Sonno */
+#sportFitCard .fzc > .rt-card > .rt-hero, #zenFitCard .fzc > .rt-card > .rt-hero { gap: 6px; }
+.rt-hero-box {
+  display: flex; flex-direction: column; gap: 3px; padding: 7px 10px;
+  border-radius: 14px; border: 1.5px solid rgba(255,255,255,.16);
+  background: rgba(0,0,0,.42); backdrop-filter: blur(4px);
+  min-height: 0; flex: 0 0 auto;
+}
+.rt-hero-box .rt-hero-namerow { gap: 6px; }
+.rt-hero-box .rt-hero-name { font-size: 14px; }
+.rt-hero-box .rt-hero-ex { font-size: 12px; flex: 0 0 auto; }
+.rt-hero-box .rt-hero-rest { font-size: 11px; }
+.food-meals { display: flex; flex-direction: column; gap: 7px; }
+.food-meals .food-meal-item {
+  padding: 6px 8px 6px 10px; margin-bottom: 0; gap: 8px;
+  border-radius: 14px; border: 1.5px solid rgba(255,255,255,.16);
+  background: rgba(0,0,0,.42); backdrop-filter: blur(4px);
+}
+.food-meals .food-meal-item .fmi-name { font-size: .84rem; font-weight: 800; color: #fff; margin-left: 0; }
+.food-meals .food-meal-item .fmi-text { font-size: .7rem; font-weight: 700; color: #d6dde6; text-shadow: none; letter-spacing: 0; margin-left: 0; white-space: nowrap; }
+.food-meals .food-meal-item .fmi-photo { width: 32px; height: 32px; border-radius: 50%; border-color: rgba(255,255,255,.25); background: rgba(0,0,0,.35); }
+.sleep-last-overlay {
+  padding: 8px 10px; border-radius: 14px; border: 1.5px solid rgba(255,255,255,.16);
+  background: rgba(0,0,0,.42); backdrop-filter: blur(4px);
+}
+.sleep-last-overlay .slo-text { font-size: 13px; font-weight: 800; letter-spacing: 0; }

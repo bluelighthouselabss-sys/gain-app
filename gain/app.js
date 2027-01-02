@@ -2201,12 +2201,14 @@
             '<div class="rt-hero-sub">' + (isFit ? '👟 passi' : '🎧 frequenze') + '</div>' +
           '</div>' +
         '</div>' +
-        '<div class="rt-hero-namerow">' +
-          '<span class="rt-hero-name">' + esc(r.name) + (isDone ? '<span class="rt-done">fatta</span>' : '') + '</span>' +
-          '<button type="button" class="fzc-ar-edit" data-edit-linked="' + link + '">🕒 ' + (lh.time ? 'Orario ' + esc(lh.time) : 'Imposta orario') + '</button>' +
+        '<div class="rt-hero-box">' +
+          '<div class="rt-hero-namerow">' +
+            '<span class="rt-hero-name">' + esc(r.name) + (isDone ? '<span class="rt-done">fatta</span>' : '') + '</span>' +
+            '<button type="button" class="fzc-ar-edit" data-edit-linked="' + link + '">🕒 ' + (lh.time ? 'Orario ' + esc(lh.time) : 'Imposta orario') + '</button>' +
+          '</div>' +
+          '<div class="rt-hero-ex">' + (exNames.length ? exNames.map(function (n) { return esc(n); }).join(' · ') : 'Nessun esercizio') + '</div>' +
+          (isRest ? '<div class="rt-hero-rest">🛌 Giorno di riposo' + (isToday ? ' · puoi anticipare la sessione' : '') + '</div>' : '') +
         '</div>' +
-        '<div class="rt-hero-ex">' + (exNames.length ? exNames.map(function (n) { return esc(n); }).join(' · ') : 'Nessun esercizio') + '</div>' +
-        (isRest ? '<div class="rt-hero-rest">🛌 Giorno di riposo' + (isToday ? ' · puoi anticipare la sessione' : '') + '</div>' : '') +
         '<button type="button" class="save-btn rt-hero-start" data-start-active="' + link + '">' + startLabel + '</button>' +
       '</div>' +
       '<div class="fzc-egrid rt-acc">' +
