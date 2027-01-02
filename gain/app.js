@@ -2217,7 +2217,11 @@
     var isDone = sessSel.length > 0 || stt.todayMin > 0;
     var isToday = stt.sel === TODAY_KEY;
     var durMin = stt.todayMin > 0 ? stt.todayMin : stt.planMin;
-    var gainTxt = isFit ? (fmtFxMin(durMin) + 'm') : (fmtFxMin(durMin) + sandIco());
+    var sportDayMin = 0;
+    if (isFit) {
+      doneSessionsOn('sport', stt.sel).forEach(function (s) { sportDayMin += (Number(s.minutes) || 0) || (Number(s.seconds) || 0) / 60; });
+    }
+    var gainTxt = isFit ? ('🔋 ' + f2it(sportDayMin / 100)) : (fmtFxMin(durMin) + sandIco());
     var live = routineLiveStart(link) > 0;
     var liveTxt = live ? fmtHMS(routineLiveElapsedSec(link) * 1000) : '0h 00m 00s';
     var qty = isFit ? 'passi' : 'frequenze';
@@ -2238,7 +2242,7 @@
           '<div class="rt-hero-gain">' +
             '<div class="rt-hero-lbl">Guadagno</div>' +
             '<div class="rt-hero-val">' + gainTxt + '</div>' +
-            '<div class="rt-hero-sub">' + (isFit ? '👟 passi' : '🎧 frequenze') + '</div>' +
+            '<div class="rt-hero-sub">' + (isFit ? 'batteria di oggi' : '🎧 frequenze') + '</div>' +
           '</div>' +
         '</div>' +
         '<div class="rt-hero-box">' +
