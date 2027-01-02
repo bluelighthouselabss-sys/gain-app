@@ -3581,3 +3581,28 @@ body.phone-on .yt-dock { z-index: 45; }
 .ghc-bad .bad-count { font-size: 1.5rem; }
 .ghc-bad .bad-count-lbl { font-size: .58rem; color: #d6dde6; text-shadow: 0 1px 3px rgba(0,0,0,.6); }
 .ghc-bad .bad-over-note { margin-top: 3px; font-size: .66rem; }
+
+/* v93: Habit e Cibo si allungano con i contenuti (niente scorrimento interno); sigarette più compatta */
+.ghc-hero { height: auto; max-height: none; }
+.ghc-hero .ghc-list { flex: 0 0 auto; overflow: visible; padding-right: 0; }
+.food-card { height: auto; max-height: none; }
+.food-meals { flex: 0 0 auto; overflow: visible; padding-right: 0; }
+.ghc-hero .ghc-bad { padding: 5px 8px 4px; }
+.ghc-bad-head { gap: 6px; }
+.ghc-bad-name { font-size: .8rem; }
+.ghc-bad .ghc-bad-edit { width: 24px; height: 24px; border-radius: 8px; }
+.ghc-bad .ghc-bad-edit .ic { width: 12px; height: 12px; }
+.ghc-bad .smk-crow { margin: 2px 0 0; }
+.ghc-bad .smk-bcir { width: 28px; height: 28px; font-size: 1.05rem; }
+.ghc-bad .smk-ccount { font-size: 1.3rem; }
+.ghc-bad .smk-ccount svg { width: 26px; }
+.ghc-bad .smk-ctarg { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 0 5px; font-size: .62rem; line-height: 1.2; }
+.ghc-bad .smk-ctarg > div:nth-child(2)::before { content: '· '; }
+.ghc-bad .smk-stack { flex-basis: 100%; justify-content: center; }
+.ghc-bad .smk-toggle { margin: 1px 0 0; padding: 2px 0 0; font-size: 9.5px; }
+.ghc-bad .smk-chev { width: 12px; height: 12px; }
+.ghc-bad .bad-step { width: 28px; height: 28px; font-size: 1.05rem; }
+.ghc-bad .bad-counter { gap: 8px; }
+.ghc-bad .bad-count { font-size: 1.3rem; }
+.ghc-bad .bad-count-box { min-width: 46px; }
+.ghc-bad .bad-day { margin-top: 2px; }
