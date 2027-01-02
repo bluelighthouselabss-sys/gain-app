@@ -2072,7 +2072,7 @@
       '</button>' +
       '<div class="fzc-deck fzc-walkie-deck">' +
         '<div class="fzc-walkie-wrap">' +
-          '<img class="fzc-walkie-img" src="../scenes/walkie.png?v=20270102-110" alt="Walkie">' +
+          '<img class="fzc-walkie-img" src="../scenes/walkie.png?v=20270102-111" alt="Walkie">' +
           '<button type="button" class="fzc-walkie-hot fzc-walkie-hot-top" data-zen-freq="' + hid + '" title="Cambia frequenza" aria-label="Frequenza"></button>' +
           '<button type="button" class="fzc-walkie-hot fzc-walkie-hot-bot" data-zen-wave="' + hid + '" title="Cambia onda" aria-label="Onda"></button>' +
         '</div>' +
