@@ -280,7 +280,7 @@
     box.innerHTML = '<section class="fzc food-album-card">' +
       '<div class="fzc-egrid rt-acc rt-acc-album">' +
         '<div class="fzc-ebox"><div class="fzc-elbl">Accredito</div><div class="fzc-eval" style="color:#f97316;">+' + drops + ' 💧</div><div class="fzc-esub">gocce</div></div>' +
-        '<button type="button" class="album-btn album-pp" data-album-pp aria-label="Porta pranzo"><img class="album-tilt" src="../scenes/portapranzo.png?v=20270102-104" alt=""><span class="album-lbl">Porta pranzo</span></button>' +
+        '<button type="button" class="album-btn album-pp" data-album-pp aria-label="Porta pranzo"><img class="album-tilt" src="../scenes/portapranzo.png?v=20270102-105" alt=""><span class="album-lbl">Porta pranzo</span></button>' +
         '<div class="fzc-ebox"><div class="fzc-elbl">Calorie</div><div class="fzc-eval" style="color:#3ee38a;">' + kcal + ' / ' + plan.target + '</div><div class="fzc-esub">kcal</div></div>' +
       '</div>' +
     '</section>';
@@ -1868,10 +1868,12 @@
   ];
   function zenWeekdayGain(k) { var d = new Date(String(k || TODAY_KEY) + 'T12:00:00'); return isNaN(d.getTime()) ? 1 : d.getDay(); }
   function getZenFreqGain(k) {
+    if (zenRadioGainState.freqIdx === SOLF_FREQS_GAIN.length) return null;
     if (zenRadioGainState.freqIdx >= 0 && zenRadioGainState.freqIdx < SOLF_FREQS_GAIN.length) return SOLF_FREQS_GAIN[zenRadioGainState.freqIdx];
     return (DAY_FREQ_MAP_GAIN[zenWeekdayGain(k)] || DAY_FREQ_MAP_GAIN[1]).freq;
   }
   function getZenFreqInfoGain(k) {
+    if (zenRadioGainState.freqIdx === SOLF_FREQS_GAIN.length) return { freq: null, idx: zenRadioGainState.freqIdx, off: true };
     if (zenRadioGainState.freqIdx >= 0 && zenRadioGainState.freqIdx < SOLF_FREQS_GAIN.length) return { freq: SOLF_FREQS_GAIN[zenRadioGainState.freqIdx], idx: zenRadioGainState.freqIdx };
     return DAY_FREQ_MAP_GAIN[zenWeekdayGain(k)] || DAY_FREQ_MAP_GAIN[1];
   }
@@ -1903,7 +1905,9 @@
     try {
       var C = window.AudioContext || window.webkitAudioContext; zenAudioCtxGain = new C();
       var root = getZenFreqGain(state.selected || TODAY_KEY);
+      if (!root) { zenAudioPlayingGain = false; updateZenAudioGainUI(); return; }
       root = root > 550 ? root / 2 : root;
+      if ((zenRadioGainState.mode || 'binaural') === 'binaural' && (Number(zenRadioGainState.band) || 0) >= BINAURAL_BANDS_GAIN.length) { zenAudioPlayingGain = false; updateZenAudioGainUI(); return; }
       var warmFilter = zenAudioCtxGain.createBiquadFilter();
       warmFilter.type = 'lowpass'; warmFilter.frequency.value = 540; warmFilter.Q.value = 0.6;
       var masterGain = zenAudioCtxGain.createGain();
@@ -2067,7 +2071,7 @@
         '<div><span>Guadagno</span><strong id="zenAudioEarned_' + hid + '" style="color:#00ff88;">' + (fixed ? fixed.gain : zenAudioTodayMinGain() + sandIco()) + '</strong></div>' +
       '</button>' +
       '<div class="fzc-deck fzc-walkie-deck">' +
-        '<img class="fzc-walkie-img" src="../scenes/walkie.png?v=20270102-104" alt="Walkie">' +
+        '<img class="fzc-walkie-img" src="../scenes/walkie.png?v=20270102-105" alt="Walkie">' +
         '<div class="fzc-walkie-btns">' +
           '<button type="button" class="fzc-walkie-btn fzc-walkie-top" data-zen-freq="' + hid + '" title="Cambia frequenza">Frequenza</button>' +
           '<button type="button" class="fzc-walkie-btn fzc-walkie-bot" data-zen-wave="' + hid + '" title="Cambia onda">Onda</button>' +
@@ -2263,7 +2267,7 @@
       '</div>' +
       '<div class="fzc-egrid rt-acc' + (isFit ? ' rt-acc-album' : '') + '">' +
         '<div class="fzc-ebox" data-rt-acc data-rt-link="' + link + '" data-acc-base="' + stt.todayMin + '" data-acc-sel="' + esc(stt.sel) + '" data-acc-plan="' + stt.planMin + '"><div class="fzc-elbl">Accredito Convalida</div><div class="fzc-eval" style="color:' + mCol + '">' + accTxt + '</div><div class="fzc-esub">' + accSub + '</div></div>' +
-        (isFit ? '<button type="button" class="album-btn album-album" aria-label="Album"><img src="../scenes/album.png?v=20270102-104" alt=""><span class="album-lbl">Album</span></button>' : '') +
+        (isFit ? '<button type="button" class="album-btn album-album" aria-label="Album"><img src="../scenes/album.png?v=20270102-105" alt=""><span class="album-lbl">Album</span></button>' : '') +
         '<div class="fzc-ebox"><div class="fzc-elbl">Sessione Mese</div><div class="fzc-eval" style="color:' + mCol + '">' + stt.monthDone + ' / ' + stt.monthGoal + '</div><div class="fzc-esub">' + fmtFxMin(stt.monthMin) + ' min mese</div></div>' +
       '</div>' +
     '</div>';
@@ -2318,9 +2322,13 @@
       }
       if (readout) {
         if (!isMusic) {
+          var freqOff = (zenRadioGainState.freqIdx === SOLF_FREQS_GAIN.length);
+          var bandOff = (Number(zenRadioGainState.band) === BINAURAL_BANDS_GAIN.length);
           var curB2 = Math.max(0, Math.min(4, Number(zenRadioGainState.band) || 0));
           var band2 = BINAURAL_BANDS_GAIN[curB2];
-          readout.textContent = info.freq + ' Hz • ' + band2.name + ' (' + band2.hz + ' Hz • ' + band2.desc + ' • Auricolari)';
+          var freqTxt = freqOff ? 'Off' : (info.freq + ' Hz');
+          var bandTxt = bandOff ? 'Off' : (band2.name + ' (' + band2.hz + ' Hz • ' + band2.desc + ' • Auricolari)');
+          readout.textContent = freqTxt + ' • ' + bandTxt;
         } else {
           var curS2 = Math.max(0, Math.min(6, Number(zenRadioGainState.song) || 0));
           readout.textContent = info.freq + ' Hz • Traccia ' + (curS2 + 1) + '/7: ' + ZEN_SONGS_GAIN[curS2].name;
@@ -2341,14 +2349,13 @@
         var curInfo = getZenFreqInfoGain(state.selected || TODAY_KEY);
         zenRadioGainState.freqIdx = (curInfo && typeof curInfo.idx === 'number') ? curInfo.idx : 0;
       }
-      zenRadioGainState.freqIdx = (zenRadioGainState.freqIdx + 1) % SOLF_FREQS_GAIN.length;
-      zenRadioGainState.off = false;
+      zenRadioGainState.freqIdx = (zenRadioGainState.freqIdx + 1) % (SOLF_FREQS_GAIN.length + 1);
       saveZenRadioGain();
       renderZenRadioGain();
       return true;
     }
     if (btn.closest('[data-zen-wave]')) {
-      zenRadioGainState.band = ((Number(zenRadioGainState.band) || 0) + 1) % BINAURAL_BANDS_GAIN.length;
+      zenRadioGainState.band = ((Number(zenRadioGainState.band) || 0) + 1) % (BINAURAL_BANDS_GAIN.length + 1);
       saveZenRadioGain();
       renderZenRadioGain();
       return true;
