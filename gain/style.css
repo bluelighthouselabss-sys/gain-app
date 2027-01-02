@@ -2625,14 +2625,16 @@ body.yt-on .app { padding-bottom: calc(300px + env(safe-area-inset-bottom)); }
 #sportFitCard:empty, #zenFitCard:empty, #habitGoodCard:empty { display: none; }
 #sportFitCard .fzc, #zenFitCard .fzc { margin-top: 0; margin-bottom: 14px; padding: 14px 14px 13px; border-radius: 22px; border: 1px solid var(--line); background: linear-gradient(180deg, #181c20, #111417); }
 #zenFitCard .fzc { background: linear-gradient(180deg, #1b1728, #110f1a); border-color: #2c2540; }
-/* v85: foto solo sulla parte iniziale (routine del giorno) di Sport (scalata.png) e Zen (tappeto.png) */
-#sportFitCard .fzc > .rt-card {
+/* v86: foto solo sulla parte iniziale (routine del giorno) di Sport (scalata.png) e Zen (tappeto.png) */
+#sportFitCard .fzc > .rt-card,
+#sportFitCard .fzc > .fzc-ar {
   background-image: linear-gradient(180deg, rgba(10,12,16,.45), rgba(10,12,16,.7)), url('../scenes/scalata.png');
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
 }
-#zenFitCard .fzc > .rt-card {
+#zenFitCard .fzc > .rt-card,
+#zenFitCard .fzc > .fzc-ar {
   background-image: linear-gradient(180deg, rgba(10,12,16,.45), rgba(10,12,16,.7)), url('../scenes/tappeto.png');
   background-size: cover;
   background-position: center;
