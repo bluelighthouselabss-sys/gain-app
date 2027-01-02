@@ -3686,5 +3686,5 @@ body.hub-other #phoneFab { display: block !important; }
 .fzc-walkie-hot { position: absolute; border: none; background: rgba(249,115,22,.12); cursor: pointer; border-radius: 8px; box-shadow: 0 0 10px rgba(249,115,22,.35); transition: background .12s, transform .12s; z-index: 3; }
 .fzc-walkie-hot:hover { background: rgba(249,115,22,.28); }
 .fzc-walkie-hot:active { transform: scale(.94); background: rgba(249,115,22,.4); }
-.fzc-walkie-hot-top { left: 5%; top: 29%; width: 8%; height: 13%; }
-.fzc-walkie-hot-bot { left: 5%; top: 55%; width: 8%; height: 21%; }
+.fzc-walkie-hot-top { left: 1%; top: 19%; width: 9%; height: 30%; }
+.fzc-walkie-hot-bot { left: 1%; top: 49%; width: 9%; height: 30%; }
