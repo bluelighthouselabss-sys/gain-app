@@ -3677,7 +3677,7 @@ body.hub-other #phoneFab { display: block !important; }
 .portapranzo-bg { width: 100%; height: 100%; object-fit: cover; display: block; }
 .portapranzo-food { position: absolute; left: 50%; top: 45%; transform: translate(-50%,-50%); font-size: 48px; filter: drop-shadow(0 0 8px #2fa8ff); transition: transform .1s linear; }
 .portapranzo-close { position: absolute; top: 8px; right: 8px; width: 32px; height: 32px; border-radius: 50%; border: 1px solid rgba(255,255,255,.4); background: rgba(0,0,0,.6); color: #fff; font-size: 16px; cursor: pointer; }
-.fzc .fzc-walkie-deck { display: flex; flex-direction: column; align-items: center; gap: 0; padding: 0 !important; border-radius: 0 !important; background: transparent !important; border: none !important; box-shadow: none !important; min-height: 0; justify-content: center; overflow: visible; }
+#zenFitCard .fzc .fzc-walkie-deck, .fzc .fzc-walkie-deck { display: flex; flex-direction: column; align-items: center; gap: 0; padding: 0 !important; border-radius: 0 !important; background: transparent !important; border: none !important; box-shadow: none !important; min-height: 0; justify-content: center; overflow: visible; }
 .fzc-walkie-wrap { position: relative; width: 100%; }
 .fzc-walkie-img { width: 100%; height: auto; max-height: 160px; border-radius: 12px; display: block; object-fit: contain; }
 .fzc-walkie-hot { position: absolute; border: none; background: rgba(249,115,22,.12); cursor: pointer; border-radius: 8px; box-shadow: 0 0 10px rgba(249,115,22,.35); transition: background .12s, transform .12s; z-index: 3; }
