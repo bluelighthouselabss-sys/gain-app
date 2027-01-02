@@ -2150,25 +2150,34 @@
     var gainTxt = fmtFxMin(durMin) + 'm';
     var qty = isFit ? 'passi' : 'frequenze';
     var mCol = isFit ? '#fb7185' : '#38bdf8';
-    var startLabel = isRest ? (isToday ? '⏩ anticipa' : '⏩ avvia') : 'avvia';
+    var startLabel = isRest ? (isToday ? '⏩ Anticipa sessione' : '⏩ Avvia sessione') : 'Avvia routine';
     var extraToday = stt.sel === TODAY_KEY ? (isFit ? passiStatsGain().mins : zenAudioTodayMinGain()) : 0;
     var accMin = Math.round((stt.todayMin + extraToday) * 10) / 10;
     var accTxt = (accMin > 0 ? '+' : '') + fmtFxMin(accMin) + ' min';
     var accSub = stt.todayMin > 0 && extraToday > 0 ? '✓ sessione + ' + qty : (stt.todayMin > 0 ? '✓ sessione' : (extraToday > 0 ? '✓ ' + qty : '+ per ' + fmtFxMin(stt.planMin) + 'm'));
+    var exNames = (isFit ? (r.exercises || []) : (r.asanas || [])).map(function (x) { return x && x.name; }).filter(Boolean);
     return '<div class="fzc rt-card' + (isFit ? '' : ' zen') + '" data-rt-id="' + esc(r.id) + '">' +
-      '<div class="rt-table">' +
-        '<div class="rt-row rt-head"><span class="rt-c-name">routine ' + idx + '</span><span>durata</span><span>guadagno</span></div>' +
-        '<div class="rt-row rt-main">' +
-          '<button type="button" class="rt-start" data-start-active="' + link + '">' + startLabel + '</button>' +
-          '<span class="rt-val">' + durTxt + '</span>' +
-          '<span class="rt-val rt-gain">' + gainTxt + '</span>' +
+      '<div class="rt-hero">' +
+        '<div class="rt-hero-top">' +
+          '<div class="rt-hero-tl">' +
+            '<div class="rt-hero-lbl">Durata</div>' +
+            '<div class="rt-hero-time">' + durTxt + '</div>' +
+            '<div class="rt-hero-sub">routine ' + idx + ' · 🗓️ ' + esc(routineDaysLabel(r)) + '</div>' +
+          '</div>' +
+          '<div class="rt-hero-gain">' +
+            '<div class="rt-hero-lbl">Guadagno</div>' +
+            '<div class="rt-hero-val">' + gainTxt + '</div>' +
+            '<div class="rt-hero-sub">' + (isFit ? '👟 passi' : '🎧 frequenze') + '</div>' +
+          '</div>' +
         '</div>' +
+        '<div class="rt-hero-namerow">' +
+          '<span class="rt-hero-name">' + esc(r.name) + (isDone ? '<span class="rt-done">fatta</span>' : '') + '</span>' +
+          '<button type="button" class="fzc-ar-edit" data-edit-linked="' + link + '">🕒 ' + (lh.time ? 'Orario ' + esc(lh.time) : 'Imposta orario') + '</button>' +
+        '</div>' +
+        '<div class="rt-hero-ex">' + (exNames.length ? exNames.map(function (n) { return esc(n); }).join(' · ') : 'Nessun esercizio') + '</div>' +
+        (isRest ? '<div class="rt-hero-rest">🛌 Giorno di riposo' + (isToday ? ' · puoi anticipare la sessione' : '') + '</div>' : '') +
+        '<button type="button" class="save-btn rt-hero-start" data-start-active="' + link + '">' + startLabel + '</button>' +
       '</div>' +
-      '<div class="rt-meta"><span class="rt-name">' + esc(r.name) + (isDone ? '<span class="rt-done">fatta</span>' : '') + '</span>' +
-        '<span>🗓️ ' + esc(routineDaysLabel(r)) + '</span>' +
-        '<button type="button" class="fzc-ar-edit" data-edit-linked="' + link + '">🕒 ' + (lh.time ? 'Orario ' + esc(lh.time) : 'Imposta orario') + '</button>' +
-      '</div>' +
-      (isRest ? '<div class="rt-rest">🛌 Giorno di riposo' + (isToday ? ' · puoi anticipare la sessione' : '') + '</div>' : '') +
       '<div class="fzc-egrid rt-acc">' +
         '<div class="fzc-ebox" data-rt-acc data-rt-link="' + link + '" data-acc-base="' + stt.todayMin + '" data-acc-sel="' + esc(stt.sel) + '" data-acc-plan="' + stt.planMin + '"><div class="fzc-elbl">Accredito Convalida</div><div class="fzc-eval" style="color:' + mCol + '">' + accTxt + '</div><div class="fzc-esub">' + accSub + '</div></div>' +
         '<div class="fzc-ebox"><div class="fzc-elbl">Sessione Mese</div><div class="fzc-eval" style="color:' + mCol + '">' + stt.monthDone + ' / ' + stt.monthGoal + '</div><div class="fzc-esub">' + fmtFxMin(stt.monthMin) + ' min mese</div></div>' +
